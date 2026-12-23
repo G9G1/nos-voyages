@@ -372,10 +372,11 @@ body.pollmode header.top nav,body.pollmode header.top form,body.pollmode footer.
     <p>Les destinations choisies et réservées, les dates limites de paiement ou d'annulation, et les activités à cocher. <span id="syncTxt"></span></p>
   </div></section>
   <div class="wrap" style="padding-bottom:50px">
-    <div class="resbar"><h2>Prochaines échéances</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#sondage">Sondage entre potes</a><button class="btn dark" id="newTrip">+ Nouveau voyage</button></div></div>
+    <div class="resbar"><h2>Prochaines échéances</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#sondage" id="pollBtn" hidden>+ Sondage entre potes</a><button class="btn dark" id="newTrip">+ Nouveau voyage</button></div></div>
     <div class="dl" id="dls"></div>
     <div class="resbar"><h2>Voyages</h2></div>
     <div class="grid" id="trips"></div>
+    <div id="myPolls" hidden><div class="resbar"><h2>Mes sondages</h2></div><div id="myPollsL"></div></div>
   </div>
 </main>
 
@@ -455,6 +456,6 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="ski.js?v=1798031300"></script>
 <script src="world.js?v=1798031300"></script>
 <script src="plus.js?v=1798031300"></script>
-<script src="poll.js?v=1798031300"></script>
+<script src="poll.js?v=1798031600"></script>
 </body>
 </html>

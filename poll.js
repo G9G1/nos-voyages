@@ -3,6 +3,11 @@ const pid=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a
 const pollUrl=id=>location.origin+location.pathname+'#p-'+id;
 const waitFb=async()=>{for(let i=0;i<60&&!fb;i++)await new Promise(r=>setTimeout(r,250));return fb};
 let pollUnsub=null,draft=null,renderedFor=null;
+/* sondages réservés au compte de Gaëtan (empreinte de l'email, pas l'email lui-même) */
+const ADMIN_H='88729811c099f57629e3801df394f344ad10dd22d4cfe7302b69fa87b6c0afea';let adminFor=null,isAdmin=false;
+async function checkAdmin(){const em=user&&user.email?user.email.toLowerCase():'';if(adminFor===em)return isAdmin;adminFor=em;
+  if(!em){isAdmin=false}else{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(em));isAdmin=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===ADMIN_H}
+  $('pollBtn').hidden=!isAdmin;$('myPolls').hidden=!isAdmin;return isAdmin}
 setInterval(()=>{const h=location.hash;if(h.startsWith('#p-')&&renderedFor!==null&&renderedFor!==(user?user.uid:'')){document.body.classList.toggle('pollmode',!user);renderPoll(h.slice(3))}},1500);
 
 /* ---------- création (pour vous, connecté) ---------- */
@@ -10,6 +15,7 @@ function newDraft(){const n=Math.max(1,days(S.dep,S.ret));const ski=S.tags.inclu
 async function renderPollNew(){
   const el=$('pBody');
   if(fb&&!authReady){el.innerHTML='<p class="mut">Chargement…</p>';setTimeout(renderPollNew,400);return}
+  if(user&&!await checkAdmin()){el.innerHTML='<div class="empty">Les sondages sont réservés au compte de Gaëtan.</div>';return}
   if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour créer un sondage. Vos amis, eux, voteront sans compte. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
   draft=draft||newDraft();
   el.innerHTML=`<div class="box"><h2>Nouveau sondage</h2>
@@ -117,3 +123,24 @@ function pollResults(P,V){
     if(h==='sondage'){$('pollH').textContent='Sondage entre potes';$('pollS').textContent='Proposez des dates et des destinations, envoyez le lien : chacun vote sans compte et vous voyez ce qui arrange tout le monde.';renderPollNew()}
     else renderPoll(h.slice(2));if(!keep)scrollTo(0,0);if($('cmpBar'))$('cmpBar').hidden=true;return}
   if(pollUnsub){pollUnsub();pollUnsub=null}$('vP').hidden=true;_r(keep)}}
+
+/* ---------- « Mes sondages » dans Mes voyages (compte de Gaëtan seulement) ---------- */
+async function renderMyPolls(){
+  if(!await checkAdmin())return;const el=$('myPollsL');el.innerHTML='<p class="mut">Chargement…</p>';
+  try{
+    const snap=await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid)));const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},d.data())));L.sort((a,b)=>b.t-a.t);
+    if(!L.length){el.innerHTML='<div class="empty" style="padding:18px">Aucun sondage. Créez-en un avec « + Sondage entre potes ».</div>';return}
+    const V=await Promise.all(L.map(async p=>{const s=await fb.fs.getDocs(fb.fs.collection(fb.db,'polls',p.id,'votes'));const v=[];s.forEach(d=>v.push(d.data()));return v}));
+    el.innerHTML=`<div class="grid">${L.map((p,i)=>{const v=V[i];const top=k=>{const arr=(k==='dates'?p.dates:p.places).map((x,j)=>({x,n:v.filter(w=>(w[k]||[]).includes(j)).length})).sort((a,b)=>b.n-a.n)[0];return arr&&arr.n?arr:null};
+      const td=top('dates'),tp=top('places');const exp=p.exp&&p.exp.toDate?p.exp.toDate():null;
+      return `<div class="card"><div class="hd"><div><h3>${esc(String(p.title).replace(/ entre potes$/i,''))}</h3><div class="c">Créé le ${new Date(p.t).toLocaleDateString('fr-FR')}${exp?` · expire le ${exp.toLocaleDateString('fr-FR')}`:''}</div></div><div class="price">${v.length}<small>vote${v.length>1?'s':''}</small></div></div>
+      <p style="margin:6px 0">${v.length?`⭐ ${td?`Du ${fmt(td.x.dep)} au ${fmt(td.x.ret)} (${td.n}/${v.length})`:''}${tp?` · ${esc(tp.x.n)} (${tp.n}/${v.length})`:''}<br><small class="mut">${v.map(w=>esc(w.name)).join(', ')}</small>`:'<span class="mut">Personne n\'a encore voté.</span>'}</p>
+      <div class="lk"><a href="#p-${p.id}">Voir les résultats</a><a href="#" data-copy="${p.id}">Copier le lien</a><a href="#" data-del="${p.id}" data-t="${esc(p.title)}" style="color:var(--coral)">Supprimer</a></div></div>`}).join('')}</div>`;
+    el.onclick=async e=>{const c=e.target.closest('[data-copy]'),d=e.target.closest('[data-del]');if(!c&&!d)return;e.preventDefault();
+      if(c){try{await navigator.clipboard.writeText(pollUrl(c.dataset.copy));c.textContent='Copié ✓'}catch(x){prompt('Lien du sondage',pollUrl(c.dataset.copy))}return}
+      $('dlgT').textContent=`Supprimer le sondage « ${d.dataset.t} » et tous ses votes ? Le lien ne marchera plus. C'est définitif.`;$('dlg').hidden=false;
+      $('dlgY').onclick=async()=>{$('dlg').hidden=true;d.textContent='Suppression…';try{const id=d.dataset.del;const s=await fb.fs.getDocs(fb.fs.collection(fb.db,'polls',id,'votes'));await Promise.all(s.docs.map(x=>fb.fs.deleteDoc(x.ref)));await fb.fs.deleteDoc(fb.fs.doc(fb.db,'polls',id));myPollsAt=Date.now();renderMyPolls()}catch(x){d.textContent='Échec, réessayez'}}};
+  }catch(e){el.innerHTML='<p class="pn">Sondages indisponibles pour le moment.</p>'}
+}
+let myPollsAt=0;{const _rr=renderReserved;renderReserved=function(){_rr();checkAdmin().then(a=>{if(a&&!$('vR').hidden&&Date.now()-myPollsAt>15000){myPollsAt=Date.now();renderMyPolls()}})}}
+addEventListener('hashchange',()=>{if(location.hash==='#reserve')myPollsAt=0});
