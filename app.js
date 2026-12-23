@@ -188,7 +188,7 @@ function weatherHTML(c,s){
 }
 function listingsHTML(v,city){
   if(!v)return `<p class="mut">Pas d'adresses trouvées sur Wikivoyage. ${A(L.map('choses à faire '+city),'Voir sur Google Maps')}</p>`;
-  const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Où boire un verre']];
+  const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']];
   return `<div class="vgrid">${G.map(([k,t])=>{const it=v.items.filter(x=>x.type===k).slice(0,10);if(!it.length)return '';return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.price?`<small>${esc(x.price)}</small> `:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name),'TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`).join('')}</ul></div>`}).join('')}</div>
   <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. Horaires et fermetures à jour : liens « Carte et horaires ».</p>`;
 }
@@ -370,6 +370,6 @@ function route(){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798018328').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798018484').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 route();
 initStorage();

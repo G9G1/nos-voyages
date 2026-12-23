@@ -52,7 +52,7 @@ const LIVE=(()=>{
     }
     return out;
   }
-  function clean(s){return String(s).replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/\[https?:\/\/\S+\s([^\]]*)\]/g,'$1').replace(/'{2,}/g,'').replace(/<[^>]+>/g,'').replace(/\{\{[^}]*\}\}/g,'').trim()}
+  function clean(s){return String(s).replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/\[https?:\/\/\S+\s([^\]]*)\]/g,'$1').replace(/'{2,}/g,'').replace(/<[^>]+>/g,'').replace(/\{\{[^}]*\}\}/g,'').replace(/\{\{.*$/s,'').replace(/[{}|]+/g,' ').replace(/\s+/g,' ').trim()}
   async function voyage(title){
     for(const lang of ['fr','en']){
       try{
