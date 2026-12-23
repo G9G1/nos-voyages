@@ -105,12 +105,13 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
       <div class="wide" style="display:grid;gap:10px;align-content:end">
         <label class="tog"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
+        <label class="tog"><input type="checkbox" id="cheap"> Montrer aussi les voyages bien moins chers que mon budget</label>
       </div>
     </form>
   </div></section>
   <div class="wrap">
     <div class="resbar"><div><h2 id="rt">…</h2><div class="mut" id="rs"></div></div>
-      <label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Prix estimé</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
+      <label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
     <div class="grid" id="res"></div>
   </div>
 </main>
@@ -372,10 +373,10 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798022100"></script>
-<script src="live.js?v=1798022100"></script>
-<script src="app.js?v=1798022100"></script>
-<script src="extra.js?v=1798022100"></script>
-<script src="world.js?v=1798022100"></script>
+<script src="config.js?v=1798022300"></script>
+<script src="live.js?v=1798022300"></script>
+<script src="app.js?v=1798022300"></script>
+<script src="extra.js?v=1798022300"></script>
+<script src="world.js?v=1798022300"></script>
 </body>
 </html>
