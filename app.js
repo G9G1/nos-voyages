@@ -152,7 +152,9 @@ function renderDest(id){
   $('dH').innerHTML=d.h.map(([n,c,st,s])=>`<div class="ht"><b>${esc(n)}</b><small>${st?`<span class="stars">${'★'.repeat(st)}</span> · `:''}${esc(c)} · ${esc(s)}</small><div class="lk">${A(L.bk(n+', '+c,S,e.rooms),'Booking')}${A(L.map(n+' '+c),'Carte')}</div></div>`).join('')+
     `<div class="lk" style="margin-top:12px">${A(L.bk(d.city,S,e.rooms,true),'Tous les 4-5★ bien notés')}${A(L.ab(d.city,S,e.abMax,true),'Airbnb coups de cœur')}</div>`;
   $('dCar').innerHTML=`<p style="margin:0 0 8px"><b>${esc(d.carx.need)}</b></p><p style="margin:0;font-size:15px">${esc(d.carx.txt)}</p>${d.carx.l.length?`<div class="lk" style="margin-top:10px">${d.carx.l.map(([n,u])=>A(u,esc(n))).join('')}</div>`:''}`;
-  $('dF').innerHTML=foodHTML(d);
+  $('dF').innerHTML=foodHTML(d)+'<div id="dF2" style="margin-top:14px"></div>';
+  $('dW').innerHTML='<p class="mut">Chargement de l\'historique météo…</p>';loadWeather('dW',d.city,null,null,S);
+  LIVE.voyage(d.city).then(v=>{if(!$('dF2'))return;const it=v?v.items.filter(x=>x.type==='manger'||x.type==='boire').slice(0,8):[];$('dF2').innerHTML=it.length?`<p style="margin:0 0 6px;font-weight:600">Adresses (Wikivoyage)</p><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}<span class="lk">${A(L.map(x.name+' '+d.city),'Carte et horaires')}</span></li>`).join('')}</ul>`:''}).catch(()=>{});
   $('dV').innerHTML=A(L.yt(d.vq),'Vlogs YouTube','btn sm')+A(L.tt(d.fb),'TikTok '+esc(d.n),'btn sm')+A(L.yt(d.n+' itinéraire '+Math.max(1,days(S.dep,S.ret))+' jours'),'Itinéraires','btn sm');
   $('dTip').innerHTML=`<b>Bon à savoir :</b> ${esc(d.tip)}`;
 }
@@ -160,24 +162,79 @@ function bookRows(d,s,e){
   const r=[];
   if(d.iata)r.push(['Vols',A(L.gf(d.iata,s),'Google Flights','btn sm')+A(L.sk(d.iata,s),'Skyscanner','btn sm')]);
   else r.push(['Trajet',A(L.route(d.city),'Itinéraire depuis Thionville','btn sm')]);
+  if(/France/.test(d.c))r.push(trainRow(d.city));
   r.push(['Hôtels 4-5★ notés 8+',A(L.bk(d.city,s,e.rooms,true),'Booking','btn sm')]);
   r.push([`Airbnb dispo, max ${e.abMax} €/nuit`,A(L.ab(d.city,s,e.abMax,true),'Coups de cœur','btn sm')+A(L.ab(d.city,s,e.abMax,false),'Tous','btn sm')]);
   if(d.carx.l.length)r.push(['Voiture',d.carx.l.map(([n,u])=>A(u,esc(n),'btn sm')).join('')]);
   return r;
 }
 
-/* ---------- recherche libre (destination non listée) ---------- */
-function renderQuery(q){
-  q=decodeURIComponent(q);$('qN').textContent=q;
-  const s=S,rooms=Math.ceil(s.pax/2);
-  const rows=[['Vols depuis Luxembourg',A(L.gf(q,s),'Google Flights','btn sm')],
-    ['Hôtels 4-5★ notés 8+',A(L.bk(q,s,rooms,true),'Booking','btn sm')],
-    ['Airbnb',A(L.ab(q,s,0,true),'Coups de cœur','btn sm')+A(L.ab(q,s,0,false),'Tous','btn sm')],
-    ['Voiture',A(L.dc(),'DiscoverCars','btn sm')],
-    ['Activités',A(L.vi(q),'Viator','btn sm')+A(L.map('choses à faire '+q),'Google Maps','btn sm')],
-    ['Vidéos',A(L.yt(q+' vlog'),'YouTube','btn sm')+A(`https://www.google.com/search?q=${E('site:tiktok.com '+q+' que faire')}`,'TikTok','btn sm')],
-    ['Restos et bars',A(L.map('meilleurs restaurants locaux '+q),'Restos','btn sm')+A(L.map('bar '+q),'Bars','btn sm')]];
+/* ---------- météo historique (partagée) ---------- */
+const MO3=['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
+function weatherHTML(c,s){
+  const m=pd(s.dep).getMonth();const maxT=Math.max(...c.months.map(x=>x.mx),1),maxR=Math.max(...c.months.map(x=>x.rain),1);
+  const lst=a=>a.map(i=>MO[i]).join(', ');
+  let h='';
+  if(c.win){const r=c.win.rainDay;h+=`<p style="margin:0">Sur vos dates (${fmt(s.dep)} → ${fmt(s.ret)}), d'après la météo réelle des années ${c.years} :</p>
+  <div class="facts2"><div><b>${Math.round(c.win.mx)} °C</b>en journée</div><div><b>${Math.round(c.win.mn)} °C</b>la nuit</div><div><b>${r<.1?'Rare':'1 j / '+Math.max(1,Math.round(1/r))}</b>jours de pluie</div><div><b>${Math.round(c.win.sun)} h</b>de soleil par jour</div></div>`}
+  h+=`<p style="margin:0"><b>Meilleure période :</b> ${lst(c.top)}.</p>`;
+  if(c.wet.length)h+=`<div class="warn">Saison des pluies : ${lst(c.wet)}${c.wet.includes(m)?' (vos dates tombent dedans)':''}.</div>`;
+  if(!c.top.includes(m)&&c.months[m].score<5)h+=`<div class="warn">${MO[m][0].toUpperCase()+MO[m].slice(1)} n'est pas la période idéale ici.</div>`;
+  h+=`<div class="wx" aria-label="Température et pluie par mois">${c.months.map((x,i)=>`<div class="${i===m?'sel':''} ${c.top.includes(i)?'top':''}" title="${MO[i]} : ${Math.round(x.mx)} °C, ${Math.round(x.rain)} mm"><span>${Math.round(x.mx)}°</span><i style="height:${Math.max(4,x.mx/maxT*95)}px"></i><b style="height:${Math.max(1,x.rain/maxR*40)}px"></b></div>`).join('')}</div>
+  <div class="wxl">${MO3.map((n,i)=>`<span style="${i===m?'font-weight:700;color:var(--ink)':''}">${n}</span>`).join('')}</div>
+  <div class="wkey"><span>Température max moyenne</span><span class="r">Pluie (mm par mois)</span><span>En vert : meilleurs mois</span></div>
+  <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Estimation à partir de l'historique (Open-Meteo), pas une prévision.</p>`;
+  return h;
+}
+function listingsHTML(v,city){
+  if(!v)return `<p class="mut">Pas d'adresses trouvées sur Wikivoyage. ${A(L.map('choses à faire '+city),'Voir sur Google Maps')}</p>`;
+  const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Où boire un verre']];
+  return `<div class="vgrid">${G.map(([k,t])=>{const it=v.items.filter(x=>x.type===k).slice(0,10);if(!it.length)return '';return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.price?`<small>${esc(x.price)}</small> `:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name),'TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`).join('')}</ul></div>`}).join('')}</div>
+  <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. Horaires et fermetures à jour : liens « Carte et horaires ».</p>`;
+}
+L.tag=n=>`https://www.tiktok.com/tag/${norm(n).replace(/[^a-z0-9]/g,'')}`;
+const TRAIN=['FR','BE','LU','DE','CH','IT','ES','NL'];
+function trainRow(city){return ['Train',A('https://www.sncf-connect.com/','SNCF Connect','btn sm')+A('https://www.thetrainline.com/fr','Trainline','btn sm')+A(`https://www.google.com/maps/dir/?api=1&origin=Thionville&destination=${E(city)}&travelmode=transit`,'Trajet en train','btn sm')]}
+async function loadWeather(el,place,lat,lon,s){
+  try{let g=lat!=null?{lat,lon}:await LIVE.geo(place);if(!g)throw 0;const c=await LIVE.climate(g.lat,g.lon,s.dep,s.ret);if($(el))$(el).innerHTML=weatherHTML(c,s)}
+  catch(e){if($(el))$(el).innerHTML='<p class="mut">Historique météo indisponible pour le moment.</p>'}
+}
+
+/* ---------- recherche libre : n'importe quelle ville du monde ---------- */
+let curQ=null;
+async function renderQuery(q){
+  q=decodeURIComponent(q);curQ=null;
+  $('qN').textContent=q;$('qC').textContent='';$('qT').textContent='Recherche des informations…';$('qB').innerHTML='';$('qImg').hidden=true;
+  $('qW').innerHTML='<p class="mut">Chargement de l\'historique météo…</p>';$('qV').innerHTML='<p class="mut">Recherche des adresses…</p>';
+  const s=S,rooms=Math.ceil(s.pax/2),n=Math.max(1,days(s.dep,s.ret)),m=pd(s.dep).getMonth()+1;
+  let g=null;try{g=await LIVE.geo(q)}catch(e){}
+  const city=g?g.name:q;
+  if(location.hash.slice(3)!==E(q)&&decodeURIComponent(location.hash.slice(3))!==q)return;
+  $('qN').textContent=city;$('qC').textContent=g?[g.region,g.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' · '):'';
+  // estimation grossière selon la distance depuis Luxembourg
+  let dist=0;if(g){const R=6371,r=x=>x*Math.PI/180,dl=r(g.lat-49.63),dn=r(g.lon-6.21);dist=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(49.63))*Math.cos(r(g.lat))*Math.sin(dn/2)**2))}
+  const peak=HOL.includes(m);const near=dist&&dist<700;
+  const fl=Math.round((near?90:Math.min(1400,70+dist*0.085))*(peak?1.3:1))*s.pax;
+  const hn=Math.round(115*(peak?1.3:1)),hotel=rooms*n*hn,abnb=Math.round(n*hn*.65*(1+.35*(rooms-1))),lodge=Math.min(hotel,abnb),loc=55*s.pax*n,tot=fl+lodge+loc;
+  const abMax=Math.max(Math.round(hn*.8),Math.round((s.bud-fl-loc)/n));
+  $('qEH').textContent=`Estimation : ${n} nuits, ${s.pax} voyageur${s.pax>1?'s':''}`;
+  $('qER').innerHTML=[[near?'Trajet (train ou voiture)':'Vols aller-retour',fl,dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km depuis Luxembourg`:''],['Logement',lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`],['Repas et activités',loc,'≈ 55 € par personne et par jour']].map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">${eur(v)}</div></div>`).join('');
+  $('qET').textContent=eur(tot);$('qEN').textContent=`Estimation grossière (destination sans fiche détaillée). Votre budget : ${eur(s.bud)}${tot<=s.bud?' ✓':' — dépassé'}.`;
+  const rows=[];
+  if(!near)rows.push(['Vols depuis Luxembourg',A(L.gf(city,s),'Google Flights','btn sm')]);
+  if(g&&TRAIN.includes(g.cc))rows.push(trainRow(city));
+  if(near)rows.push(['Voiture',A(L.route(city),'Itinéraire depuis Thionville','btn sm')]);
+  rows.push(['Hôtels 4-5★ notés 8+',A(L.bk(city,s,rooms,true),'Booking','btn sm')]);
+  rows.push([`Airbnb dispo, max ${abMax} €/nuit`,A(L.ab(city,s,abMax,true),'Coups de cœur','btn sm')+A(L.ab(city,s,abMax,false),'Tous','btn sm')]);
+  if(!near)rows.push(['Voiture de location',A(L.dc(),'DiscoverCars','btn sm')]);
+  rows.push(['Activités',A(L.vi(city),'Viator','btn sm')+A(L.map('choses à faire '+city),'Google Maps','btn sm')]);
+  rows.push(['Vidéos',A(L.tag(city),'TikTok','btn sm')+A(L.yt(city+' vlog'),'YouTube','btn sm')+A(L.yt(city+' que faire '+n+' jours'),'Itinéraires','btn sm')]);
+  rows.push(['Restos et bars',A(L.map('meilleurs restaurants locaux '+city),'Restos','btn sm')+A(L.map('bar '+city),'Bars','btn sm')+A(L.ta('restaurants '+city),'Tripadvisor','btn sm')]);
   $('qL').innerHTML=rows.map(([l,h])=>`<div class="row"><div class="l">${l}</div><div class="lk">${h}</div></div>`).join('');
+  curQ={name:city,est:tot};
+  if(g)loadWeather('qW',city,g.lat,g.lon,s);else $('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>';
+  LIVE.wiki(city).then(w=>{if(!w)return $('qT').textContent='';$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
+  LIVE.voyage(city).then(v=>{$('qV').innerHTML=listingsHTML(v,city)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city)});
 }
 
 /* ---------- stockage : Firebase, sinon local ---------- */
@@ -274,7 +331,7 @@ function tripSums(t){
   const d=D.find(x=>x.id===t.dest);
   if(d){const s={dep:t.dep||S.dep,ret:t.ret||S.ret,pax:t.pax||S.pax,bud:t.bud||S.bud};const e=est(d,s);
     $('tDestLink').innerHTML=`<div class="lk" style="margin-bottom:10px">${bookRows(d,s,e).map(r=>r[1]).join('')}</div><a class="btn sm" href="#d-${d.id}">Fiche complète ${esc(d.n)}</a>`}
-  else $('tDestLink').innerHTML='';
+  else $('tDestLink').innerHTML=t.place?`<a class="btn sm" href="#q-${E(t.place)}">Fiche ${esc(t.place)} : météo, adresses, liens</a>`:'';
 }
 function bindTrip(){
   const cur=()=>trips[location.hash.slice(3)];
@@ -292,6 +349,7 @@ function bindTrip(){
   $('dlgN').addEventListener('click',()=>{$('dlg').hidden=true});
   $('newTrip').addEventListener('click',()=>newTrip(null));
   $('addTrip').addEventListener('click',()=>curD&&newTrip(curD));
+  $('qAdd').addEventListener('click',()=>{if(!curQ)return;if(fb&&!user){$('login').hidden=false;return}const t={id:uid(),status:'choisi',title:curQ.name,dest:'',place:curQ.name,dep:S.dep,ret:S.ret,pax:S.pax,bud:Math.round(curQ.est),items:[{id:uid(),type:'Vol',name:'',price:'',due:'',paid:false,ref:''},{id:uid(),type:'Hôtel',name:'',price:'',due:'',paid:false,ref:''}],acts:[],notes:'',updated:Date.now()};save(t,true);location.hash='#t-'+t.id});
 }
 
 /* ---------- navigation ---------- */
