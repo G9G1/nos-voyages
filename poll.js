@@ -60,9 +60,11 @@ function alertBox(t){let b=$('pMsg');if(!b){b=document.createElement('div');b.id
 async function renderPoll(id){
   const el=$('pBody');el.innerHTML='<p class="mut">Chargement du sondage…</p>';if(pollUnsub){pollUnsub();pollUnsub=null}
   if(!await waitFb()){el.innerHTML='<div class="empty">Sondage indisponible pour le moment.</div>';return}
-  if(!user&&!window.anonUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML='<div class="empty">Connexion au sondage impossible pour le moment. Réessayez dans un instant.</div>';return}}
+  if(!user&&!window.anonUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML=`<div class="empty">Connexion au sondage impossible pour le moment.<br><small class="mut">Code : ${esc((e&&e.code)||String(e))}</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}}
   const myUid=user?user.uid:window.anonUser&&window.anonUser.uid;
-  let P;try{const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists())throw 0;P=d.data()}catch(e){el.innerHTML='<div class="empty">Ce sondage est introuvable ou le lien est incomplet.</div>';return}
+  let P,err='';
+  for(let k=0;k<3&&!P;k++){try{if(fb.auth.currentUser)await fb.auth.currentUser.getIdToken(k>0);const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists()){err='introuvable';break}P=d.data()}catch(e){err=(e&&e.code)||String(e);await new Promise(r=>setTimeout(r,800))}}
+  if(!P){el.innerHTML=`<div class="empty">${err==='introuvable'?'Ce sondage est introuvable : le lien est peut-être incomplet ou le sondage a été supprimé.':'Le sondage n\'a pas pu s\'ouvrir.'}<br><small class="mut">Code : ${esc(err)} · lien : …${esc(id.slice(-6))} (${id.length} car.)</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}
   $('pollH').textContent=String(P.title).replace(/ entre potes$/i,'');$('pollS').textContent='';
   const owner=!!(user&&P.owner&&user.uid===P.owner);renderedFor=user?user.uid:'';
   let me=store.get('poll:'+id,null);if(me&&me.vid!==myUid)me=null;
