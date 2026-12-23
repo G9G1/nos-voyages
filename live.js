@@ -51,7 +51,7 @@ const LIVE=(()=>{
       const txt=[name,f.description,f.content,f.horaire,f.horaires,f.hours,f.alt].join(' ');
       if(/définitivement fermé|fermé définitivement|a fermé|fermé depuis|n'existe plus|permanently closed|closed permanently|has closed|now closed|\bclosed down\b|\(closed\)|no longer (?:open|exists|operat)/i.test(txt))continue;
       const le=String(f.lastedit||f['dernière mise à jour']||f['mise à jour']||'').match(/(19|20)\d\d/);
-      out.push({type,name,year:le?+le[0]:0,desc:clean(f.description||f.content||'').slice(0,220),price:clean(f.prix||f.price||''),hours:clean(f.horaire||f.horaires||f.hours||''),url:/^https:\/\//.test(f.url||'')?f.url:'',addr:clean(f.adresse||f.address||'')});
+      const la=parseFloat(f.lat),lo=parseFloat(f.long||f.lon||f.lng);out.push({type,name,lat:isFinite(la)?la:null,lon:isFinite(lo)?lo:null,year:le?+le[0]:0,desc:clean(f.description||f.content||'').slice(0,220),price:clean(f.prix||f.price||''),hours:clean(f.horaire||f.horaires||f.hours||''),url:/^https:\/\//.test(f.url||'')?f.url:'',addr:clean(f.adresse||f.address||'')});
     }
     return out;
   }
@@ -83,5 +83,16 @@ const LIVE=(()=>{
     if(Object.values(res).every(v=>v===null))throw new Error('photon');
     return new Set(list.filter(n=>res[n]));
   }
-  return {geo,climate,wiki,voyage,osmCheck};
+  /* Vraie prévision météo (jusqu'à 16 jours) */
+  async function forecast(lat,lon,dep,ret){
+    const d=await J(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&start_date=${dep}&end_date=${ret}`);
+    return d.daily.time.map((t,i)=>({t,mx:d.daily.temperature_2m_max[i],mn:d.daily.temperature_2m_min[i],p:d.daily.precipitation_probability_max[i],c:d.daily.weather_code[i]}));
+  }
+  /* Position d'un lieu proche (Photon / OpenStreetMap) */
+  async function place(q,lat,lon){
+    const j=await J(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lon}&limit=3`,'pl:'+q+':'+lat.toFixed(1));
+    const r=/[\u0300-\u036f]/g;const f=(j.features||[]).find(f=>{const g=f.geometry.coordinates;const k=Math.hypot((g[1]-lat)*111,(g[0]-lon)*111*Math.cos(lat*Math.PI/180));return k<60});
+    return f?{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}:null;
+  }
+  return {geo,climate,wiki,voyage,osmCheck,forecast,place};
 })();

@@ -1,0 +1,240 @@
+/* Favoris partagés, comparateur, checklist par pays, carte du voyage, prévisions réelles, bons plans, appli hors ligne */
+
+/* ---------- favoris (partagés entre vous deux via Firebase) ---------- */
+let FAVS=store.get('favs',{});
+const favKey=h=>String(h).replace(/^#/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,80);
+const myId=()=>user?user.uid:'moi';
+let favUnsub=null;
+function favListen(){
+  if(!fb||!user){if(favUnsub){favUnsub();favUnsub=null}return}
+  if(favUnsub)return;
+  favUnsub=fb.fs.onSnapshot(fb.fs.doc(fb.db,'shared','favs'),d=>{FAVS=(d.exists()&&d.data().items)||{};store.set('favs',FAVS);favRefresh()},()=>{});
+}
+function favToggle(href,name,sub){
+  const k=favKey(href),me=myId(),it=FAVS[k]||{n:name,h:href,s:sub||'',by:{}},on=!!(it.by&&it.by[me]);
+  it.by=it.by||{};if(on)delete it.by[me];else it.by[me]=Date.now();it.n=name||it.n;it.h=href;if(sub)it.s=sub;FAVS[k]=it;
+  if(!Object.keys(it.by).length)delete FAVS[k];
+  store.set('favs',FAVS);favRefresh();
+  if(fb&&user){const ref=fb.fs.doc(fb.db,'shared','favs');
+    if(on){fb.fs.updateDoc(ref,{[`items.${k}.by.${me}`]:fb.fs.deleteField()}).catch(()=>{})}
+    else fb.fs.setDoc(ref,{items:{[k]:{n:it.n,h:href,s:it.s||'',by:{[me]:Date.now()}}}},{merge:true}).catch(()=>setSync('Échec de l\'enregistrement du favori.'))}
+}
+const favState=href=>{const it=FAVS[favKey(href)];if(!it||!it.by)return {me:false,n:0};const ids=Object.keys(it.by);return {me:ids.includes(myId()),n:ids.length,other:ids.some(i=>i!==myId())}};
+function heartHTML(href,name,sub,big){const st=favState(href);
+  return `<button type="button" class="heart${st.me?' on':''}${big?' big':''}" data-fav="${esc(href)}" data-n="${esc(name)}" data-s="${esc(sub||'')}" aria-pressed="${st.me}" title="${st.other?'Votre partenaire aime aussi':'Ajouter aux favoris'}">${st.me?'♥':'♡'}${st.other?'<small>+1</small>':''}</button>`}
+function favRefresh(){
+  document.querySelectorAll('[data-fav]').forEach(b=>{const st=favState(b.dataset.fav);b.classList.toggle('on',st.me);b.setAttribute('aria-pressed',st.me);b.innerHTML=(st.me?'♥':'♡')+(st.other?'<small>+1</small>':'')});
+  const n=Object.keys(FAVS).length;if($('nF'))$('nF').textContent=n;
+  if(!$('vF').hidden)renderFavs();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;e.preventDefault();e.stopPropagation();favToggle(b.dataset.fav,b.dataset.n,b.dataset.s)},true);
+
+/* ---------- comparateur ---------- */
+let CMP=store.get('cmp',[]);
+function cmpToggle(href,name){const i=CMP.findIndex(x=>x.h===href);if(i>=0)CMP.splice(i,1);else{if(CMP.length>=3)CMP.shift();CMP.push({h:href,n:name})}store.set('cmp',CMP);cmpBar();document.querySelectorAll('[data-cmp]').forEach(b=>b.classList.toggle('on',CMP.some(x=>x.h===b.dataset.cmp)))}
+function cmpBar(){
+  let b=$('cmpBar');if(!b){b=document.createElement('div');b.id='cmpBar';document.body.appendChild(b)}
+  b.hidden=!CMP.length||location.hash==='#compare';
+  b.innerHTML=`<span>${CMP.map(x=>esc(x.n)).join(' · ')}</span><a class="btn pri sm" href="#compare">Comparer (${CMP.length})</a><button type="button" class="btn sm" id="cmpClr">Vider</button>`;
+  $('cmpClr').onclick=()=>{CMP=[];store.set('cmp',CMP);cmpBar();document.querySelectorAll('[data-cmp]').forEach(b=>b.classList.remove('on'))};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cmp]');if(!b)return;e.preventDefault();e.stopPropagation();cmpToggle(b.dataset.cmp,b.dataset.n)},true);
+const cmpBtn=(href,name)=>`<button type="button" class="cmpb${CMP.some(x=>x.h===href)?' on':''}" data-cmp="${esc(href)}" data-n="${esc(name)}" title="Comparer">⇄</button>`;
+
+/* boutons sur les cartes de résultats et en haut des fiches */
+function decorateCards(){
+  document.querySelectorAll('#res a.card').forEach(a=>{if(a.querySelector('.cact'))return;const h=a.getAttribute('href'),n=a.querySelector('h3').textContent,s=(a.querySelector('.c')||{}).textContent||'';
+    a.insertAdjacentHTML('afterbegin',`<div class="cact">${heartHTML(h,n,s)}${cmpBtn(h,n)}</div>`)});
+}
+function heroButtons(id,nameEl,subEl){
+  const el=$(id);if(!el)return;const h=location.hash,n=$(nameEl).textContent,s=$(subEl).textContent;
+  el.innerHTML=`${heartHTML(h,n,s,true)}<button type="button" class="hbtn${CMP.some(x=>x.h===h)?' on':''}" data-cmp="${esc(h)}" data-n="${esc(n)}">⇄ Comparer</button>`;
+}
+{const _rr=renderResults;renderResults=function(){_rr();decorateCards()}}
+{const _rd=renderDest;renderDest=function(id){_rd(id);heroButtons('dFav','dN','dC')}}
+{const _rq=renderQuery;renderQuery=async function(q){const p=_rq(q);heroButtons('qFav','qN','qC');await p;heroButtons('qFav','qN','qC')}}
+
+/* ---------- estimation générique d'une destination (fiche, station de ski ou ville) ---------- */
+async function quickInfo(href,s){
+  const h=href.replace(/^#/,'');
+  if(h.startsWith('d-')){const d=D.find(x=>x.id===h.slice(2));if(!d)return null;const e=estFor(d,s);
+    return {name:d.n,sub:d.c,tot:e.tot,season:e.season,label:`${seasonTxt[e.season]}${MO[e.m-1]}`,temp:e.temp,trip:e.land?`${s.tr==='train'?'Train':'Voiture'} ≈ ${hhm(e.land.h)}`:e.direct?'Vol direct':'Vol avec escale',acts:d.a.slice(0,5).map(a=>a[0]),city:d.city,cc:d.cc,best:d.best.map(m=>MO[m-1]).join(', '),d}}
+  if(h.startsWith('q-')){let q=decodeURIComponent(h.slice(2)),cc='';const t=q.lastIndexOf('~');if(t>0){cc=q.slice(t+1);q=q.slice(0,t)}
+    const g=await LIVE.geo(q,cc).catch(()=>null);if(!g)return {name:q,sub:'',tot:null};
+    const r=skiNear(g.lat,g.lon,g.name);
+    if(r){const e=skiEst(r,s);return {name:g.name,sub:g.country,tot:e.tot,season:e.open?'best':'off',label:e.open?'Pistes ouvertes':e.P.label,trip:e.how,acts:e.open?[`${r.km} km de pistes`,`Forfait ≈ ${r.pass} €/jour`,`Altitude ${r.alt} m`]:['Randonnée','VTT','Lacs'],g,ski:r}}
+    const n=Math.max(1,days(s.dep,s.ret)),dist=kmBetween(49.63,6.21,g.lat,g.lon),near=dist<700,ax=AIRX[s.air]||AIRX.LUX;
+    const fl=near?90*s.pax:Math.round(Math.min(1400,70+dist*.085)*(HOL.includes(pd(s.dep).getMonth()+1)?1.3:1)*(dist>3500?ax.far:ax.eu))*s.pax+ax.acc*s.pax;
+    const tot=fl+Math.round(n*115*.65*(1+.35*(Math.ceil(s.pax/2)-1)))+55*s.pax*n;
+    return {name:g.name,sub:g.country,tot,label:'Estimation grossière',trip:near?'Train ou voiture':'Vol',acts:[],g}}
+  return null;
+}
+
+/* ---------- page comparateur ---------- */
+async function renderCompare(){
+  const el=$('xBody');cmpBar();
+  if(!CMP.length){el.innerHTML=`<div class="empty">Rien à comparer. Sur les résultats ou les fiches, cliquez sur ⇄ pour ajouter 2 ou 3 destinations.</div>`;return}
+  el.innerHTML='<p class="mut">Calcul…</p>';
+  const info=await Promise.all(CMP.map(x=>quickInfo(x.h,S).catch(()=>null)));
+  const clim=await Promise.all(info.map(async i=>{try{const g=i&&(i.g||(i.city&&await LIVE.geo(i.city,i.cc)));return g?await LIVE.climate(g.lat,g.lon,S.dep,S.ret):null}catch(e){return null}}));
+  const cols=CMP.map((x,i)=>({x,i:info[i],c:clim[i]}));
+  const minT=Math.min(...cols.filter(c=>c.i&&c.i.tot).map(c=>c.i.tot));
+  const row=(l,f)=>`<tr><th>${l}</th>${cols.map(c=>`<td>${c.i?f(c):'—'}</td>`).join('')}</tr>`;
+  el.innerHTML=`<p class="pn">Pour vos dates : ${fmt(S.dep)} → ${fmt(S.ret)}, ${S.pax} voyageur${S.pax>1?'s':''}, budget ${eur(S.bud)}.</p><div class="scroll"><table class="cmpt">
+  <tr><th></th>${cols.map(c=>`<td><b><a href="${esc(c.x.h)}">${esc(c.i?c.i.name:c.x.n)}</a></b><br><small>${esc(c.i?c.i.sub:'')}</small><br><button type="button" class="x" data-cmp="${esc(c.x.h)}" data-n="${esc(c.x.n)}">Retirer</button></td>`).join('')}</tr>
+  ${row('Prix estimé',c=>c.i.tot?`<b class="${c.i.tot===minT?'best':''}">≈ ${eur(c.i.tot)}</b><br><small>${eur(c.i.tot/S.pax)} / pers. · ${c.i.tot<=S.bud?'dans le budget ✓':'hors budget'}</small>`:'—')}
+  ${row('Saison',c=>esc(c.i.label||'—'))}
+  ${row('Météo à vos dates',c=>c.c&&c.c.win?`${Math.round(c.c.win.mx)} °C le jour, ${Math.round(c.c.win.mn)} °C la nuit<br><small>${c.c.win.rainDay<.1?'Pluie rare':'Pluie 1 jour sur '+Math.max(1,Math.round(1/c.c.win.rainDay))} · ${Math.round(c.c.win.sun)} h de soleil</small>`:'—')}
+  ${row('Meilleure période',c=>c.c?esc(c.c.top.map(m=>MO[m]).join(', ')):esc(c.i.best||'—'))}
+  ${row('Trajet',c=>esc(c.i.trip||'—'))}
+  ${row('À faire',c=>c.i.acts&&c.i.acts.length?`<ul>${c.i.acts.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:'<small>Voir la fiche</small>')}
+  ${row('Favori',c=>heartHTML(c.x.h,c.i.name,c.i.sub))}
+  </table></div>`;
+}
+
+/* ---------- page favoris + bons plans ---------- */
+async function renderFavs(){
+  const el=$('fBody');const items=Object.entries(FAVS).map(([k,v])=>Object.assign({k},v)).sort((a,b)=>Object.keys(b.by||{}).length-Object.keys(a.by||{}).length);
+  if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour voir vos favoris communs. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
+  if(!items.length){el.innerHTML=`<div class="empty">Aucun favori pour l'instant. Cliquez sur ♡ sur une destination : elle apparaît ici pour vous deux.</div>`;$('fDeals').innerHTML='';return}
+  const both=items.filter(i=>Object.keys(i.by||{}).length>1);
+  const card=i=>{const ids=Object.keys(i.by||{});const me=ids.includes(myId()),ot=ids.some(x=>x!==myId());
+    return `<a class="card" href="${esc(i.h)}"><div class="cact">${heartHTML(i.h,i.n,i.s)}${cmpBtn(i.h,i.n)}</div><div class="hd"><div><h3>${esc(i.n)}</h3><div class="c">${esc(i.s||'')}</div></div></div>
+    <div class="badges">${me&&ot?'<span class="bd best">♥ Vous deux</span>':me?'<span class="bd">♥ Vous</span>':'<span class="bd lux">♥ Votre partenaire</span>'}</div></a>`};
+  el.innerHTML=(both.length?`<h2 class="fh">Vous aimez tous les deux</h2><div class="grid">${both.map(card).join('')}</div>`:'')+
+    (items.length>both.length?`<h2 class="fh">${both.length?'Les autres coups de cœur':'Vos coups de cœur'}</h2><div class="grid">${items.filter(i=>!both.includes(i)).map(card).join('')}</div>`:'');
+  renderDeals(items);
+}
+async function renderDeals(items){
+  const el=$('fDeals');const n=Math.max(1,days(S.dep,S.ret));
+  el.innerHTML=`<h2 class="fh">Bons plans</h2><p class="pn">Pour chacun de vos favoris, les semaines des 9 prochains mois où le voyage (${n} nuits, ${S.pax} voyageur${S.pax>1?'s':''}) passe sous votre budget de ${eur(S.bud)}, en bonne saison. Estimations recalculées à chaque visite.</p><p class="mut">Recherche…</p>`;
+  const start=addDays(todayStr(),14);const out=[];
+  for(const it of items){
+    const h=it.h.replace(/^#/,'');let r=null,d=null;
+    if(h.startsWith('d-'))d=D.find(x=>x.id===h.slice(2));
+    else if(h.startsWith('q-')){let q=decodeURIComponent(h.slice(2)),cc='';const t=q.lastIndexOf('~');if(t>0){cc=q.slice(t+1);q=q.slice(0,t)}const g=await LIVE.geo(q,cc).catch(()=>null);r=g&&skiNear(g.lat,g.lon,g.name)}
+    if(!d&&!r){out.push({it,none:true});continue}
+    const w=[];
+    for(let i=0;i<40;i++){
+      let dep=addDays(start,i*7);const wd=pd(dep).getDay();dep=addDays(dep,(6-wd+7)%7);
+      const s=Object.assign({},S,{dep,ret:addDays(dep,n)});
+      if(d){const e=estFor(d,s);if(e.fits&&e.season!=='off')w.push({dep,tot:e.tot,lab:seasonTxt[e.season]+MO[e.m-1]})}
+      else{const e=skiEst(r,s);if(e.fits&&e.open)w.push({dep,tot:e.tot,lab:e.P.label})}
+    }
+    w.sort((a,b)=>a.tot-b.tot);out.push({it,w:w.slice(0,3),count:w.length});
+  }
+  el.innerHTML=el.innerHTML.replace('<p class="mut">Recherche…</p>','')+`<div class="deals">${out.map(o=>`<div class="box"><h3><a href="${esc(o.it.h)}">${esc(o.it.n)}</a></h3>${o.none?'<p class="pn">Pas d\'estimation fiable pour cette ville : ouvrez sa fiche pour comparer les dates.</p>':o.w.length?`<p class="pn">${o.count} semaine${o.count>1?'s':''} dans votre budget. Les moins chères :</p><ul class="dl2">${o.w.map(x=>`<li><button type="button" class="lnk" data-go="${esc(o.it.h)}" data-dep="${x.dep}"><b>${fmt(x.dep)} → ${fmt(addDays(x.dep,n))}</b></button> <span>≈ ${eur(x.tot)}</span><small>${esc(x.lab)}</small></li>`).join('')}</ul>`:'<p class="pn">Aucune semaine sous votre budget dans les 9 prochains mois. Augmentez le budget ou raccourcissez le séjour.</p>'}</div>`).join('')}</div>`;
+  el.onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;S.dep=b.dataset.dep;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();location.hash=b.dataset.go};
+}
+
+/* ---------- checklist avant départ selon le pays ---------- */
+const EUR=['FR','BE','LU','DE','NL','AT','IT','ES','PT','IE','FI','GR','SI','SK','EE','LV','LT','MT','CY','HR','MC','AD','SM','ME','MQ','GP','RE'];
+const UE=['FR','BE','LU','DE','NL','AT','IT','ES','PT','IE','FI','GR','SI','SK','EE','LV','LT','MT','CY','HR','DK','SE','PL','CZ','HU','RO','BG','MQ','GP','RE'];
+const CNI_OK=[...UE,'CH','NO','IS','LI','MC','AD','SM','VA','ME','AL','BA','RS','MK','TR'];
+const DOC={GB:'Passeport + autorisation ETA (à demander en ligne avant le départ)',US:'Passeport biométrique + ESTA (en ligne, au moins 72 h avant)',CA:'Passeport + AVE (autorisation de voyage électronique, en ligne)',EG:'Passeport + visa (e-visa en ligne ou à l\'arrivée)',JO:'Passeport + visa (inclus dans le Jordan Pass)',LK:'Passeport + ETA (en ligne avant le départ)',ID:'Passeport (6 mois de validité) + visa à l\'arrivée ou e-VOA, taxe touristique à Bali',TH:'Passeport + carte d\'arrivée TDAC à remplir en ligne avant l\'arrivée',CV:'Passeport + pré-enregistrement EASE en ligne (taxe aéroport)',OM:'Passeport (sans visa jusqu\'à 14 jours)',MA:'Passeport',TN:'Passeport',MX:'Passeport',JP:'Passeport',CN:'Passeport (sans visa pour un court séjour, vérifiez la durée autorisée)',SC:'Passeport + autorisation de voyage en ligne',MV:'Passeport + déclaration IMUGA en ligne',MU:'Passeport',DO:'Passeport + formulaire e-Ticket',BR:'Passeport',ZA:'Passeport (2 pages vierges)',SN:'Passeport',BS:'Passeport'};
+const PLUG={GB:'G',IE:'G',MT:'G',CY:'G',MU:'C et G',SC:'G',OM:'G',LK:'D et G',MV:'D et G',CH:'J',IT:'L (la prise française passe souvent)',US:'A et B',CA:'A et B',MX:'A et B',JP:'A et B',DO:'A et B',BS:'A et B',TH:'A, B et C',CN:'A et I',BR:'N',ZA:'M et N',JO:'C, D, F, G et J',SN:'C, D et K',EG:'C et F (comme en France)',MA:'C et E (comme en France)',TN:'C et E (comme en France)',ID:'C et F (comme en France)'};
+const FRPLUG=c=>!PLUG[c]||/comme en France|passe souvent/.test(PLUG[c]);
+const CUR={GB:'livre sterling',CH:'franc suisse',US:'dollar américain',CA:'dollar canadien',MX:'peso mexicain',MA:'dirham',TN:'dinar tunisien',EG:'livre égyptienne',JO:'dinar jordanien',OM:'rial omanais',TR:'livre turque',LK:'roupie srilankaise',TH:'baht',ID:'roupie indonésienne',CV:'escudo',JP:'yen',NO:'couronne norvégienne',SE:'couronne suédoise',DK:'couronne danoise',IS:'couronne islandaise',PL:'złoty',CZ:'couronne tchèque',HU:'forint',CN:'yuan',BR:'real',ZA:'rand',MU:'roupie mauricienne',SC:'roupie seychelloise',MV:'rufiyaa (dollars acceptés)',DO:'peso dominicain',BS:'dollar des Bahamas',SN:'franc CFA',AL:'lek',BA:'mark convertible',RS:'dinar serbe',MK:'denar'};
+const TROP=['MX','CV','EG','LK','TH','ID','BR','SN','DO','MQ','GP','RE','MU','SC','MV','BS','OM','JO','MA','TN','CN'];
+const IDP=['US','JP','CN','TH','ID','LK','EG','JO','MX','BR','ZA','OM','CA'];
+function checklist(t){
+  const d=D.find(x=>x.id===t.dest);const cc=t.cc||(d&&d.cc)||'';const ski=t.place&&typeof skiNear==='function'&&SKI.some(r=>norm(t.place).startsWith(norm(r.n).split(' (')[0])||norm(r.n).startsWith(norm(t.place)));
+  const car=(t.items||[]).some(i=>i.type==='Voiture')||(t.rt&&t.rt.mode);const sun=d&&d.k.includes('soleil');const L=[];
+  const add=(g,id,txt,link)=>L.push({g,id,txt,link});
+  if(!cc)add('Papiers','doc','Vérifiez les papiers demandés pour votre destination','https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/');
+  else if(CNI_OK.includes(cc))add('Papiers','doc',`Carte d'identité ou passeport en cours de validité${cc==='TR'?' (passeport conseillé)':''}`);
+  else add('Papiers','doc',DOC[cc]||'Passeport : vérifiez s\'il faut un visa','https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/');
+  if(cc&&!CNI_OK.includes(cc))add('Papiers','val','Passeport valable au moins 6 mois après le retour');
+  add('Papiers','conseils','Lire les conseils aux voyageurs (sécurité, formalités)','https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/conseils-par-pays-destination/');
+  add('Papiers','ariane','S\'inscrire sur Ariane (le Quai d\'Orsay vous prévient en cas de problème)','https://pastel.diplomatie.gouv.fr/fildariane/');
+  if(UE.includes(cc)||['CH','NO','IS'].includes(cc))add('Santé','ceam','Carte européenne d\'assurance maladie (à commander sur ameli, 2 semaines de délai)','https://www.ameli.fr/assure/droits-demarches/europe-international/protection-sociale-europe/vous-partez-sejourner-temporairement-en-europe');
+  else add('Santé','assur','Assurance voyage et rapatriement (souvent incluse avec votre carte bancaire, vérifiez les plafonds)');
+  if(TROP.includes(cc)){add('Santé','vacc','Vaccins conseillés : voir un médecin 4 à 6 semaines avant (hépatite A, typhoïde selon le pays)','https://www.pasteur.fr/fr/centre-medical/preparer-son-voyage');add('Santé','moust','Répulsif anti-moustiques et crème solaire')}
+  add('Santé','pharma','Trousse à pharmacie et médicaments habituels');
+  if(cc&&!EUR.includes(cc))add('Argent','cur',`Monnaie : ${CUR[cc]||'monnaie locale'}. Carte sans frais à l'étranger (Revolut…) et un peu d'espèces`);
+  add('Argent','banque','Vérifier le plafond de la carte bancaire');
+  if(cc&&!UE.includes(cc)&&!['NO','IS','LI'].includes(cc))add('Téléphone','esim','Forfait hors Europe : prendre une eSIM locale (Airalo, Holafly…) ou une option voyage');
+  add('Téléphone','offline','Ouvrir ce voyage une fois avec du réseau : il reste lisible hors ligne dans l\'appli');
+  if(cc&&!FRPLUG(cc))add('Valise','plug',`Adaptateur de prise : type ${PLUG[cc]}`);
+  add('Valise','charge','Chargeurs et batterie externe');
+  if(car){add('Voiture','permis','Permis de conduire'+(IDP.includes(cc)?' + permis international (à demander en ligne à l\'ANTS, plusieurs semaines de délai)':''),IDP.includes(cc)?'https://permisdeconduire.ants.gouv.fr/':'');add('Voiture','cb','Carte de crédit au nom du conducteur pour la caution')}
+  if(ski){add('Ski','forfait','Acheter les forfaits en ligne (moins cher)');add('Ski','equip','Casque, masque, gants, sous-vêtements chauds');add('Ski','assski','Assurance ski (Carré Neige ou équivalent)')}
+  if(sun)add('Valise','sun','Maillot, crème solaire, lunettes de soleil');
+  add('Avant de partir','checkin','Enregistrement en ligne du vol (24 à 48 h avant)');
+  add('Avant de partir','annul','Noter les dates limites d\'annulation gratuite dans « Réservations »');
+  return L;
+}
+function renderChecklist(t){
+  const L=checklist(t),done=t.chk||{};const groups=[...new Set(L.map(x=>x.g))];const n=L.filter(x=>done[x.id]).length;
+  $('tChk').innerHTML=`<p class="pn">${n} sur ${L.length} fait${n>1?'s':''}. Générée selon le pays${t.cc?'':' (pays inconnu : vérifiez les papiers)'}.</p>`+groups.map(g=>`<h3 class="ckg">${g}</h3><ul class="chk">${L.filter(x=>x.g===g).map(x=>`<li class="${done[x.id]?'done':''}"><input type="checkbox" data-ck="${x.id}" ${done[x.id]?'checked':''} aria-label="${esc(x.txt)}"><span>${esc(x.txt)}${x.link?` <a href="${esc(x.link)}" target="_blank" rel="noopener">Lien</a>`:''}</span></li>`).join('')}</ul>`).join('');
+  $('tChk').onchange=e=>{const id=e.target.dataset.ck;if(!id)return;const tt=trips[t.id];tt.chk=tt.chk||{};if(e.target.checked)tt.chk[id]=true;else delete tt.chk[id];save(tt,true)};
+}
+
+/* ---------- carte du voyage ---------- */
+let LEAF=null,mapObj=null,mapSig='';
+function leaflet(){if(LEAF)return LEAF;LEAF=new Promise((ok,ko)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok();s.onerror=ko;document.head.appendChild(s)});return LEAF}
+async function renderMap(t){
+  const d=D.find(x=>x.id===t.dest);const place=d?d.city:t.place;const acts=(t.acts||[]).filter(a=>a.on).map(a=>a.t);
+  const sig=t.id+'|'+place+'|'+acts.join(',')+'|'+(t.rt?t.rt.stops.length:0)+'|'+(t.items||[]).map(i=>i.name).join(',');if(sig===mapSig&&mapObj)return;mapSig=sig;
+  const box=$('tMap');if(!place&&!t.rt){$('tMapBox').hidden=true;return}$('tMapBox').hidden=false;
+  $('tMapL').innerHTML='<p class="mut">Placement des lieux sur la carte…</p>';
+  let c=null;if(t.rt)c={lat:t.rt.stops[0].lat,lon:t.rt.stops[0].lon};else{const g=await LIVE.geo(place,t.cc||(d&&d.cc)).catch(()=>null);if(g)c={lat:g.lat,lon:g.lon}}
+  if(!c){$('tMapL').innerHTML='<p class="mut">Lieu introuvable sur la carte.</p>';return}
+  const pts=[];
+  if(t.rt)t.rt.stops.forEach((s,i)=>pts.push({n:`${i+1}. ${s.name}`,lat:s.lat,lon:s.lon,k:'stop'}));
+  for(const it of (t.items||[]).filter(i=>/Hôtel|Airbnb/.test(i.type)&&i.name&&!/^Hôtel ·|^Aire/.test(i.name)).slice(0,6)){const p=await LIVE.place(it.name,c.lat,c.lon).catch(()=>null);if(p)pts.push({n:it.name,lat:p.lat,lon:p.lon,k:'hotel'})}
+  for(const a of acts.slice(0,15)){const p=await LIVE.place(a.replace(/^Découvrir /,''),c.lat,c.lon).catch(()=>null);if(p)pts.push({n:a,lat:p.lat,lon:p.lon,k:'act'})}
+  if(place&&!t.rt){const v=await LIVE.voyage(place).catch(()=>null);if(v)v.items.filter(x=>(x.type==='manger'||x.type==='boire')&&x.lat!=null).slice(0,10).forEach(x=>pts.push({n:x.name,lat:x.lat,lon:x.lon,k:'food'}))}
+  if(location.hash!=='#t-'+t.id)return;
+  try{await leaflet()}catch(e){$('tMapL').innerHTML='<p class="mut">Carte indisponible hors ligne.</p>';return}
+  const Lf=window.L;if(mapObj){mapObj.remove();mapObj=null}
+  mapObj=Lf.map(box,{scrollWheelZoom:false}).setView([c.lat,c.lon],11);
+  Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
+  const col={stop:'#c9512c',hotel:'#1d1a22',act:'#e07a3c',food:'#3d8fd0'};
+  pts.forEach(p=>Lf.circleMarker([p.lat,p.lon],{radius:p.k==='stop'?10:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).addTo(mapObj).bindPopup(`<b>${esc(p.n)}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${E(p.lat+','+p.lon)}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>`));
+  if(t.rt)Lf.polyline(t.rt.stops.map(s=>[s.lat,s.lon]),{color:'#c9512c',weight:3,dashArray:'6 6'}).addTo(mapObj);
+  if(pts.length>1)mapObj.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[30,30],maxZoom:13});
+  const ap=pts.filter(p=>p.k==='act'||p.k==='stop');
+  const route=ap.length>1?`https://www.google.com/maps/dir/?api=1&origin=${ap[0].lat},${ap[0].lon}&destination=${ap[ap.length-1].lat},${ap[ap.length-1].lon}&waypoints=${E(ap.slice(1,-1).slice(0,8).map(p=>p.lat+','+p.lon).join('|'))}`:'';
+  $('tMapL').innerHTML=`<div class="mkey"><span><i style="background:${col.stop}"></i>Étapes</span><span><i style="background:${col.hotel}"></i>Logement</span><span><i style="background:${col.act}"></i>Activités cochées</span><span><i style="background:${col.food}"></i>Restos et bars</span></div>${route?`<div class="lk" style="margin-top:8px">${A(route,t.rt?'Itinéraire complet':'Itinéraire des activités cochées')}</div>`:''}<p class="pn" style="margin-top:6px">${pts.length} lieu${pts.length>1?'x':''} placé${pts.length>1?'s':''}. Les activités introuvables sur la carte n'apparaissent pas. Pour placer votre hôtel, écrivez son nom dans « Réservations ».</p>`;
+}
+
+/* ---------- prévision réelle à moins de 16 jours ---------- */
+const WMO=c=>c===0?'☀️ Soleil':c<=2?'🌤 Peu nuageux':c===3?'☁️ Couvert':c<=48?'🌫 Brouillard':c<=57?'🌦 Bruine':c<=67?'🌧 Pluie':c<=77?'❄️ Neige':c<=82?'🌦 Averses':c<=86?'🌨 Averses de neige':'⛈ Orage';
+function inForecast(dep,ret){const n=days(todayStr(),dep);return n<=14&&days(todayStr(),ret)>=0}
+async function forecastHTML(lat,lon,dep,ret){
+  const a=dep<todayStr()?todayStr():dep,b=days(todayStr(),ret)>15?addDays(todayStr(),15):ret;
+  const f=await LIVE.forecast(lat,lon,a,b);
+  return `<div class="fc"><p style="margin:0 0 8px"><b>Prévision réelle</b> (mise à jour chaque jour, plus fiable que la moyenne des années passées) :</p><div class="fcg">${f.map(x=>`<div><b>${fmtDay(x.t)}</b><span>${WMO(x.c)}</span><span>${Math.round(x.mx)}° / ${Math.round(x.mn)}°</span><small>Pluie ${x.p??0} %</small></div>`).join('')}</div></div>`;
+}
+{const _lw=loadWeather;loadWeather=async function(el,place,lat,lon,s){await _lw(el,place,lat,lon,s);try{if(!inForecast(s.dep,s.ret))return;let g=lat!=null?{lat,lon}:await LIVE.geo(place);if(!g||!$(el))return;$(el).insertAdjacentHTML('afterbegin',await forecastHTML(g.lat,g.lon,s.dep,s.ret))}catch(e){}}}
+async function tripWeather(t){
+  const d=D.find(x=>x.id===t.dest),place=d?d.city:t.place;if(!place||!t.dep){$('tWxBox').hidden=true;return}$('tWxBox').hidden=false;
+  if(!inForecast(t.dep,t.ret||t.dep)){const n=days(todayStr(),t.dep);$('tWx').innerHTML=n>0?`<p class="pn">La vraie prévision météo apparaîtra ici ${n>14?`dans ${n-14} jour${n-14>1?'s':''} (14 jours avant le départ)`:'bientôt'}. En attendant, la tendance des années passées est sur la fiche de la destination.</p>`:'<p class="pn">Voyage passé.</p>';return}
+  try{const g=t.rt?{lat:t.rt.stops[0].lat,lon:t.rt.stops[0].lon}:await LIVE.geo(place,t.cc||(d&&d.cc));$('tWx').innerHTML=await forecastHTML(g.lat,g.lon,t.dep,t.ret||t.dep)}catch(e){$('tWx').innerHTML='<p class="mut">Prévision indisponible pour le moment.</p>'}
+}
+
+/* ---------- fiche voyage : checklist, carte, météo ---------- */
+let lastTripSig='';
+function plusTrip(t){
+  if(!t)return;renderChecklist(t);
+  const sig=t.id+t.dep+t.ret;if(sig!==lastTripSig){lastTripSig=sig;tripWeather(t)}
+  renderMap(t).catch(()=>{});
+}
+
+/* ---------- pages Favoris et Comparer dans la navigation ---------- */
+{const _route=route;removeEventListener('hashchange',_route);addEventListener('hashchange',()=>route());route=function(keep){
+  const h=location.hash.slice(1);
+  if(h==='favs'||h==='compare'){for(const x of ['vS','vD','vR','vT','vQ','vC','vF','vX'])$(x).hidden=x!==(h==='favs'?'vF':'vX');
+    $('navS').removeAttribute('aria-current');$('navR').removeAttribute('aria-current');$('navF').toggleAttribute('aria-current',h==='favs');
+    if(h==='favs')renderFavs();else renderCompare();cmpBar();if(!keep)scrollTo(0,0);return}
+  $('vF').hidden=true;$('vX').hidden=true;$('navF').removeAttribute('aria-current');_route(keep);cmpBar();
+}}
+{const _rt=renderTrip;renderTrip=function(id){_rt(id);const t=trips[id];if(t)plusTrip(t)}}
+
+/* ---------- connexion : écouter les favoris partagés ---------- */
+setInterval(favListen,1500);
+favRefresh();cmpBar();
+
+/* ---------- appli installable et hors ligne ---------- */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

@@ -312,7 +312,7 @@ async function initStorage(){
   try{
     const V='10.12.2';
     const [{initializeApp},au,fs]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
-    const app=initializeApp(cfg);const auth=au.getAuth(app);const db=fs.getFirestore(app);
+    const app=initializeApp(cfg);const auth=au.getAuth(app);let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
     fb={au,fs,auth,db,unsub:null};
     $('lf').addEventListener('submit',async()=>{$('lErr').textContent='';try{await au.signInWithEmailAndPassword(auth,$('lEm').value.trim(),$('lPw').value);$('lPw').value=''}catch(e){$('lErr').textContent='Email ou mot de passe incorrect.'}});
     $('lSkip').addEventListener('click',()=>{$('login').hidden=true});
