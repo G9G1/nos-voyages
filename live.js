@@ -48,7 +48,10 @@ const LIVE=(()=>{
       m[2].split(/\n?\s*\|\s*/).forEach(p=>{const i=p.indexOf('=');if(i>0)f[p.slice(0,i).trim().toLowerCase()]=p.slice(i+1).trim()});
       if(kind==='listing'||kind==='marker')kind=(f.type||'').toLowerCase();
       const type=TYPE[kind];const name=clean(f.nom||f.name||'');if(!type||!name)continue;
-      out.push({type,name,desc:clean(f.description||f.content||'').slice(0,220),price:clean(f.prix||f.price||''),hours:clean(f.horaire||f.horaires||f.hours||''),url:/^https:\/\//.test(f.url||'')?f.url:'',addr:clean(f.adresse||f.address||'')});
+      const txt=[name,f.description,f.content,f.horaire,f.horaires,f.hours,f.alt].join(' ');
+      if(/définitivement fermé|fermé définitivement|a fermé|fermé depuis|n'existe plus|permanently closed|closed permanently|has closed|now closed|\bclosed down\b|\(closed\)|no longer (?:open|exists|operat)/i.test(txt))continue;
+      const le=String(f.lastedit||f['dernière mise à jour']||f['mise à jour']||'').match(/(19|20)\d\d/);
+      out.push({type,name,year:le?+le[0]:0,desc:clean(f.description||f.content||'').slice(0,220),price:clean(f.prix||f.price||''),hours:clean(f.horaire||f.horaires||f.hours||''),url:/^https:\/\//.test(f.url||'')?f.url:'',addr:clean(f.adresse||f.address||'')});
     }
     return out;
   }
@@ -63,5 +66,18 @@ const LIVE=(()=>{
     }
     return null;
   }
-  return {geo,climate,wiki,voyage};
+  /* Vérifie sur OpenStreetMap que les restos et bars existent toujours près de la ville */
+  async function osmCheck(names,lat,lon){
+    const key='osm:'+lat.toFixed(2)+','+lon.toFixed(2)+':'+names.length+':'+names.join('|').length;const c=cache.get(key);if(c)return new Set(c);
+    const core=n=>n.replace(/^(restaurant|restaurante|ristorante|bar|café|cafe|le|la|les|el|il|the)\s+/i,'').replace(/[.*+?^${}()|[\]\\"]/g,'').trim();
+    const parts=[...new Set(names.map(core).filter(x=>x.length>=3))];if(!parts.length)return new Set();
+    const q=`[out:json][timeout:25];nwr["name"~"${parts.join('|')}",i](around:12000,${lat},${lon});out tags 400;`;
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!r.ok)throw new Error(r.status);const j=await r.json();
+    const n2=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const osm=j.elements.filter(e=>e.tags&&e.tags.name&&!e.tags['disused:amenity']&&!e.tags['was:amenity']&&!e.tags['disused:shop']&&e.tags.opening_hours!=='closed').map(e=>n2(e.tags.name));
+    const ok=names.filter(n=>{const a=n2(core(n));return a&&osm.some(o=>o.includes(a)||a.includes(o)&&o.length>=4)});
+    cache.set(key,ok);return new Set(ok);
+  }
+  return {geo,climate,wiki,voyage,osmCheck};
 })();
