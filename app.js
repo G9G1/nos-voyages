@@ -215,7 +215,7 @@ function listingsHTML(v,city,ok){
   return `<div class="vgrid">${G.map(([k,t])=>{let it=v.items.filter(x=>x.type===k);const food=k==='manger'||k==='boire';
     let doubt=[];if(food&&ok){doubt=it.filter(x=>!ok.has(x.name));it=it.filter(x=>ok.has(x.name))}
     it=it.slice(0,10);if(!it.length&&!doubt.length)return '';
-    return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>li(x,k)).join('')||'<li class="mut">Aucune adresse confirmée.</li>'}</ul>${doubt.length?`<details class="doubt"><summary>${doubt.length} adresse${doubt.length>1?'s':''} non confirmée${doubt.length>1?'s':''} (peut-être fermée${doubt.length>1?'s':''})</summary><ul class="vl">${doubt.slice(0,10).map(x=>li(x,k)).join('')}</ul></details>`:''}</div>`}).join('')}</div>
+    return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>li(x,k)).join('')||`<li class="mut">Aucune adresse confirmée ici. <span class="lk">${A(L.map((k==='boire'?'bar ':'meilleurs restaurants ')+city),k==='boire'?'Bars ouverts sur Google Maps':'Restos ouverts sur Google Maps')}</span></li>`}</ul>${doubt.length?`<details class="doubt"><summary>${doubt.length} adresse${doubt.length>1?'s':''} non confirmée${doubt.length>1?'s':''} (peut-être fermée${doubt.length>1?'s':''})</summary><ul class="vl">${doubt.slice(0,10).map(x=>li(x,k)).join('')}</ul></details>`:''}</div>`}).join('')}</div>
   <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. ${ok?'Restos et bars vérifiés sur OpenStreetMap : ceux qui n\'y figurent plus sont rangés à part.':ok===false?'Vérification des restos et bars impossible pour le moment : certains peuvent être fermés.':'Vérification des restos et bars en cours…'} Avant d'y aller, « Carte et horaires » indique s'il est fermé.</p>`;
 }
 async function verifyListings(el,v,city,lat,lon){
@@ -402,6 +402,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798022900').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798023000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
