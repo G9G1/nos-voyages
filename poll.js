@@ -83,9 +83,10 @@ async function renderPoll(id){
     <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span>${user?`<a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a>`:''}</li>`).join('')}</ul>
     <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}"></label>
     <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>`)+`
-    <div class="box" style="margin-top:${owner?0:18}px"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
-    <div class="box" style="margin-top:18px"><h2>Partager le sondage</h2><p class="pn">Envoyez ce lien à vos amis (WhatsApp, SMS…). Ils votent sans compte.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input readonly value="${esc(pollUrl(id))}" id="vUrl" style="flex:1;min-width:200px"><button class="btn sm" id="vCopy">Copier</button>${navigator.share?'<button class="btn sm pri" id="vShare">Partager</button>':''}</div></div>`;
-  $('vCopy').onclick=async()=>{try{await navigator.clipboard.writeText(pollUrl(id));$('vCopy').textContent='Copié ✓'}catch(e){$('vUrl').select()}};
+${owner?`<div class="box"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
+    <div class="box" style="margin-top:18px"><h2>Partager le sondage</h2><p class="pn">Envoyez ce lien à vos amis (WhatsApp, SMS…). Ils votent sans compte.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input readonly value="${esc(pollUrl(id))}" id="vUrl" style="flex:1;min-width:200px"><button class="btn sm" id="vCopy">Copier</button>${navigator.share?'<button class="btn sm pri" id="vShare">Partager</button>':''}</div></div>`:''}`;
+  if(!owner)document.title=String(P.title).replace(/ entre potes$/i,'');
+  if($('vCopy'))$('vCopy').onclick=async()=>{try{await navigator.clipboard.writeText(pollUrl(id));$('vCopy').textContent='Copié ✓'}catch(e){$('vUrl').select()}};
   if($('vShare'))$('vShare').onclick=()=>navigator.share({title:P.title,text:`Vote pour nos dates et destinations : ${P.title}`,url:pollUrl(id)}).catch(()=>{});
   if($('vGo'))$('vGo').onclick=async()=>{$('vGo').disabled=true;try{await sendVote()}finally{$('vGo').disabled=false}};
   const sendVote=async()=>{
@@ -93,10 +94,10 @@ async function renderPoll(id){
     const v={name:name.slice(0,40),dates:[...el.querySelectorAll('[data-d]:checked')].map(x=>+x.dataset.d),places:[...el.querySelectorAll('[data-p]:checked')].map(x=>+x.dataset.p),comment:$('vCom').value.trim().slice(0,300),t:Date.now()};
     const vid=myUid;
     $('vOk').textContent='Envoi…';
-    try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));me&&(me.vid=vid);$('vOk').textContent='Vote enregistré ✓ Vous pouvez le modifier à tout moment depuis cet appareil.';$('vGo').textContent='Mettre à jour mon vote'}
+    try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));me&&(me.vid=vid);$('vOk').textContent='Merci, vote enregistré ✓ Vous pouvez le modifier à tout moment depuis cet appareil.';$('vGo').textContent='Mettre à jour mon vote'}
     catch(e){$('vOk').textContent='Envoi impossible ('+((e&&e.code)||'erreur')+'), réessayez.'}
   };
-  pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(d.data()));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});
+  if(owner)pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(d.data()));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});
 }
 function pollResults(P,V){
   const el=$('vRes');if(!el)return;if(!V.length){el.innerHTML='<p class="pn">Personne n\'a encore voté. Soyez le premier !</p>';return}
