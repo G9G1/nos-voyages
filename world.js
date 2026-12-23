@@ -49,7 +49,7 @@ async function countryPlaces(cc){
           if(!/^\s*[*#]/.test(line))continue;
           let name='';const n1=line.match(/(?:nom|name)\s*=\s*\[{0,2}([^|\]}\n]+)/i),n2=line.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
           if(n1)name=n1[1];else if(n2)name=n2[2]||n2[1];
-          name=name.replace(/\s*\(.*?\)\s*/g,' ').trim();if(!name||name.length>45||/:/.test(name))continue;
+          name=name.replace(/\s*\(.*?\)\s*/g,' ').trim();if(!name||name.length>45||/:/.test(name)||/^[a-zàâéè]/.test(name))continue;
           let desc=(line.split(/\}\}|\]\]/).slice(-1)[0]||'').replace(/^[\s—–\-:,.]+/,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}|\{\{[^}]*\}\}/g,'').trim();
           const dm=line.match(/(?:description|content)\s*=\s*([^|}]+)/i);if(dm)desc=dm[1].replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').trim();
           if(!out.some(x=>norm(x.name)===norm(name)))out.push({name,desc:desc.slice(0,180),kind:/autre|other/i.test(h)?'site':'ville'});
@@ -98,7 +98,7 @@ async function buildRT(picked,nights,opt){
   if(stops.length<2){$('cRes').innerHTML='<div class="warn">Impossible de localiser assez d\'étapes. Essayez d\'autres villes.</div>';return}
   if(opt){const o=[stops.shift()];while(stops.length){const last=o[o.length-1];let bi=0,bd=1e9;stops.forEach((s,i)=>{const dd=hav(last.g,s.g);if(dd<bd){bd=dd;bi=i}});o.push(stops.splice(bi,1)[0])}stops=o}
   const pax=S.pax,rooms=Math.ceil(pax/2),m=pd(S.dep).getMonth()+1,peak=HOL.includes(m);
-  let date=S.dep,html='',tot=0,drive=0,carDays=0;const items=[];
+  let date=S.dep,html='',tot=0,drive=0,carDays=0,cFirst=-1,cLast=-1;const items=[];
   const lux={lat:49.63,lon:6.21};const dIn=hav(lux,stops[0].g),dOut=hav(lux,stops[stops.length-1].g);
   const intl=Math.round((Math.min(1400,70+dIn*0.085)+Math.min(1400,70+dOut*0.085))/2*(peak?1.3:1))*pax;tot+=intl;
   const end=addDays(S.dep,stops.reduce((s,x)=>s+x.n,0));
@@ -114,12 +114,12 @@ async function buildRT(picked,nights,opt){
       const nx=stops[i+1],dk=hav(s.g,nx.g)*1.25,fly=dk>550;
       if(fly){const f=Math.round(90+dk*0.05)*pax;tot+=f;items.push({t:'Vol',n:s.p.name+' → '+nx.p.name+' · '+fmt(out)});
         html+=`<div class="leg"><span class="lt">✈</span><div><b>Vol intérieur ${esc(s.p.name)} → ${esc(nx.p.name)}</b><small>Environ ${Math.round(dk)} km · le ${fmt(out)}</small><div class="lk">${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${s.p.name} to ${nx.p.name} on ${out}`)}`,'Vols')}${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.p.name)}&destination=${E(nx.p.name)}&travelmode=transit`,'Train ou bus')}</div></div><div class="v">${eur(f)}</div></div>`}
-      else{drive++;const h=dk/70;html+=`<div class="leg"><span class="lt">🚗</span><div><b>Route ${esc(s.p.name)} → ${esc(nx.p.name)}</b><small>Environ ${Math.round(dk)} km · ${h<1?Math.round(h*60)+' min':Math.floor(h)+' h '+String(Math.round(h%1*60)).padStart(2,'0')} · le ${fmt(out)}</small><div class="lk">${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.p.name)}&destination=${E(nx.p.name)}&travelmode=driving`,'Itinéraire')}${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.p.name)}&destination=${E(nx.p.name)}&travelmode=transit`,'Train ou bus')}</div></div><div class="v">—</div></div>`}
+      else{drive++;if(cFirst<0)cFirst=i;cLast=i+1;const h=dk/70;html+=`<div class="leg"><span class="lt">🚗</span><div><b>Route ${esc(s.p.name)} → ${esc(nx.p.name)}</b><small>Environ ${Math.round(dk)} km · ${h<1?Math.round(h*60)+' min':Math.floor(h)+' h '+String(Math.round(h%1*60)).padStart(2,'0')} · le ${fmt(out)}</small><div class="lk">${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.p.name)}&destination=${E(nx.p.name)}&travelmode=driving`,'Itinéraire')}${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.p.name)}&destination=${E(nx.p.name)}&travelmode=transit`,'Train ou bus')}</div></div><div class="v">—</div></div>`}
     }
     date=out;
   });
-  if(drive){carDays=stops.reduce((s,x)=>s+x.n,0);const car=40*carDays*Math.ceil(pax/5);tot+=car;items.push({t:'Voiture',n:'Location pour le road trip'});
-    html+=`<div class="leg"><span class="lt">🔑</span><div><b>Voiture de location (${carDays} jours)</b><small>Prise à ${esc(stops[0].p.name)}${stops[0].p.name!==stops[stops.length-1].p.name?', rendue à '+esc(stops[stops.length-1].p.name)+' (frais d\'abandon possibles)':''}</small><div class="lk">${A(L.dc(),'DiscoverCars')}</div></div><div class="v">${eur(40*carDays*Math.ceil(pax/5))}</div></div>`}
+  if(drive){carDays=stops.slice(cFirst,cLast+1).reduce((s,x)=>s+x.n,0)-(cLast<stops.length-1?stops[cLast].n:0)||1;const car=40*carDays*Math.ceil(pax/5);tot+=car;items.push({t:'Voiture',n:'Location '+stops[cFirst].p.name+' → '+stops[cLast].p.name});const a0=stops[cFirst].p.name,a1=stops[cLast].p.name;
+    html+=`<div class="leg"><span class="lt">🔑</span><div><b>Voiture de location (${carDays} jours)</b><small>Prise à ${esc(a0)}${a0!==a1?', rendue à '+esc(a1)+' (frais d\'abandon possibles)':''}</small><div class="lk">${A(L.dc(),'DiscoverCars')}</div></div><div class="v">${eur(40*carDays*Math.ceil(pax/5))}</div></div>`}
   curRT={name:'Road trip '+curC.name,stops,end,tot,items};
   $('cRes').innerHTML=`<div class="box"><h2>Votre road trip : ${stops.length} étapes, ${stops.reduce((s,x)=>s+x.n,0)} nuits</h2>
   ${miss.length?`<div class="warn">Étapes non localisées, retirées : ${esc(miss.join(', '))}</div>`:''}
