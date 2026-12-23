@@ -142,18 +142,24 @@ function renderSki(){
   let list=SKI.map(r=>({r,e:skiEst(r,S)}));
   if(S.tags.includes('monde'))list=list.filter(x=>!EU.includes(x.r.cc));
   if(S.tr==='train')list=list.filter(x=>x.r.gare&&SKI_EU.includes(x.r.cc));if(S.tr==='car')list=list.filter(x=>SKI_EU.includes(x.r.cc));
-  const fitting=list.filter(x=>x.e.fits&&x.e.open);const closed=list.filter(x=>!x.e.open).length;
+  const summer=!list.some(x=>x.e.open);
+  const fitting=list.filter(x=>x.e.fits&&(summer||x.e.open));const closed=list.filter(x=>!x.e.open).length;
   if(!S.off)list=fitting;
   list.sort({price:(a,b)=>b.e.tot-a.e.tot,cheap:(a,b)=>a.e.tot-b.e.tot,season:(a,b)=>b.r.km-a.r.km,temp:(a,b)=>b.r.alt-a.r.alt}[S.sort]||((a,b)=>a.e.tot-b.e.tot));
   const n=Math.max(1,days(S.dep,S.ret));
-  $('rt').textContent=`${fitting.length} station${fitting.length>1?'s':''} de ski dans votre budget`;
-  $('rs').textContent=`${n} nuits · ${S.pax} voyageur${S.pax>1?'s':''} · ${eur(S.bud)} max${closed&&!S.off?` · ${closed} station${closed>1?'s':''} fermée${closed>1?'s':''} à ces dates`:''}`;
-  if(!list.length){$('res').innerHTML=`<div class="empty">${closed===SKI.length?'Aucune station n\'est ouverte à ces dates : la saison de ski va en gros de fin novembre à mi-avril.':'Aucune station ne rentre dans ce budget. Augmentez-le ou raccourcissez le séjour.'}</div>`;return}
-  $('res').innerHTML=list.map(({r,e})=>`<a class="card" href="#q-${E(r.n.split(' (')[0])}~${r.cc}">
+  // conseil : vacances scolaires = prix élevés
+  let tip='';const any=SKI.find(r=>skiOpen(r,S.dep,S.ret));const P=any&&skiPeriod(any,S.dep);
+  if(P&&(P.k==='fev'||P.k==='noel')){const alt=SKI.filter(r=>{const e=skiEst(r,S);return e.open&&e.tot-e.lodge+e.lodge/e.P.mult*.9<=S.bud}).length;
+    tip=`<div class="warn" style="margin:0 0 14px">${P.label} : le logement coûte ${P.k==='noel'?'environ 60 %':'environ 40 à 50 %'} plus cher qu'en mars. Hors vacances scolaires (par exemple mi-mars), environ ${alt} station${alt>1?'s':''} rentreraient dans ce budget.</div>`}
+  if(summer)tip=`<div class="warn" style="margin:0 0 14px">Les pistes sont fermées à ces dates (la saison de ski va en gros de fin novembre à mi-avril). Voici les stations pour la montagne ${pd(S.dep).getMonth()>=5&&pd(S.dep).getMonth()<=8?'en été : randonnée, VTT, via ferrata, lacs':'hors saison'}.</div>`;
+  $('rt').textContent=summer?`${fitting.length} station${fitting.length>1?'s':''} de montagne dans votre budget`:`${fitting.length} station${fitting.length>1?'s':''} de ski dans votre budget`;
+  $('rs').textContent=`${n} nuits · ${S.pax} voyageur${S.pax>1?'s':''} · ${eur(S.bud)} max${!summer&&closed&&!S.off?` · ${closed} station${closed>1?'s':''} fermée${closed>1?'s':''} à ces dates`:''}`;
+  if(!list.length){$('res').innerHTML=tip+`<div class="empty">Aucune station ne rentre dans ce budget. Augmentez-le, raccourcissez le séjour ou changez de dates.</div>`;return}
+  $('res').innerHTML=tip+list.map(({r,e})=>`<a class="card" href="#q-${E(r.n.split(' (')[0])}~${r.cc}">
     <div class="hd"><div><h3>${esc(r.n)}</h3><div class="c">${esc(cName(r.cc))} · ${r.alt.toLocaleString('fr-FR')} m</div></div><div class="price">≈ ${eur(e.tot)}<small>${S.pax>1?eur(e.tot/S.pax)+' / pers.':'estimation'}</small></div></div>
     <div class="meter"><i class="${e.fits?'':'over'}" style="width:${Math.min(100,e.tot/Math.max(1,S.bud)*100)}%"></i></div>
-    <div class="badges">${e.open?'<span class="bd best">⛷ Pistes ouvertes</span>':`<span class="bd off">Fermé (saison ${skiSeason(r)})</span>`}<span class="bd">${r.km} km de pistes</span><span class="bd">Forfait ≈ ${r.pass} €/jour</span></div>
-    <p>${esc(e.how)} · chalet ou appartement pour ${S.pax}${e.open?` · forfaits ${e.sd} jours`:''}${e.rent?' · location matériel':''}</p></a>`).join('');
+    <div class="badges">${e.open?'<span class="bd best">⛷ Pistes ouvertes</span>':e.P.k==='ete'?'<span class="bd best">☀ Rando, VTT, lacs</span>':`<span class="bd off">Intersaison</span>`}${e.open?`<span class="bd">${r.km} km de pistes</span><span class="bd">Forfait ≈ ${r.pass} €/jour</span>`:''}</div>
+    <p>${esc(e.how)} · logement pour ${S.pax} (${esc(e.P.label.toLowerCase())})${e.open?` · forfaits ${e.sd} jours`:''}${e.rent?' · location matériel':''}</p></a>`).join('');
 }
 
 /* ---------- blocs réutilisés ---------- */
@@ -237,7 +243,7 @@ function weatherHTML(c,s){
 function listingsHTML(v,city,ok){
   if(!v)return `<p class="mut">Pas d'adresses trouvées sur Wikivoyage. ${A(L.map('choses à faire '+city),'Voir sur Google Maps')}</p>`;
   const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']];const yr=new Date().getFullYear();
-  const li=(x,k)=>`<li><b>${esc(x.name)}</b>${ok&&(k==='manger'||k==='boire')?(ok.has(x.name)?' <span class="okb">✓ toujours référencé</span>':''):''}${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.year&&x.year<yr-3?`<small class="old">Info de ${x.year}, vérifiez qu'il est ouvert</small><br>`:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name+' '+city),'Vidéos TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`;
+  const li=(x,k)=>`<li><b>${esc(x.name)}</b>${ok&&(k==='manger'||k==='boire')?(ok.has(x.name)?' <span class="okb">✓ toujours référencé</span>':''):''}${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.year&&x.year<yr-3?`<small class="old">Info de ${x.year}, vérifiez qu'il est ouvert</small><br>`:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${x.url?A(x.url,'Site'):''}</span></li>`;
   return `<div class="vgrid">${G.map(([k,t])=>{let it=v.items.filter(x=>x.type===k);const food=k==='manger'||k==='boire';
     let doubt=[];if(food&&ok){doubt=it.filter(x=>!ok.has(x.name));it=it.filter(x=>ok.has(x.name))}
     it=it.slice(0,10);if(!it.length&&!doubt.length)return '';
@@ -283,10 +289,12 @@ async function renderQuery(q){
   bookUI($('qL'),{only:['cm'],key,city,cc:g?g.cc:qcc,lat:g&&g.lat,lon:g&&g.lon,near,train:!!(g&&TRAIN.includes(g.cc)&&dist<1300),rooms,car:{need:near?'Venir avec sa voiture ou louer sur place':'',txt:''},onChange:()=>renderQuery(location.hash.slice(3))});
   curQ={name:city,est:tot2,cc:g?g.cc:qcc};
   const sr=g&&skiNear(g.lat,g.lon,city);$('qSkiBox').hidden=!sr;
-  if(sr){const se=skiEst(sr,s);$('qSki').innerHTML=skiPanel(sr,s);
-    if(se.open){const R=[['Trajet aller-retour',se.trans,se.how],['Chalet ou appartement',se.lodge,`${n} nuits pour ${s.pax} · niveau ${['abordable','moyen','haut de gamme'][sr.lv-1]}`],[`Forfaits (${se.sd} jours)`,se.pass,`≈ ${sr.pass} € par personne et par jour`]];if(se.rent)R.push(['Location du matériel',se.rent,'≈ 32 € par personne et par jour']);R.push(['Repas et après-ski',se.food,'Courses au chalet et quelques restos']);
+  if(sr){const se=skiEst(sr,s);$('qSki').innerHTML=skiPanel(sr,s);$('qSkiBox').querySelector('h2').textContent=se.open?'Ski':'Montagne hors saison de ski';
+    {const R=[['Trajet aller-retour',se.trans,se.how],[se.open?'Chalet ou appartement':'Appartement ou hôtel',se.lodge,`${n} nuits pour ${s.pax} · ${se.P.label}`]];
+      if(se.open)R.push([`Forfaits (${se.sd} jours)`,se.pass,`≈ ${sr.pass} € par jour, moins cher en forfait ${se.sd} jours`]);else R.push(['Activités de montagne',se.act,'Remontées d\'été, via ferrata, VTT, parapente…']);
+      if(se.rent)R.push(['Location du matériel',se.rent,'≈ 30 € par personne et par jour']);R.push([se.open?'Repas et après-ski':'Repas',se.food,'Courses au chalet et quelques restos']);
       $('qER').innerHTML=R.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');$('qET').textContent='≈ '+eur(se.tot);curQ.est=se.tot;
-      $('qEN').textContent=`Estimation pour un séjour ski. Votre budget : ${eur(s.bud)}${se.tot<=s.bud?' ✓':' — dépassé'}.`}
+      $('qEN').textContent=`Estimation pour un séjour ${se.open?'ski':'à la montagne'}, selon la période. Votre budget : ${eur(s.bud)}${se.tot<=s.bud?' ✓':' — dépassé'}.`}
     $('qSki').onchange=e=>{if(e.target.matches('[data-rent]')){S.skiRent=e.target.checked;store.set('search',S);syncForm();renderQuery(location.hash.slice(3))}}}
   if(g){loadWeather('qW',city,g.lat,g.lon,s);loadSights('qS',g.lat,g.lon,city).then(l=>{if(curQ&&curQ.name===city)curQ.sights=l})}else{$('qS').innerHTML='';$('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>'}
   LIVE.wiki(city).then(w=>{if(!w)return $('qT').textContent='';$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
@@ -383,7 +391,7 @@ function renderTrip(id){
   $('tRtBox').hidden=!t.rt;if(t.rt)$('tRt').innerHTML=rtSheetHTML(t);
   const place=d?d.city:t.place;$('tBookBox').hidden=!place||!!t.rt;
   if(place&&!t.rt){const ctx={key:'t-'+t.id,s:ts,city:place,cc:d?d.cc:(t.cc||''),iata:d&&d.iata,near:d?!d.iata:false,train:d?/France/.test(d.c):TRAIN.includes(t.cc),rooms:Math.ceil(ts.pax/2),car:d?d.carx:null};bookUI($('tBook'),ctx);
-    LIVE.geo(place,ctx.cc).then(g=>{if(g&&location.hash==='#t-'+t.id){ctx.lat=g.lat;ctx.lon=g.lon;bookUI($('tBook'),ctx);const sr=skiNear(g.lat,g.lon,place);$('tSkiBox').hidden=!sr;if(sr)$('tSki').innerHTML=skiPanel(sr,Object.assign({},S,ts))}}).catch(()=>{})}
+    LIVE.geo(place,ctx.cc).then(g=>{if(g&&location.hash==='#t-'+t.id){ctx.lat=g.lat;ctx.lon=g.lon;bookUI($('tBook'),ctx);const sr=skiNear(g.lat,g.lon,place);$('tSkiBox').hidden=!sr;if(sr){const ss=Object.assign({},S,ts);$('tSki').innerHTML=skiPanel(sr,ss);$('tSkiBox').querySelector('h2').textContent=skiOpen(sr,ss.dep,ss.ret)?'Ski':'Montagne hors saison de ski'}}}).catch(()=>{})}
   else $('tSkiBox').hidden=true;
   tripSums(t);
 }
@@ -437,6 +445,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798023400').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798024300').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();

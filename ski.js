@@ -8,7 +8,7 @@ const SKI=[
 ['la-plagne','La Plagne','FR',45.507,6.677,3250,425,'12-12','04-25',68,2,'https://www.la-plagne.com/','GVA','Aime-la-Plagne'],
 ['courchevel','Courchevel','FR',45.415,6.634,2738,600,'12-05','04-19',79,3,'https://www.courchevel.com/','GVA','Moûtiers'],
 ['meribel','Méribel','FR',45.396,6.566,2952,600,'12-05','04-19',79,3,'https://www.meribel.net/','GVA','Moûtiers'],
-['les-menuires','Les Menuires','FR',45.324,6.537,2850,600,'11-28','04-26',79,1,'https://www.lesmenuires.com/','GVA','Moûtiers'],
+['les-menuires','Les Menuires','FR',45.324,6.537,2850,600,'11-28','04-26',79,2,'https://www.lesmenuires.com/','GVA','Moûtiers'],
 ['alpe-d-huez','L\'Alpe d\'Huez','FR',45.092,6.068,3330,250,'12-05','04-26',66,2,'https://www.alpedhuez.com/','LYS','Grenoble'],
 ['les-2-alpes','Les 2 Alpes','FR',45.006,6.123,3600,200,'11-28','04-26',64,1,'https://www.les2alpes.com/','LYS','Grenoble'],
 ['chamonix','Chamonix-Mont-Blanc','FR',45.924,6.869,3842,170,'12-12','05-10',75,2,'https://www.chamonix.com/','GVA','Chamonix-Mont-Blanc'],
@@ -55,30 +55,47 @@ function skiNear(lat,lon,name){
   const nn=norm(name||'');let r=SKI.find(x=>nn.length>=4&&(norm(x.n).startsWith(nn)||nn.startsWith(norm(x.n).split(' (')[0])));
   if(r)return r;if(lat==null)return null;let best=null,bd=20;for(const x of SKI){const k=kmBetween(lat,lon,x.lat,x.lon);if(k<bd){bd=k;best=x}}return best;
 }
-/* Estimation d'un séjour ski */
-function skiEst(r,s){
-  const n=Math.max(1,days(s.dep,s.ret)),pax=Math.max(1,+s.pax||1),m=pd(s.dep).getMonth()+1,peak=HOL.includes(m);
-  const dist=kmBetween(49.36,6.17,r.lat,r.lon),rk=Math.round(dist*1.3);
-  const tr=s.tr||'avion';let trans,how;
-  if(tr==='car'||(tr==='avion'&&rk<900&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5));how=`Voiture · ≈ ${hhm(rk/80)} par trajet`}
-  else if(tr==='train'&&r.gare&&dist<1300){trans=Math.round(pax*2*Math.max(45,rk*0.12)*(peak?1.25:1));how=`Train jusqu'à ${r.gare} · ≈ ${hhm(rk/95)}`}
-  else{const ax=AIRX[s.air]||AIRX.LUX;trans=Math.round(Math.min(1500,90+dist*0.09)*(peak?1.3:1)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax;how=`Vol ${s.air||'LUX'} → ${r.iata||'aéroport proche'} + transfert`}
-  const pp=[45,70,115][r.lv-1]*(peak?1.35:1);const lodge=Math.round(pp*pax*n);
-  const open=skiOpen(r,s.dep,s.ret),sd=Math.max(1,n-1);
-  const pass=open?Math.round(r.pass*(peak?1.05:1)*pax*sd):0,rent=open&&s.skiRent?Math.round(32*pax*sd):0,food=Math.round(45*pax*n*(r.lv===3?1.4:1));
-  const tot=trans+lodge+pass+rent+food;
-  return {n,sd,open,trans,how,lodge,pass,rent,food,tot,fits:tot<=s.bud};
+/* Périodes : les prix des stations suivent les vacances scolaires */
+function skiPeriod(r,dep){
+  const x=md(dep),m=+x.slice(0,2);
+  if(!skiOpen(r,dep,dep))return m>=6&&m<=9?{k:'ete',mult:.6,label:'Saison d\'été'}:{k:'inter',mult:.5,label:'Intersaison (beaucoup de choses fermées)'};
+  if(x>='12-19'||x<='01-03')return {k:'noel',mult:1.6,label:'Vacances de Noël (période la plus chère)'};
+  if(x>='02-06'&&x<='03-07')return {k:'fev',mult:r.cc==='FR'?1.5:1.3,label:'Vacances de février (prix élevés)'};
+  if(x>='04-03'&&x<='04-30')return {k:'paq',mult:.95,label:'Vacances de Pâques'};
+  if(x>='01-04'&&x<='02-05')return {k:'jan',mult:.85,label:'Janvier, hors vacances (prix bas)'};
+  if(x>='03-08')return {k:'mars',mult:.9,label:'Mars, hors vacances (bonne neige, prix moyens)'};
+  return {k:'deb',mult:.8,label:'Début de saison (prix bas)'};
 }
+/* Estimation d'un séjour ski, ou montagne l'été si les pistes sont fermées */
+function skiEst(r,s){
+  const n=Math.max(1,days(s.dep,s.ret)),pax=Math.max(1,+s.pax||1),P=skiPeriod(r,s.dep),open=skiOpen(r,s.dep,s.ret);
+  const dist=kmBetween(49.36,6.17,r.lat,r.lon),rk=Math.round(dist*1.25),hi=P.k==='noel'||P.k==='fev';
+  const tr=s.tr||'avion';let trans,how;
+  if(tr==='car'||(tr==='avion'&&rk<1000&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5))+(open?60:20);how=`Voiture · ≈ ${hhm(rk/92)} par trajet`}
+  else if(tr==='train'&&r.gare&&dist<1300){trans=Math.round(pax*2*Math.max(45,rk*0.12)*(hi?1.25:1));how=`Train jusqu'à ${r.gare} · ≈ ${hhm(rk/95)}`}
+  else{const ax=AIRX[s.air]||AIRX.LUX;trans=Math.round(Math.min(1500,90+dist*0.09)*(hi?1.3:1)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax+40*pax;how=`Vol ${s.air||'LUX'} → ${r.iata||'aéroport proche'} + transfert`}
+  // logement : appartement ou chalet pour 4 personnes max par logement, prix par nuit en période normale
+  const unit=[190,270,480][r.lv-1],units=Math.ceil(pax/4),small=pax<=2?.75:1;
+  const lodge=Math.round(unit*units*small*P.mult*n);
+  const sd=Math.max(1,n-1),pd6=sd>=5?.85:sd>=3?.92:1;
+  const pass=open?Math.round(r.pass*pd6*(hi?1.05:1)*pax*sd):0,rent=open&&s.skiRent?Math.round(30*pax*sd):0;
+  const act=open?0:Math.round(25*pax*n);
+  const food=Math.round(35*pax*n*(r.lv===3?1.4:1));
+  const tot=trans+lodge+pass+rent+act+food;
+  return {n,sd,open,P,trans,how,lodge,pass,rent,act,food,tot,fits:tot<=s.bud};
+}
+const mapNear=(q,r)=>`https://www.google.com/maps/search/${E(q)}/@${r.lat},${r.lon},12z`;
 function skiPanel(r,s,elId){
   const open=skiOpen(r,s.dep,s.ret),sd=Math.max(1,days(s.dep,s.ret)-1),pax=+s.pax||1;
   const map=`https://openskimap.org/#13/${r.lat}/${r.lon}`,terr=`https://www.google.com/maps/@${r.lat},${r.lon},13z/data=!5m1!1e4`;
-  let h=`<p style="margin:0 0 8px">${open?'✅':'⛔'} <b>Saison de ski : ${skiSeason(r)}</b> (dates habituelles, vérifiez l'ouverture sur le site de la station). ${open?'Vos dates sont en pleine saison.':'Les pistes sont fermées à vos dates.'}</p>
+  let h=`<p style="margin:0 0 8px">${open?'✅':'⛔'} <b>Saison de ski : ${skiSeason(r)}</b> (dates habituelles, vérifiez l'ouverture sur le site de la station). ${open?'Vos dates sont en pleine saison : '+skiPeriod(r,s.dep).label.toLowerCase()+'.':'Les pistes sont fermées à vos dates.'}</p>
   <div class="facts2"><div><b>${r.alt.toLocaleString('fr-FR')} m</b>altitude max</div><div><b>${r.km} km</b>de pistes</div><div><b>≈ ${r.pass} €</b>forfait / jour</div><div><b>${r.gare||r.iata}</b>${r.gare?'gare la plus proche':'aéroport'}</div></div>`;
   if(open){
     h+=`<p class="pn" style="margin-top:12px"><b>Forfaits et pistes</b></p><div class="sites">${SITE(r.site,'Forfaits : site officiel','Achat en ligne souvent moins cher')}${SITE(map,'Plan des pistes interactif','Toutes les pistes et remontées (OpenSkiMap)')}${SITE(`https://www.google.com/search?tbm=isch&q=${E('plan des pistes '+r.n)}`,'Plan des pistes officiel','Le plan de la station')}${SITE(terr,'Carte de la montagne','Relief, villages et accès')}${SITE(`https://www.google.com/search?q=${E('site:skiinfo.fr '+r.n+' enneigement')}`,'Enneigement','Hauteur de neige et pistes ouvertes')}</div>
     <p class="pn" style="margin-top:12px"><b>Location de matériel</b></p><div class="sites">${SITE('https://www.skiset.com/','Skiset','Réservation en ligne, jusqu\'à -50 %')}${SITE('https://www.skirepublic.com/','Ski Republic','Skis et snowboards')}${SITE('https://www.intersport-rent.fr/','Intersport Rent','Magasins en station')}${r.cc==='FR'?SITE('https://www.esf.net/','Cours ESF','Cours de ski et snowboard'):''}</div>
     <label class="tog" style="margin-top:10px"><input type="checkbox" data-rent ${s.skiRent?'checked':''}> Compter la location de matériel dans l'estimation (${sd} jours)</label>`;
-  }else h+=`<div class="warn" style="margin-top:10px">Pas de forfait ni de location de skis à proposer pour ces dates. Prochaine saison ${skiSeason(r)}. Hors saison : randonnée, VTT, lacs et remontées d'été selon la station.</div><div class="sites" style="margin-top:10px">${SITE(r.site,'Site de la station','Activités du moment')}${SITE(terr,'Carte de la montagne','Sentiers et relief')}</div>`;
+  }else{const P=skiPeriod(r,s.dep);h+=`<div class="warn" style="margin-top:10px">Pistes fermées à vos dates (saison de ski ${skiSeason(r)}) : pas de forfait ni de location de skis. ${P.k==='ete'?'En été, la montagne se visite autrement :':'Intersaison : beaucoup de remontées, hôtels et restos sont fermés. Il reste :'}</div>
+    <p class="pn" style="margin-top:12px"><b>Activités de montagne ${P.k==='ete'?'en été':'hors saison'}</b></p><div class="sites">${SITE(r.site,'Site de la station','Remontées et activités ouvertes')}${SITE(mapNear('randonnée',r),'Randonnées','Sentiers et départs autour de la station')}${SITE(mapNear('via ferrata',r),'Via ferrata','Parcours équipés')}${SITE(mapNear('VTT bike park',r),'VTT et bike park','Location et descentes')}${SITE(mapNear('lac',r),'Lacs','Baignade et balades')}${SITE(mapNear('parapente',r),'Parapente','Vols biplace')}${SITE(mapNear('luge d\'été',r),'Luge d\'été','Pour s\'amuser')}${SITE(mapNear('refuge',r),'Refuges','Repas et nuits en altitude')}</div>`}
   h+=`<p class="pn" style="margin-top:12px"><b>Chalets et appartements pour ${pax} personne${pax>1?'s':''}</b></p><div class="sites">${SITE(`https://www.booking.com/searchresults.fr.html?ss=${E(r.n)}&checkin=${s.dep}&checkout=${s.ret}&group_adults=${pax}&no_rooms=${Math.ceil(pax/2)}&nflt=${E('ht_id=228;review_score=80')}&order=review_score_and_price`,'Chalets Booking','Chalets entiers bien notés')}${SITE(`https://www.airbnb.fr/s/${E(r.n)}/homes?checkin=${s.dep}&checkout=${s.ret}&adults=${pax}&room_types%5B%5D=${E('Entire home/apt')}&min_bedrooms=${Math.max(1,Math.ceil(pax/2))}`,'Airbnb','Logements entiers, '+Math.max(1,Math.ceil(pax/2))+' chambre(s) minimum')}${r.cc==='FR'?SITE('https://www.pierreetvacances.com/','Pierre & Vacances','Appartements au pied des pistes'):''}${SITE(`https://www.booking.com/searchresults.fr.html?ss=${E(r.n)}&checkin=${s.dep}&checkout=${s.ret}&group_adults=${pax}&no_rooms=${Math.ceil(pax/2)}&nflt=${E('class=4;class=5')}`,'Hôtels 4-5★','Pour se faire plaisir')}</div>`;
   return h;
 }
