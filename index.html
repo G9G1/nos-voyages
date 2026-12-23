@@ -101,6 +101,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
       <label class="f">Départ de (gare ou ville)<input id="from" autocomplete="off" placeholder="Thionville"></label>
       <label class="f">Retour vers (gare ou ville)<input id="back" autocomplete="off" placeholder="Thionville"></label>
+      <label class="f">Aéroport de départ<select id="air"></select></label>
       <div class="wide" style="display:grid;gap:10px;align-content:end">
         <label class="tog"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
@@ -140,7 +141,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .al li:last-child{border:0}
 .al b{display:block}.al small{color:var(--mut);font-size:14px}
 .lk{display:flex;gap:6px;flex:none;align-items:center;flex-wrap:wrap}
-.lk a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 10px;border-radius:8px;background:var(--sea2);color:var(--ink)}
+.lk a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 10px;border-radius:8px;background:light-dark(#f3e7db,#3a2e27);border:1px solid light-dark(#e2d2c2,#57463b);color:var(--ink)}.lk a:hover{border-color:var(--sea)}
 .lk a.tt{background:var(--ink);color:var(--bg)}.lk a.yt{background:#e8402e;color:#fff}
 .ht{padding:12px 0;border-bottom:1px solid var(--line)}.ht:last-of-type{border:0}
 .ht b{display:block}.ht small{color:var(--mut)}.ht .lk{margin-top:8px}
@@ -177,12 +178,45 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .stop b,.leg b{display:block}.stop small,.leg small{color:var(--mut);display:block;margin-bottom:6px}.stop .v,.leg .v{font-weight:700;white-space:nowrap}
 .tip{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--sea2);font-size:14px}
 @media(max-width:860px){.est,.two{grid-template-columns:minmax(0,1fr)}}
+/* menus de réservation */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;line-height:1;padding:9px 13px;border-radius:999px;cursor:pointer}
+.tabs button small{font-weight:500;color:var(--mut);margin-left:2px}
+.tabs button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}.tabs button[aria-selected=true] small{color:#fff;opacity:.85}
+.tabs.big{margin:0}.tabs.big button{font-size:16px;padding:13px 20px}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+.site{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:light-dark(#fbf7f2,#262228)}
+.site:hover{border-color:var(--sea)}.site b{display:block;font-size:15px}.site small{color:var(--mut);font-size:12.5px;display:block;margin-top:2px;line-height:1.35}
+.pn{font-size:14px;color:var(--mut);margin:0 0 10px}
+.fl{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin-bottom:10px;flex-wrap:wrap}.fl select,.fl input{width:auto;min-height:38px}
+.cml{display:grid;gap:8px}.cmr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.cmr input{width:20px;height:20px;min-height:0}.cmr b{display:block}.cmr small{color:var(--mut);font-size:13px}
+.estb{display:inline-block;font-family:inherit;font-weight:700;font-size:11px;line-height:1;background:var(--sea2);color:var(--sea);padding:4px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+/* barre dates / budget dans les fiches */
+.tbar{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:rgba(20,12,8,.28);padding:12px;border-radius:14px;max-width:860px}
+.tbar label,.tb-p{display:grid;gap:4px;font-size:13px;font-weight:600;color:#fff}
+.tbar input,.tbar select{min-height:40px;width:auto;background:#fff;color:#1d1a22;border-radius:9px;border:0;padding:0 10px;color-scheme:light}
+.tb-p>div{display:flex;align-items:center;background:#fff;border-radius:9px;color:#1d1a22}.tb-p button{width:38px;height:40px;border:0;background:none;font-size:20px;cursor:pointer;color:#1d1a22}.tb-p output{min-width:22px;text-align:center;font-weight:700}
+.tb-b{display:flex;gap:6px}.tb-b input{width:100px}
+/* page pays */
+.cfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cfil input{flex:1;min-width:220px}.cfil select{width:auto}
+a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inherit;text-align:left}
+.pc .pl{width:30px;height:30px;border-radius:50%;background:var(--sea2);color:var(--sea);display:grid;place-items:center;font-weight:800;font-size:14px}
+.pc .go{font-size:22px;color:var(--mut)}.pc:hover{border-color:var(--sea)}.pc.on{border-color:var(--sea);background:var(--sea2)}.pc.add{border-style:dashed;grid-template-columns:auto minmax(0,1fr)}
+.pc small{-webkit-line-clamp:1!important}
+.mt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.mto{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}.mto input{grid-row:span 2;width:20px;height:20px;min-height:0;align-self:center}
+.mto small{color:var(--mut);font-size:13px}.mto.on{border-color:var(--sea);background:var(--sea2)}
+.rti{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}.rti .sn{width:28px;height:28px;font-size:14px}
+.rti .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer}
+.sug2{min-width:260px}
+.rtl{display:grid!important;gap:8px}
 </style>
 <main id="vD" hidden>
   <section class="dh"><div class="wrap">
     <a class="back" href="#recherche">← Toutes les destinations</a>
     <h1 id="dN"></h1><div class="c" id="dC"></div><p id="dT"></p>
-    <div class="badges" id="dB"></div>
+    <div class="badges" id="dB"></div><div id="dBar"></div>
   </div></section>
   <div class="wrap">
     <div class="est">
@@ -196,7 +230,8 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
     <div class="box" style="margin-bottom:18px"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
     <div class="box" style="margin-bottom:18px"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Adapté à la durée choisie. Les activités sont classées de la plus incontournable à la plus optionnelle.</p><ol class="prog" id="dP"></ol></div>
     <div class="two">
-      <div class="box"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
+      <div style="display:grid;gap:18px;align-content:start"><div class="box"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
+      <div class="box"><h2>Autres lieux incontournables</h2><div id="dS"></div></div></div>
       <div class="side">
         <div class="box"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
         <div class="box"><h2>Voiture</h2><div id="dCar"></div></div>
@@ -210,13 +245,18 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 <!-- ============ PAYS ============ -->
 <main id="vC" hidden>
   <section class="dh"><div class="wrap qh">
-    <div><a class="back" href="#recherche">← Explorer</a><h1 id="cN"></h1><p id="cT"></p></div>
+    <div><a class="back" href="#recherche">← Explorer</a><h1 id="cN"></h1><p id="cT"></p><div id="cBar"></div></div>
     <img id="cImg" alt="" hidden>
   </div></section>
   <div class="wrap" style="padding:22px 18px 50px;display:grid;gap:18px">
-    <div class="box"><h2>Toutes les destinations</h2><p class="mut" style="margin:-4px 0 12px">Ouvrez une destination pour ses activités, sa météo et ses restos, ou cochez-en plusieurs pour un road trip.</p><div class="pcs" id="cG"></div></div>
-    <div class="box"><h2>Road trip</h2><div id="cRT"></div></div>
+    <div class="tabs big" id="cMode" role="tablist"><button type="button" role="tab" data-m="list" aria-selected="true">Explorer les destinations</button><button type="button" role="tab" data-m="rt" aria-selected="false">Construire un road trip</button></div>
+    <div class="box" id="cRTbox" hidden><h2>Votre road trip</h2><div id="cRT"></div></div>
     <div id="cRes"></div>
+    <div class="box"><h2 id="cLH">Toutes les destinations</h2><p class="mut" id="cLS" style="margin:-4px 0 12px"></p>
+      <div class="cfil"><input id="cF" placeholder="Chercher ou ajouter une ville, un site (ex. Tulum)" aria-label="Chercher une destination dans ce pays" autocomplete="off"><select id="cReg" aria-label="Région"><option value="">Toutes les régions</option></select></div>
+      <div class="tabs" id="cK" style="margin-bottom:12px"></div>
+      <div class="pcs" id="cG"></div><div id="cMore"></div></div>
+    <div class="box" id="cCM" hidden><h2>Club Med dans ce pays</h2><div class="cml" id="cCMl"></div></div>
   </div>
 </main>
 
@@ -225,7 +265,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
   <section class="dh"><div class="wrap qh">
     <div><a class="back" href="#recherche">← Toutes les destinations</a>
     <h1 id="qN"></h1><div class="c" id="qC"></div><p id="qT">Recherche des informations…</p>
-    <div class="badges" id="qB"></div></div>
+    <div class="badges" id="qB"></div><div id="qBar"></div></div>
     <img id="qImg" alt="" hidden>
   </div></section>
   <div class="wrap">
@@ -234,7 +274,8 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
       <div class="box"><h2>Réserver</h2><div class="rows" id="qL"></div><button class="btn pri" id="qAdd" style="margin-top:14px;width:100%">Choisir cette destination</button></div>
     </div>
     <div class="box" style="margin-bottom:18px"><h2>Météo et meilleure période</h2><div id="qW"><p class="mut">Chargement de l'historique météo…</p></div></div>
-    <div class="box" style="margin-bottom:50px"><h2>À voir, à faire, où manger et boire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
+    <div class="box" style="margin-bottom:18px"><h2>Incontournables</h2><div id="qS"></div></div>
+    <div class="box" style="margin-bottom:50px"><h2>Adresses : à voir, à faire, où manger et boire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
   </div>
 </main>
 
@@ -303,6 +344,8 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
       <div class="sum" id="tSum"></div>
     </div>
+    <div class="box" id="tRtBox" hidden style="margin-bottom:18px"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
+    <div class="box" id="tBookBox" hidden style="margin-bottom:18px"><h2>Réserver</h2><div id="tBook"></div></div>
     <div class="two" style="padding-bottom:0">
       <div class="box"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
         <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form></div>
@@ -329,9 +372,10 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798019656"></script>
-<script src="live.js?v=1798019656"></script>
-<script src="app.js?v=1798019656"></script>
-<script src="world.js?v=1798019656"></script>
+<script src="config.js?v=1798021300"></script>
+<script src="live.js?v=1798021300"></script>
+<script src="app.js?v=1798021300"></script>
+<script src="extra.js?v=1798021300"></script>
+<script src="world.js?v=1798021300"></script>
 </body>
 </html>
