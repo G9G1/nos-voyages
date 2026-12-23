@@ -370,6 +370,6 @@ function route(){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798018328').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 route();
 initStorage();
