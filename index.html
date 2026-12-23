@@ -99,11 +99,12 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
         <div class="step"><button type="button" id="paxM" aria-label="Moins de voyageurs">−</button><output id="paxO">2</output><button type="button" id="paxP" aria-label="Plus de voyageurs">+</button></div></div>
       <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Budget max (€)<div style="display:flex;gap:6px"><input type="number" id="bud" min="50" step="50" inputmode="numeric" aria-label="Budget" style="flex:1"><select id="budMode" aria-label="Type de budget" style="width:auto"><option value="total">au total</option><option value="pers">par personne</option></select></div><small id="budInfo" style="font-weight:500"></small></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
-      <label class="f">Départ de (gare ou ville)<input id="from" autocomplete="off" placeholder="Thionville"></label>
-      <label class="f">Retour vers (gare ou ville)<input id="back" autocomplete="off" placeholder="Thionville"></label>
-      <label class="f">Aéroport de départ<select id="air"></select></label>
+      <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Comment partir ?</div><div class="chips" id="trm"><button type="button" class="chip" data-t="avion">✈ Avion</button><button type="button" class="chip" data-t="train">🚆 Train</button><button type="button" class="chip" data-t="car">🚗 Voiture</button></div></div>
+      <label class="f m-sol"><span id="fromL">Gare de départ</span><input id="from" autocomplete="off" placeholder="Thionville"></label>
+      <label class="f m-sol"><span id="backL">Gare de retour</span><input id="back" autocomplete="off" placeholder="Thionville"></label>
+      <label class="f m-air">Aéroport de départ<select id="air"></select></label>
       <div class="wide" style="display:grid;gap:10px;align-content:end">
-        <label class="tog"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
+        <label class="tog m-air"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
         <label class="tog"><input type="checkbox" id="cheap"> Montrer aussi les voyages bien moins chers que mon budget</label>
       </div>
@@ -212,6 +213,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .rti .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer}
 .sug2{min-width:260px}
 .rtl{display:grid!important;gap:8px}
+.mhide{display:none!important}
 </style>
 <main id="vD" hidden>
   <section class="dh"><div class="wrap">
@@ -373,10 +375,10 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798022300"></script>
-<script src="live.js?v=1798022300"></script>
-<script src="app.js?v=1798022300"></script>
-<script src="extra.js?v=1798022300"></script>
-<script src="world.js?v=1798022300"></script>
+<script src="config.js?v=1798022500"></script>
+<script src="live.js?v=1798022500"></script>
+<script src="app.js?v=1798022500"></script>
+<script src="extra.js?v=1798022500"></script>
+<script src="world.js?v=1798022500"></script>
 </body>
 </html>

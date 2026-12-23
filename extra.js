@@ -5,7 +5,7 @@
 const AIRS=[['LUX','Luxembourg'],['FRA','Francfort'],['HHN','Francfort-Hahn'],['SCN','Sarrebruck'],['ETZ','Metz-Nancy'],['BRU','Bruxelles'],['CRL','Bruxelles-Charleroi'],['CDG','Paris Charles-de-Gaulle'],['ORY','Paris Orly'],['BVA','Paris Beauvais'],['SXB','Strasbourg'],['BSL','Bâle-Mulhouse'],['CGN','Cologne-Bonn'],['DUS','Düsseldorf'],['AMS','Amsterdam']];
 if(!S.air)S.air='LUX';
 const airName=c=>(AIRS.find(a=>a[0]===c)||[c,c])[1];
-let AP=[];fetch('airports.json?v=1798022300').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
+let AP=[];fetch('airports.json?v=1798022500').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
 const kmBetween=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2))};
 function nearAirport(lat,lon){
   if(!AP.length||lat==null)return null;let best=null,bd=1e9,bl=null,bld=1e9;
@@ -93,7 +93,7 @@ function bookUI(el,ctx){
   const s=ctx.s?Object.assign({},S,ctx.s):S,n=Math.max(1,days(s.dep,s.ret)),c=ctx.city,cms=cmIn(ctx.cc,ctx.lat,ctx.lon);
   const ap=ctx.iata?{iata:ctx.iata}:nearAirport(ctx.lat,ctx.lon);
   const tabs=[['vol','Vols'],ctx.train?['train','Train']:null,['log','Logement'],['car','Voiture'],['van','Van'],['act','Activités'],cms.length?['cm','Club Med']:null,['food','Restos et bars'],['vid','Vidéos']].filter(Boolean);
-  const cur=tabs.some(t=>t[0]===el.dataset.tab)?el.dataset.tab:(ctx.near&&ctx.train?'train':'vol');
+  const cur=tabs.some(t=>t[0]===el.dataset.tab)?el.dataset.tab:(S.tr==='train'&&ctx.train)||(ctx.near&&ctx.train&&S.tr!=='car')?'train':S.tr==='car'&&ctx.near?'car':'vol';
   const P={};
   const A2=AIRS.some(a=>a[0]===s.air)?AIRS:[[s.air,s.air],...AIRS];
   P.vol=`<label class="fl">Partir de <select data-air>${A2.map(([k,v])=>`<option value="${k}"${k===s.air?' selected':''}>${esc(v)} (${k})</option>`).join('')}</select></label>

@@ -17,13 +17,14 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 
 let D=[];
 const TAGS=[['soleil','Soleil'],['rando','Rando'],['visites','Visites'],['hiver','Neige / hiver'],['monde','Hors Europe']];
-const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,budIn:2700,budMode:'total',tags:[],direct:false,off:false,sort:'price'},store.get('search',{}));
+const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,budIn:2700,budMode:'total',tags:[],tr:'avion',direct:false,off:false,sort:'price'},store.get('search',{}));
 
 /* ---------- estimation ---------- */
 function est(d,s,lux){
   const n=Math.max(1,days(s.dep,s.ret));const m=pd(s.dep).getMonth()+1;const pax=Math.max(1,+s.pax||1);
   const peak=d.pk.includes(m), fh=peak||HOL.includes(m);
-  const fl=(fh?d.fl[1]:d.fl[0])*pax+(d.fx||0);
+  let fl=(fh?d.fl[1]:d.fl[0])*pax+(d.fx||0),land=null;
+  if(s.tr&&s.tr!=='avion'&&LAND[d.id]){const km=landKm(d);land={km,h:km/(s.tr==='train'?105:85)};fl=s.tr==='train'?Math.round(pax*2*Math.max(40,km*0.11)*(fh?1.25:1)):Math.round(2*km*0.2*Math.ceil(pax/5))}
   const rooms=Math.ceil(pax/2), hn=Math.round((peak?d.hn[1]:d.hn[0])*(lux?2.2:1));
   const hotel=rooms*n*hn, abnb=Math.round(n*hn*.65*(1+.35*(rooms-1)));
   const lodge=lux?hotel:Math.min(hotel,abnb);
@@ -32,8 +33,12 @@ function est(d,s,lux){
   const tot=fl+lodge+car+loc;
   const abMax=Math.max(Math.round(hn*.8),Math.round((s.bud-fl-car-loc)/n));
   const season=d.best.includes(m)?'best':d.ok.includes(m)?'ok':'off';
-  return {n,m,pax,rooms,fl,hotel,abnb,abMax,lodge,car,loc,tot,season,temp:d.t[m-1],direct:d.dm.includes(m),fits:tot<=s.bud,cheapAb:!lux&&abnb<hotel,lux:!!lux};
+  return {n,m,pax,rooms,fl,hotel,abnb,abMax,lodge,car,loc,tot,season,temp:d.t[m-1],direct:d.dm.includes(m),fits:tot<=s.bud,cheapAb:!lux&&abnb<hotel,lux:!!lux,land};
 }
+/* Destinations accessibles en train ou en voiture depuis la Lorraine */
+const LAND={vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77]};
+const landKm=d=>Math.round(kmBetween(49.36,6.17,LAND[d.id][0],LAND[d.id][1])*1.25);
+const hhm=h=>Math.floor(h)+' h'+(h%1>.25?' '+String(Math.round(h%1*60)).padStart(2,'0'):'');
 /* Niveau adapté au budget : si le budget est large, on passe en 5★ et sorties haut de gamme */
 const bigBud=s=>s.bud/(Math.max(1,s.pax)*Math.max(1,days(s.dep,s.ret)))>=250;
 function estFor(d,s){const e=est(d,s);if(bigBud(s)&&e.tot<0.6*s.bud){const l=est(d,s,true);if(l.fits)return l}return e}
@@ -89,6 +94,10 @@ function bindSearch(){
   $('direct').addEventListener('change',e=>{S.direct=e.target.checked;up()});
   $('off').addEventListener('change',e=>{S.off=e.target.checked;up()});
   $('cheap').addEventListener('change',e=>{S.cheap=e.target.checked;up()});
+  const trm=()=>{if(!['avion','train','car'].includes(S.tr))S.tr='avion';$('trm').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.tr));
+    document.querySelectorAll('.m-air').forEach(x=>x.classList.toggle('mhide',S.tr!=='avion'));document.querySelectorAll('.m-sol').forEach(x=>x.classList.toggle('mhide',S.tr==='avion'));
+    $('fromL').textContent=S.tr==='car'?'Départ de (ville)':'Gare de départ';$('backL').textContent=S.tr==='car'?'Retour vers (ville)':'Gare de retour'};
+  trm();$('trm').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.tr=b.dataset.t;trm();up()});
   $('sort').addEventListener('change',e=>{S.sort=e.target.value;up()});
   $('tags').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;S.tags=S.tags.includes(k)?S.tags.filter(x=>x!==k):[...S.tags,k];b.setAttribute('aria-pressed',S.tags.includes(k));up()});
   const go=()=>{const v=$('q').value.trim();if(!v)return;const nv=norm(v);
@@ -101,7 +110,8 @@ function renderResults(){
   if(!(S.dep&&S.ret&&S.ret>S.dep)){$('rt').textContent='Choisissez des dates valides';$('res').innerHTML='';$('rs').textContent='';return}
   let list=D.map(d=>({d,e:estFor(d,S)}));
   if(S.tags.length)list=list.filter(x=>S.tags.every(t=>t==='monde'?x.d.k.includes('monde'):x.d.k.includes(t)));
-  if(S.direct)list=list.filter(x=>x.e.direct);
+  if(S.tr==='avion'&&S.direct)list=list.filter(x=>x.e.direct);
+  if(S.tr!=='avion')list=list.filter(x=>x.e.land);
   const fitting=list.filter(x=>x.e.fits&&x.e.season!=='off'&&(S.cheap||!bigBud(S)||x.e.tot>=0.45*S.bud));const low=bigBud(S)?list.filter(x=>x.e.fits&&x.e.season!=='off'&&x.e.tot<0.45*S.bud).length:0;
   if(!S.off)list=fitting;
   const rk={best:0,ok:1,off:2};
@@ -115,7 +125,7 @@ function renderResults(){
     <div class="hd"><div><h3>${esc(d.n)}</h3><div class="c">${esc(d.c)}</div></div>
     <div class="price">${eur(e.tot)}<small>${S.pax>1?eur(e.tot/S.pax)+' / pers.':'estimation'}</small></div></div>
     <div class="meter"><i class="${e.fits?'':'over'}" style="width:${Math.min(100,e.tot/Math.max(1,S.bud)*100)}%"></i></div>
-    <div class="badges">${e.lux?'<span class="bd lux">Standing 5★</span>':''}<span class="bd ${e.season==='best'?'best':e.season==='off'?'off':''}">${seasonTxt[e.season]}${MO[e.m-1]} · ${e.temp} °C</span>${e.direct?'<span class="bd lux">Direct Luxembourg</span>':''}${!e.fits?'<span class="bd off">Hors budget</span>':''}</div>
+    <div class="badges">${e.lux?'<span class="bd lux">Standing 5★</span>':''}<span class="bd ${e.season==='best'?'best':e.season==='off'?'off':''}">${seasonTxt[e.season]}${MO[e.m-1]} · ${e.temp} °C</span>${e.land?`<span class="bd lux">${S.tr==='train'?'🚆':'🚗'} ≈ ${hhm(e.land.h)} depuis ${esc(S.from||'Thionville')}</span>`:e.direct?'<span class="bd lux">Direct Luxembourg</span>':''}${!e.fits?'<span class="bd off">Hors budget</span>':''}</div>
     <p>${esc(d.tag)}</p>
   </a>`).join('');
 }
@@ -143,7 +153,7 @@ function renderDest(id){
   $('dB').innerHTML=`<span class="bd">${seasonTxt[e.season]}${MO[e.m-1]} · ${e.temp} °C</span><span class="bd">${esc(d.dt)}</span>`;mountBar('dBar');
   const cm=cmApply('d-'+d.id,e.n,e.pax,e.lodge,e.loc);
   $('eH').textContent=`Estimation : ${e.n} nuits, ${e.pax} voyageur${e.pax>1?'s':''}`;
-  const rows=[['Vols aller-retour',e.fl,d.fx?'Trajet en voiture (essence, péages)':(e.direct?'Direct depuis Luxembourg':'Avec escale ou depuis un aéroport proche')],
+  const rows=[[e.land?(S.tr==='train'?'Train aller-retour':'Voiture aller-retour'):'Vols aller-retour',e.fl,e.land?`Environ ${e.land.km.toLocaleString('fr-FR')} km · ≈ ${hhm(e.land.h)} par trajet depuis ${S.from||'Thionville'}${S.tr==='car'?' (essence et péages)':''}`:d.fx?'Trajet en voiture (essence, péages)':(e.direct?'Direct depuis Luxembourg':'Avec escale ou depuis un aéroport proche')],
     [e.lux?'Logement (hôtel 5★)':e.cheapAb?'Logement (Airbnb)':'Logement (hôtel 4★)',e.lodge,e.lux?`Votre budget permet le haut de gamme · ${e.rooms} chambre${e.rooms>1?'s':''}`:`Airbnb ≈ ${eur(e.abnb)} · hôtel 4★ ≈ ${eur(e.hotel)} (${e.rooms} chambre${e.rooms>1?'s':''})`],
     ['Voiture',e.car,d.carx.need],
     ['Repas et activités',e.loc,`≈ ${d.dly} € par personne et par jour`]];
@@ -152,8 +162,8 @@ function renderDest(id){
   $('eR').innerHTML=rows.map(([l,v,s])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(s)}</small></div><div class="v">≈ ${eur(v)}</div><div class="bar"><i style="width:${tot?v/tot*100:0}%"></i></div></div>`).join('');
   $('eT').textContent='≈ '+eur(tot);
   $('eN').textContent=`Fourchette réaliste : ${eur(tot*.9)} – ${eur(tot*1.15)}. Votre budget : ${eur(S.bud)}${tot<=S.bud?' ✓':' — dépassé'}.`;
-  bookUI($('bk'),{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,near:!d.iata,train:/France/.test(d.c),rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});
-  LIVE.geo(d.city,d.cc).then(g=>{if(!g||curD!==d)return;const el=$('bk');bookUI(el,{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,lat:g.lat,lon:g.lon,near:!d.iata,train:/France/.test(d.c),rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});loadSights('dS',g.lat,g.lon,d.city)}).catch(()=>{});
+  bookUI($('bk'),{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});
+  LIVE.geo(d.city,d.cc).then(g=>{if(!g||curD!==d)return;const el=$('bk');bookUI(el,{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,lat:g.lat,lon:g.lon,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});loadSights('dS',g.lat,g.lon,d.city)}).catch(()=>{});
   const P=programme(d,cm&&cm.k<e.n?Object.assign({},S,{ret:addDays(S.ret,-cm.k)}):S);
   if(cm){const dep=P.list.pop();if(cm.k>=e.n)P.list.length=0;const st=cm.k>=e.n?S.dep:addDays(S.ret,-cm.k);P.list.push({day:st,t:`Club Med ${cm.r.n} : ${cm.k} nuit${cm.k>1?'s':''}`,s:`Tout compris jusqu'au ${fmt(S.ret)} : repas, bar, activités et animations`,free:true});P.list.push(Object.assign(dep,{day:S.ret}))}
   $('pH').textContent=`Programme sur ${P.list.length} jours`;
@@ -225,12 +235,12 @@ async function renderQuery(q){
   $('qN').textContent=city;$('qC').textContent=g?[g.region,g.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' · '):'';
   // estimation grossière selon la distance depuis Luxembourg
   let dist=0;if(g){const R=6371,r=x=>x*Math.PI/180,dl=r(g.lat-49.63),dn=r(g.lon-6.21);dist=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(49.63))*Math.cos(r(g.lat))*Math.sin(dn/2)**2))}
-  const peak=HOL.includes(m);const near=dist&&dist<700;
-  const fl=Math.round((near?90:Math.min(1400,70+dist*0.085))*(peak?1.3:1))*s.pax;
+  const peak=HOL.includes(m);const land=s.tr!=='avion'&&dist&&dist<1900;const near=dist&&dist<700||land;
+  const rk=Math.round(dist*1.25);const fl=land?(s.tr==='train'?Math.round(s.pax*2*Math.max(40,rk*0.11)*(peak?1.25:1)):Math.round(2*rk*0.2*Math.ceil(s.pax/5))):Math.round((near?90:Math.min(1400,70+dist*0.085))*(peak?1.3:1))*s.pax;
   const hn=Math.round(115*(peak?1.3:1)),hotel=rooms*n*hn,abnb=Math.round(n*hn*.65*(1+.35*(rooms-1))),lodge=Math.min(hotel,abnb),loc=55*s.pax*n,tot=fl+lodge+loc;
   const key='q-'+norm(city);const cm=cmApply(key,n,s.pax,lodge,loc);
   $('qEH').textContent=`Estimation : ${n} nuits, ${s.pax} voyageur${s.pax>1?'s':''}`;
-  const rws=[[near?'Trajet (train ou voiture)':'Vols aller-retour',fl,dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km depuis Luxembourg`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,'≈ 55 € par personne et par jour']];
+  const rws=[[land?(s.tr==='train'?'Train aller-retour':'Voiture aller-retour'):near?'Trajet (train ou voiture)':'Vols aller-retour',fl,land?`Environ ${rk.toLocaleString('fr-FR')} km · ≈ ${hhm(rk/(s.tr==='train'?105:85))} par trajet`:dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km depuis Luxembourg`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,'≈ 55 € par personne et par jour']];
   if(cm)rws.splice(2,0,[`Club Med ${cm.r.n}`,cm.cost,`${cm.k} nuit${cm.k>1?'s':''} tout compris · ≈ ${cm.r.pp} €/pers./nuit`]);
   const tot2=rws.reduce((a,r)=>a+r[1],0);
   $('qER').innerHTML=rws.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');
@@ -383,6 +393,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798022300').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798022500').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
