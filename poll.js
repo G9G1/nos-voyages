@@ -80,7 +80,7 @@ async function renderPoll(id){
   el.innerHTML=(owner?'':`<div class="box"><h2>Votre vote</h2>
     <label class="f">Votre prénom<input id="vN" maxlength="40" value="${esc(me?me.name:'')}" placeholder="Ex. Thomas"></label>
     <h3 class="ckg">Les dates où vous êtes libre</h3><ul class="chk">${P.dates.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${me&&me.dates.includes(i)?'checked':''} aria-label="Du ${fmt(d.dep)} au ${fmt(d.ret)}"><span>Du ${fmt(d.dep)} au ${fmt(d.ret)} <small class="mut">(${days(d.dep,d.ret)} nuits)</small></span></li>`).join('')}</ul>
-    <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span><a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a></li>`).join('')}</ul>
+    <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span>${user?`<a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a>`:''}</li>`).join('')}</ul>
     <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}"></label>
     <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>`)+`
     <div class="box" style="margin-top:${owner?0:18}px"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
@@ -109,7 +109,7 @@ function pollResults(P,V){
   el.innerHTML=`<p class="pn">${V.length} participant${V.length>1?'s':''} : ${V.map(v=>esc(v.name)).join(', ')}</p>
   ${best.who.length?`<div class="tip">⭐ <b>Ce qui arrange le plus de monde :</b> du ${fmt(best.d.dep)} au ${fmt(best.d.ret)} (${best.who.length}/${V.length})${P2[0].who.length?`, à ${esc(P2[0].p.n)} (${P2[0].who.length}/${V.length})`:''}.</div>`:''}
   <h3 class="ckg">Dates</h3><ul class="pr">${D2.map(x=>`<li><span>Du ${fmt(x.d.dep)} au ${fmt(x.d.ret)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}</small></li>`).join('')}</ul>
-  <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span><a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(x.p.n)}</a></span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
+  <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span>${user?`<a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(x.p.n)}</a>`:esc(x.p.n)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
   ${V.some(v=>v.comment)?`<h3 class="ckg">Commentaires</h3><ul class="vl">${V.filter(v=>v.comment).map(v=>`<li><b>${esc(v.name)}</b><small>${esc(v.comment)}</small></li>`).join('')}</ul>`:''}
   <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes en voiture depuis la Lorraine, sans location de matériel, aux dates les plus votées.</p>`;
 }
@@ -117,7 +117,11 @@ function pollResults(P,V){
 /* ---------- navigation ---------- */
 {const _r=route;route=function(keep){
   const h=location.hash.slice(1);
-  document.body.classList.toggle('pollmode',h.startsWith('p-')&&!user);
+  // un ami arrivé par un lien de sondage ne peut voir que ce sondage (pour cet onglet)
+  if(user)sessionStorage.removeItem('pollOnly');else if(h.startsWith('p-'))sessionStorage.setItem('pollOnly',h.slice(2));
+  const po=!user&&sessionStorage.getItem('pollOnly');
+  if(po&&!h.startsWith('p-')){location.replace('#p-'+po);return}
+  document.body.classList.toggle('pollmode',!!(h.startsWith('p-')&&!user));
   if(h==='sondage'||h.startsWith('p-')){for(const x of ['vS','vD','vR','vT','vQ','vC','vF','vX','vP'])$(x).hidden=x!=='vP';
     ['navS','navR','navF'].forEach(n=>$(n).removeAttribute('aria-current'));
     if(h==='sondage'){$('pollH').textContent='Sondage entre potes';$('pollS').textContent='Proposez des dates et des destinations, envoyez le lien : chacun vote sans compte et vous voyez ce qui arrange tout le monde.';renderPollNew()}
