@@ -309,7 +309,7 @@ async function renderQuery(q){
 }
 
 /* ---------- stockage : Firebase, sinon local ---------- */
-let trips=store.get('trips',{});let fb=null;let user=null;
+let trips=store.get('trips',{});let fb=null;let user=null;let authReady=false;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function setSync(t){$('syncTxt').textContent=t;$('tSync').textContent=t}
 async function initStorage(){
@@ -326,11 +326,11 @@ async function initStorage(){
     $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
     $('logout').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
-      window.anonUser=u&&u.isAnonymous?u:null;if(u&&u.isAnonymous)u=null;
+      authReady=true;window.anonUser=u&&u.isAnonymous?u:null;if(u&&u.isAnonymous)u=null;
       user=u;$('logout').hidden=!u;
       if(fb.unsub){fb.unsub();fb.unsub=null}
       if(!u){trips={};refreshTrips();setSync('Connectez-vous pour voir vos voyages.');$('login').hidden=!(location.hash.startsWith('#reserve')||location.hash.startsWith('#t-'));return}
-      $('login').hidden=true;setSync('Synchronisé entre vos appareils.');
+      $('login').hidden=true;setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
       fb.unsub=fs.onSnapshot(fs.collection(db,'trips'),snap=>{const next={};snap.forEach(doc=>{const v=doc.data();if(v&&v.id)next[v.id]=v});trips=next;refreshTrips()},()=>setSync('Accès refusé : ce compte n\'est pas autorisé.'));
     });
   }catch(e){setSync('Connexion à la base impossible, enregistré sur cet appareil.');fb=null}
@@ -367,6 +367,7 @@ function refreshTrips(){
 }
 const ST={choisi:'En préparation',reserve:'Réservé',fini:'Terminé'};
 function renderReserved(){
+  if(fb&&!authReady){$('dls').innerHTML='';$('trips').innerHTML='<p class="mut">Chargement de vos voyages…</p>';return}
   if(fb&&!user){$('dls').innerHTML='';$('trips').innerHTML=`<div class="empty">Connectez-vous pour voir vos voyages. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
   const arr=Object.values(trips).sort((a,b)=>(a.dep||'').localeCompare(b.dep||''));
   const td=todayStr();
@@ -443,7 +444,7 @@ function route(keep){
   const exp=v==='vS'||v==='vD'||v==='vQ'||v==='vC';
   $('navS').toggleAttribute('aria-current',exp);if(exp)$('navS').setAttribute('aria-current','page');
   $('navR').toggleAttribute('aria-current',!exp);if(!exp)$('navR').setAttribute('aria-current','page');
-  if(fb&&!user&&!exp)$('login').hidden=false;
+  if(fb&&authReady&&!user&&!exp)$('login').hidden=false;
   if(v==='vD'&&D.length)renderDest(h.slice(2));
   if(v==='vQ')renderQuery(h.slice(2));
   if(v==='vC'){const go=()=>COUNTRIES.length?renderCountry(h.slice(2)):setTimeout(go,200);go()}

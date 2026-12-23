@@ -9,6 +9,7 @@ setInterval(()=>{const h=location.hash;if(h.startsWith('#p-')&&renderedFor!==nul
 function newDraft(){const n=Math.max(1,days(S.dep,S.ret));const ski=S.tags.includes('ski');return {kind:ski?'ski':'autre',title:ski?'Ski':'Voyage',dates:[{dep:S.dep,ret:S.ret},{dep:addDays(S.dep,7),ret:addDays(S.ret,7)}],places:[]}}
 async function renderPollNew(){
   const el=$('pBody');
+  if(fb&&!authReady){el.innerHTML='<p class="mut">Chargement…</p>';setTimeout(renderPollNew,400);return}
   if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour créer un sondage. Vos amis, eux, voteront sans compte. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
   draft=draft||newDraft();
   el.innerHTML=`<div class="box"><h2>Nouveau sondage</h2>
@@ -60,7 +61,8 @@ function alertBox(t){let b=$('pMsg');if(!b){b=document.createElement('div');b.id
 async function renderPoll(id){
   const el=$('pBody');el.innerHTML='<p class="mut">Chargement du sondage…</p>';if(pollUnsub){pollUnsub();pollUnsub=null}
   if(!await waitFb()){el.innerHTML='<div class="empty">Sondage indisponible pour le moment.</div>';return}
-  if(!user&&!window.anonUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML=`<div class="empty">Connexion au sondage impossible pour le moment.<br><small class="mut">Code : ${esc((e&&e.code)||String(e))}</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}}
+  try{if(fb.auth.authStateReady)await fb.auth.authStateReady();for(let i=0;i<40&&!authReady;i++)await new Promise(r=>setTimeout(r,100))}catch(e){}
+  if(!fb.auth.currentUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML=`<div class="empty">Connexion au sondage impossible pour le moment.<br><small class="mut">Code : ${esc((e&&e.code)||String(e))}</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}}
   const myUid=user?user.uid:window.anonUser&&window.anonUser.uid;
   let P,err='';
   for(let k=0;k<3&&!P;k++){try{if(fb.auth.currentUser)await fb.auth.currentUser.getIdToken(k>0);const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists()){err='introuvable';break}P=d.data()}catch(e){err=(e&&e.code)||String(e);await new Promise(r=>setTimeout(r,800))}}

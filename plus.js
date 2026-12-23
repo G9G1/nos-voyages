@@ -95,6 +95,7 @@ async function renderCompare(){
 /* ---------- page favoris + bons plans ---------- */
 async function renderFavs(){
   const el=$('fBody');const items=Object.entries(FAVS).map(([k,v])=>Object.assign({k},v)).sort((a,b)=>Object.keys(b.by||{}).length-Object.keys(a.by||{}).length);
+  if(fb&&!authReady){el.innerHTML='<p class="mut">Chargement…</p>';setTimeout(renderFavs,400);return}
   if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour voir vos favoris communs. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
   if(!items.length){el.innerHTML=`<div class="empty">Aucun favori pour l'instant. Cliquez sur ♡ sur une destination : elle apparaît ici pour vous deux.</div>`;$('fDeals').innerHTML='';return}
   const both=items.filter(i=>Object.keys(i.by||{}).length>1);
