@@ -240,9 +240,9 @@ function weatherHTML(c,s){
   <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Estimation à partir de l'historique (Open-Meteo), pas une prévision.</p>`;
   return h;
 }
-function listingsHTML(v,city,ok){
+function listingsHTML(v,city,ok,only){
   if(!v)return `<p class="mut">Pas d'adresses trouvées sur Wikivoyage. ${A(L.map('choses à faire '+city),'Voir sur Google Maps')}</p>`;
-  const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']];const yr=new Date().getFullYear();
+  const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']].filter(([k])=>!only||(only==='see')===(k==='voir'||k==='faire'));const yr=new Date().getFullYear();
   const li=(x,k)=>`<li><b>${esc(x.name)}</b>${ok&&(k==='manger'||k==='boire')?(ok.has(x.name)?' <span class="okb">✓ toujours référencé</span>':''):''}${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.year&&x.year<yr-3?`<small class="old">Info de ${x.year}, vérifiez qu'il est ouvert</small><br>`:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${x.url?A(x.url,'Site'):''}</span></li>`;
   return `<div class="vgrid">${G.map(([k,t])=>{let it=v.items.filter(x=>x.type===k);const food=k==='manger'||k==='boire';
     let doubt=[];if(food&&ok){doubt=it.filter(x=>!ok.has(x.name));it=it.filter(x=>ok.has(x.name))}
@@ -252,7 +252,7 @@ function listingsHTML(v,city,ok){
 }
 async function verifyListings(el,v,city,lat,lon){
   if(!v||lat==null)return;const names=v.items.filter(x=>x.type==='manger'||x.type==='boire').map(x=>x.name);if(!names.length)return;
-  let ok;try{ok=await LIVE.osmCheck(names,lat,lon)}catch(e){ok=false}if($(el)&&$(el).dataset.city===city)$(el).innerHTML=listingsHTML(v,city,ok)
+  let ok;try{ok=await LIVE.osmCheck(names,lat,lon)}catch(e){ok=false}if($(el)&&$(el).dataset.city===city){$(el).innerHTML=listingsHTML(v,city,ok,'see');$('qVF').innerHTML=listingsHTML(v,city,ok,'food')}
 }
 L.tag=n=>`https://www.google.com/search?tbm=vid&q=${E('site:tiktok.com '+n)}`;
 const TRAIN=['FR','BE','LU','DE','CH','IT','ES','NL'];
@@ -298,7 +298,7 @@ async function renderQuery(q){
     $('qSki').onchange=e=>{if(e.target.matches('[data-rent]')){S.skiRent=e.target.checked;store.set('search',S);syncForm();renderQuery(location.hash.slice(3))}}}
   if(g){loadWeather('qW',city,g.lat,g.lon,s);loadSights('qS',g.lat,g.lon,city).then(l=>{if(curQ&&curQ.name===city)curQ.sights=l})}else{$('qS').innerHTML='';$('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>'}
   LIVE.wiki(city).then(w=>{if(!w)return $('qT').textContent='';$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
-  LIVE.voyage(city).then(v=>{$('qV').dataset.city=city;$('qV').innerHTML=listingsHTML(v,city);if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city)});
+  LIVE.voyage(city).then(v=>{$('qV').dataset.city=city;$('qV').innerHTML=listingsHTML(v,city,undefined,'see');$('qVF').innerHTML=listingsHTML(v,city,undefined,'food');if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city);$('qVF').innerHTML=''});
 }
 
 /* ---------- stockage : Firebase, sinon local ---------- */

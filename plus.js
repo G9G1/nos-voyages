@@ -8,7 +8,7 @@ let favUnsub=null;
 function favListen(){
   if(!fb||!user){if(favUnsub){favUnsub();favUnsub=null}return}
   if(favUnsub)return;
-  favUnsub=fb.fs.onSnapshot(fb.fs.doc(fb.db,'shared','favs'),d=>{FAVS=(d.exists()&&d.data().items)||{};store.set('favs',FAVS);favRefresh()},()=>{});
+  favUnsub=fb.fs.onSnapshot(fb.fs.doc(fb.db,'shared','favs'),d=>{const it=(d.exists()&&d.data().items)||{};FAVS={};for(const k in it)if(it[k]&&it[k].by&&Object.keys(it[k].by).length)FAVS[k]=it[k];store.set('favs',FAVS);favRefresh()},()=>{});
 }
 function favToggle(href,name,sub){
   const k=favKey(href),me=myId(),it=FAVS[k]||{n:name,h:href,s:sub||'',by:{}},on=!!(it.by&&it.by[me]);
@@ -16,7 +16,7 @@ function favToggle(href,name,sub){
   if(!Object.keys(it.by).length)delete FAVS[k];
   store.set('favs',FAVS);favRefresh();
   if(fb&&user){const ref=fb.fs.doc(fb.db,'shared','favs');
-    if(on){fb.fs.updateDoc(ref,{[`items.${k}.by.${me}`]:fb.fs.deleteField()}).catch(()=>{})}
+    if(on){fb.fs.updateDoc(ref,FAVS[k]?{[`items.${k}.by.${me}`]:fb.fs.deleteField()}:{[`items.${k}`]:fb.fs.deleteField()}).catch(()=>{})}
     else fb.fs.setDoc(ref,{items:{[k]:{n:it.n,h:href,s:it.s||'',by:{[me]:Date.now()}}}},{merge:true}).catch(()=>setSync('Échec de l\'enregistrement du favori.'))}
 }
 const favState=href=>{const it=FAVS[favKey(href)];if(!it||!it.by)return {me:false,n:0};const ids=Object.keys(it.by);return {me:ids.includes(myId()),n:ids.length,other:ids.some(i=>i!==myId())}};
@@ -188,7 +188,7 @@ async function renderMap(t){
   if(location.hash!=='#t-'+t.id)return;
   try{await leaflet()}catch(e){$('tMapL').innerHTML='<p class="mut">Carte indisponible hors ligne.</p>';return}
   const Lf=window.L;if(mapObj){mapObj.remove();mapObj=null}
-  mapObj=Lf.map(box,{scrollWheelZoom:false}).setView([c.lat,c.lon],11);
+  mapObj=Lf.map(box,{scrollWheelZoom:true}).setView([c.lat,c.lon],11);
   Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
   const col={stop:'#c9512c',hotel:'#8a5cd6',act:'#e07a3c',food:'#3d8fd0'};
   pts.forEach(p=>Lf.circleMarker([p.lat,p.lon],{radius:p.k==='stop'?10:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).addTo(mapObj).bindPopup(`<b>${esc(p.n)}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${E(p.lat+','+p.lon)}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>`));
@@ -238,3 +238,17 @@ favRefresh();cmpBar();
 
 /* ---------- appli installable et hors ligne ---------- */
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* ---------- fiches rangées en onglets ---------- */
+function setupSecs(){
+  document.querySelectorAll('.secnav').forEach(nav=>{
+    const wrap=$(nav.dataset.secs);const boxes=[...wrap.querySelectorAll(':scope > [data-sec]')].filter(b=>!b.hidden);
+    const key='sec:'+nav.dataset.secs;let cur=store.get(key,'');if(!boxes.some(b=>b.dataset.sec===cur))cur=boxes[0]&&boxes[0].dataset.sec;
+    nav.innerHTML=boxes.map(b=>`<button type="button" role="tab" aria-selected="${b.dataset.sec===cur}">${esc(b.dataset.sec)}</button>`).join('');
+    boxes.forEach(b=>b.classList.toggle('off',b.dataset.sec!==cur));wrap.querySelectorAll(':scope > [data-sec][hidden]').forEach(b=>b.classList.add('off'));
+    nav.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;store.set(key,btn.textContent);setupSecs();const r=nav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)nav.scrollIntoView({behavior:'smooth'})};
+  });
+}
+new MutationObserver(()=>setupSecs()).observe($('qSkiBox'),{attributes:true,attributeFilter:['hidden']});
+{const _r=route;route=function(keep){_r(keep);setupSecs()}}
+setupSecs();

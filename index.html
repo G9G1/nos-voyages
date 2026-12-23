@@ -216,6 +216,10 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .sug2{min-width:260px}
 .rtl{display:grid!important;gap:8px}
 .mhide{display:none!important}
+.secnav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:0 0 12px;background:var(--bg);scrollbar-width:none}
+.secnav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;padding:10px 16px;border-radius:999px;cursor:pointer}
+.secnav button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.secs{padding-bottom:50px}.secs>.box{margin-bottom:18px}.secs>.box.off{display:none}
 .card{position:relative}.cact{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}.card .hd{padding-right:78px}
 .heart,.cmpb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;position:relative}
 .heart.on{color:#e0245e;border-color:#e0245e}.heart small{position:absolute;bottom:-6px;right:-8px;font-size:10px;background:#e0245e;color:#fff;border-radius:99px;padding:1px 4px}
@@ -248,17 +252,16 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
         <button class="btn pri" id="addTrip" style="margin-top:14px;width:100%">Choisir cette destination</button>
       </div>
     </div>
-    <div class="box" style="margin-bottom:18px"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
-    <div class="box" style="margin-bottom:18px"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Adapté à la durée choisie. Les activités sont classées de la plus incontournable à la plus optionnelle.</p><ol class="prog" id="dP"></ol></div>
-    <div class="two">
-      <div style="display:grid;gap:18px;align-content:start"><div class="box"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
-      <div class="box"><h2>Autres lieux incontournables</h2><div id="dS"></div></div></div>
-      <div class="side">
-        <div class="box"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
-        <div class="box"><h2>Voiture</h2><div id="dCar"></div></div>
-        <div class="box"><h2>Restaurants et bars</h2><div id="dF"></div></div>
-        <div class="box"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
-      </div>
+    <nav class="secnav" data-secs="dSecs"></nav>
+    <div class="secs" id="dSecs">
+      <div class="box" data-sec="Programme"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Adapté à la durée choisie. Les activités sont classées de la plus incontournable à la plus optionnelle.</p><ol class="prog" id="dP"></ol></div>
+      <div class="box" data-sec="À faire"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
+      <div class="box" data-sec="Incontournables"><h2>Autres lieux incontournables</h2><div id="dS"></div></div>
+      <div class="box" data-sec="Hôtels"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
+      <div class="box" data-sec="Voiture"><h2>Voiture</h2><div id="dCar"></div></div>
+      <div class="box" data-sec="Restos et bars"><h2>Restaurants et bars</h2><div id="dF"></div></div>
+      <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
+      <div class="box" data-sec="Vidéos"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
     </div>
   </div>
 </main>
@@ -294,10 +297,14 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
       <div class="box"><h2 id="qEH">Estimation</h2><div class="rows" id="qER"></div><div class="tot"><span>Total</span><span id="qET">—</span></div><p style="font-size:13px;color:var(--mut);margin:8px 0 0" id="qEN"></p></div>
       <div class="box"><h2>Ce voyage vous plaît ?</h2><p class="pn">Cliquez sur « Choisir cette destination » : elle passe dans « Mes voyages » avec tous les liens pour réserver (vols, train, logement, voiture, van, activités, restos), à vos dates.</p><div id="qL"></div><button class="btn pri" id="qAdd" style="margin-top:14px;width:100%">Choisir cette destination</button></div>
     </div>
-    <div class="box" id="qSkiBox" hidden style="margin-bottom:18px"><h2>Ski</h2><div id="qSki"></div></div>
-    <div class="box" style="margin-bottom:18px"><h2>Météo et meilleure période</h2><div id="qW"><p class="mut">Chargement de l'historique météo…</p></div></div>
-    <div class="box" style="margin-bottom:18px"><h2>Incontournables</h2><div id="qS"></div></div>
-    <div class="box" style="margin-bottom:50px"><h2>Adresses : à voir, à faire, où manger et boire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
+    <nav class="secnav" data-secs="qSecs"></nav>
+    <div class="secs" id="qSecs">
+      <div class="box" data-sec="Incontournables"><h2>Incontournables</h2><div id="qS"></div></div>
+      <div class="box" data-sec="À voir et à faire"><h2>À voir et à faire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
+      <div class="box" data-sec="Restos et bars"><h2>Où manger et boire</h2><div id="qVF"><p class="mut">Recherche des adresses…</p></div></div>
+      <div class="box" id="qSkiBox" hidden data-sec="Ski"><h2>Ski</h2><div id="qSki"></div></div>
+      <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="qW"><p class="mut">Chargement de l'historique météo…</p></div></div>
+    </div>
   </div>
 </main>
 
@@ -406,12 +413,12 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798024500"></script>
-<script src="live.js?v=1798024500"></script>
-<script src="app.js?v=1798024500"></script>
-<script src="extra.js?v=1798024500"></script>
-<script src="ski.js?v=1798024500"></script>
-<script src="world.js?v=1798024500"></script>
-<script src="plus.js?v=1798025200"></script>
+<script src="config.js?v=1798025900"></script>
+<script src="live.js?v=1798025900"></script>
+<script src="app.js?v=1798025900"></script>
+<script src="extra.js?v=1798025900"></script>
+<script src="ski.js?v=1798025900"></script>
+<script src="world.js?v=1798025900"></script>
+<script src="plus.js?v=1798025900"></script>
 </body>
 </html>
