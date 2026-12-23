@@ -64,8 +64,8 @@ async function quickInfo(href,s){
     const r=skiNear(g.lat,g.lon,g.name);
     if(r){const e=skiEst(r,s);return {name:g.name,sub:g.country,tot:e.tot,season:e.open?'best':'off',label:e.open?'Pistes ouvertes':e.P.label,trip:e.how,acts:e.open?[`${r.km} km de pistes`,`Forfait ≈ ${r.pass} €/jour`,`Altitude ${r.alt} m`]:['Randonnée','VTT','Lacs'],g,ski:r}}
     const n=Math.max(1,days(s.dep,s.ret)),dist=kmBetween(49.63,6.21,g.lat,g.lon),near=dist<700,ax=AIRX[s.air]||AIRX.LUX;
-    const fl=near?90*s.pax:Math.round(Math.min(1400,70+dist*.085)*(HOL.includes(pd(s.dep).getMonth()+1)?1.3:1)*(dist>3500?ax.far:ax.eu))*s.pax+ax.acc*s.pax;
-    const tot=fl+Math.round(n*115*.65*(1+.35*(Math.ceil(s.pax/2)-1)))+55*s.pax*n;
+    const fl=near?90*s.pax:Math.round(Math.min(1400,70+dist*.085)*(isHol(s.dep,s.ret)?1.3:1)*(dist>3500?ax.far:ax.eu))*s.pax+ax.acc*s.pax;
+    const CI=costIdx(g.cc);const tot=fl+Math.round(n*115*CI[0]*.65*(1+.35*(Math.ceil(s.pax/2)-1)))+Math.round(55*CI[1])*s.pax*n;
     return {name:g.name,sub:g.country,tot,label:'Estimation grossière',trip:near?'Train ou voiture':'Vol',acts:[],g}}
   return null;
 }
@@ -230,7 +230,7 @@ function plusTrip(t){
     if(h==='favs')renderFavs();else renderCompare();cmpBar();if(!keep)scrollTo(0,0);return}
   $('vF').hidden=true;$('vX').hidden=true;$('navF').removeAttribute('aria-current');_route(keep);cmpBar();
 }}
-{const _rt=renderTrip;renderTrip=function(id){_rt(id);const t=trips[id];if(t)plusTrip(t)}}
+{const _rt=renderTrip;renderTrip=function(id){_rt(id);const t=trips[id];if(t)plusTrip(t);setupSecs()}}
 
 /* ---------- connexion : écouter les favoris partagés ---------- */
 setInterval(favListen,1500);
@@ -249,6 +249,23 @@ function setupSecs(){
     nav.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;store.set(key,btn.textContent);setupSecs();const r=nav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)nav.scrollIntoView({behavior:'smooth'})};
   });
 }
-new MutationObserver(()=>setupSecs()).observe($('qSkiBox'),{attributes:true,attributeFilter:['hidden']});
+{let t=null;const mo=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(setupSecs,30)});document.querySelectorAll('.secs > [data-sec]').forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['hidden']}))}
 {const _r=route;route=function(keep){_r(keep);setupSecs()}}
 setupSecs();
+
+/* ---------- calendrier officiel des vacances scolaires (data.education.gouv.fr) ---------- */
+async function loadHols(){
+  if(HOLS&&Date.now()-HOLS.t<15*864e5)return;
+  try{const w=encodeURIComponent(`end_date>="${addDays(todayStr(),-30)}" and (zones="Zone A" or zones="Zone B" or zones="Zone C")`);
+    const j=await (await fetch(`https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?select=zones,description,start_date,end_date&group_by=zones,description,start_date,end_date&where=${w}&limit=100&order_by=start_date`)).json();
+    const d=(j.results||[]).map(x=>({z:String(x.zones).replace('Zone ',''),n:x.description,s:String(x.start_date).slice(0,10),e:String(x.end_date).slice(0,10)}));
+    if(d.length){HOLS={t:Date.now(),d};store.set('hols',HOLS);route(true)}}catch(e){}
+}
+loadHols();
+/* badge « vacances scolaires » sur les fiches et les résultats */
+function holBadge(dep,ret){const o=holOver(dep,ret);if(!o)return '';if(!o.length)return '<span class="bd best">Hors vacances scolaires</span>';
+  const b=o.filter(h=>h.z==='B');const n=(b[0]||o[0]).n.replace("d'Hiver","d'hiver").replace('de Printemps','de printemps').replace("d'Été","d'été");
+  return `<span class="bd off">${n}${b.length?' de votre zone B':` (zone${o.length>1?'s':''} ${[...new Set(o.map(h=>h.z))].join(', ')})`} : prix plus élevés</span>`}
+{const _rd2=renderDest;renderDest=function(id){_rd2(id);if($('dB'))$('dB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret))}}
+{const _rq2=renderQuery;renderQuery=async function(q){const p=_rq2(q);if($('qB')&&!$('qB').querySelector('.hb'))$('qB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret).replace('class="bd','class="hb bd'));return p}}
+{const _rr2=renderResults;renderResults=function(){_rr2();const b=holBadge(S.dep,S.ret);if(b&&$('rs'))$('rs').insertAdjacentHTML('beforeend',' '+b)}}

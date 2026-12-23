@@ -171,7 +171,7 @@ async function buildRT(picked,nights,opt,mode){
   if(mode==='ownvan'){const a=await LIVE.geo(S.from||'Thionville').catch(()=>null),b=await LIVE.geo(S.back||S.from||'Thionville').catch(()=>null);home={name:S.from||'Thionville',lat:a?a.lat:49.36,lon:a?a.lon:6.17};back={name:S.back||home.name,lat:b?b.lat:home.lat,lon:b?b.lon:home.lon}}
   if(opt){const start=home||stops[0].g;const o=[];let last=start;const rest=[...stops];if(!home){o.push(rest.shift());last=o[0].g}
     while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const dd=hav(last,s.g);if(dd<bd){bd=dd;bi=i}});const nx=rest.splice(bi,1)[0];o.push(nx);last=nx.g}stops=o}
-  const pax=S.pax,rooms=Math.ceil(pax/2),m=pd(S.dep).getMonth()+1,peak=HOL.includes(m),van=mode!=='car';
+  const pax=S.pax,rooms=Math.ceil(pax/2),m=pd(S.dep).getMonth()+1,peak=isHol(S.dep,S.ret),van=mode!=='car',CI=costIdx(cc);
   const ap=s=>nearAirport(s.g.lat,s.g.lon);
   let date=S.dep,rows=[],tot=0;const legs=[];
   const lux={lat:49.63,lon:6.21};
@@ -186,8 +186,8 @@ async function buildRT(picked,nights,opt,mode){
     const out=addDays(date,s.n),hn=Math.round(115*(peak?1.3:1));
     let lodge,loc,how;
     if(s.p.kind==='cm'){lodge=s.n*pax*s.p.cm.pp;loc=0;how='Tout compris'}
-    else if(van){lodge=s.n*25;loc=40*pax*s.n;how='Nuits en van sur aires ou campings'}
-    else{lodge=Math.min(rooms*s.n*hn,Math.round(s.n*hn*.65*(1+.35*(rooms-1))));loc=55*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
+    else if(van){lodge=Math.round(s.n*25*CI[0]);loc=Math.round(40*CI[1])*pax*s.n;how='Nuits en van sur aires ou campings'}
+    else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*.65*(1+.35*(rooms-1))));loc=Math.round(55*CI[1])*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
     tot+=lodge+loc;s.dep=date;s.ret=out;
     rows.push({stop:i+1,t:s.p.name,s:`${fmt(date)} → ${fmt(out)} · ${s.n} nuit${s.n>1?'s':''} · ${how}`,v:lodge+loc});
     if(i<stops.length-1){

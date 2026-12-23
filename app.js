@@ -4,6 +4,13 @@ const E=encodeURIComponent;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const HOL=[2,4,7,8,12];
+/* Vacances scolaires françaises (calendrier officiel, toutes zones) ; sinon approximation par mois */
+let HOLS=(()=>{try{return JSON.parse(localStorage.getItem('hols'))}catch(e){return null}})();
+const holOver=(dep,ret)=>HOLS&&HOLS.d?HOLS.d.filter(h=>h.s<ret&&h.e>=dep&&!/Pont|Début/.test(h.n)):null;
+function isHol(dep,ret){const o=holOver(dep,ret);return o?o.length>0:HOL.includes(pd(dep).getMonth()+1)}
+/* Coût de la vie par pays : hôtel 4★ et dépenses du quotidien, base France = 1 */
+const COST={CH:[1.6,1.6],NO:[1.4,1.5],IS:[1.5,1.5],DK:[1.3,1.3],SE:[1.15,1.2],FI:[1.1,1.15],GB:[1.3,1.25],IE:[1.3,1.25],LU:[1.3,1.3],BE:[1.05,1.05],NL:[1.2,1.15],DE:[1,1],AT:[1.05,1.05],FR:[1,1],IT:[1.05,1],ES:[.9,.85],PT:[.8,.75],GR:[.85,.8],MT:[.9,.85],CY:[.9,.85],HR:[.85,.8],SI:[.8,.8],CZ:[.75,.65],SK:[.65,.6],PL:[.65,.6],HU:[.65,.6],RO:[.55,.5],BG:[.5,.45],RS:[.55,.5],ME:[.65,.6],AL:[.5,.45],BA:[.5,.45],MK:[.45,.45],EE:[.75,.7],LV:[.65,.6],LT:[.65,.6],TR:[.6,.5],MA:[.55,.45],TN:[.45,.4],EG:[.5,.4],JO:[.8,.65],IL:[1.3,1.3],AE:[1.2,1.1],QA:[1.2,1.1],OM:[1,.8],SA:[1,.9],US:[1.5,1.4],CA:[1.3,1.2],MX:[.7,.55],CU:[.7,.6],DO:[.8,.7],CR:[.85,.75],PA:[.8,.7],CO:[.5,.4],PE:[.55,.45],BR:[.6,.5],AR:[.55,.45],CL:[.7,.6],BO:[.4,.35],EC:[.5,.45],GT:[.5,.45],JP:[1,.85],KR:[.9,.8],CN:[.7,.55],HK:[1.3,1.1],SG:[1.5,1.1],TW:[.8,.65],TH:[.45,.35],VN:[.4,.3],KH:[.4,.3],LA:[.35,.3],MY:[.45,.4],ID:[.45,.35],PH:[.5,.4],IN:[.45,.3],LK:[.5,.4],NP:[.35,.3],MV:[2,1.3],AU:[1.3,1.3],NZ:[1.3,1.25],ZA:[.6,.5],KE:[.9,.7],TZ:[1,.7],MU:[.9,.7],SC:[1.6,1.2],MG:[.5,.4],SN:[.6,.5],CV:[.7,.6],MQ:[1.1,1.1],GP:[1.1,1.1],RE:[1,1.05],PF:[1.8,1.6],NC:[1.3,1.3],BS:[1.6,1.4],JM:[1,.9],GE:[.5,.45],AM:[.5,.45],AZ:[.6,.5],MC:[2,1.8],AD:[.9,.9]};
+const costIdx=cc=>COST[(cc||'').toUpperCase()]||[.8,.75];
 const eur=x=>Math.round(x).toLocaleString('fr-FR')+' €';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayStr=()=>iso(new Date());
@@ -22,7 +29,7 @@ const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:
 /* ---------- estimation ---------- */
 function est(d,s,lux){
   const n=Math.max(1,days(s.dep,s.ret));const m=pd(s.dep).getMonth()+1;const pax=Math.max(1,+s.pax||1);
-  const peak=d.pk.includes(m), fh=peak||HOL.includes(m);
+  const peak=d.pk.includes(m), fh=peak||isHol(s.dep,s.ret);
   const ax=AIRX[s.air||'LUX']||AIRX.LUX,far=d.k.includes('monde');
   let fl=d.fx?(fh?d.fl[1]:d.fl[0])*pax+(d.fx||0):Math.round((fh?d.fl[1]:d.fl[0])*(far?ax.far:ax.eu))*pax+ax.acc*pax,land=null;
   if(s.tr&&s.tr!=='avion'&&LAND[d.id]){const km=landKm(d);land={km,h:km/(s.tr==='train'?105:85)};fl=s.tr==='train'?Math.round(pax*2*Math.max(40,km*0.11)*(fh?1.25:1)):Math.round(2*km*0.2*Math.ceil(pax/5))}
@@ -276,12 +283,12 @@ async function renderQuery(q){
   $('qN').textContent=city;$('qC').textContent=g?[g.region,g.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' · '):'';
   // estimation grossière selon la distance depuis Luxembourg
   let dist=0;if(g){const R=6371,r=x=>x*Math.PI/180,dl=r(g.lat-49.63),dn=r(g.lon-6.21);dist=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(49.63))*Math.cos(r(g.lat))*Math.sin(dn/2)**2))}
-  const peak=HOL.includes(m);const land=s.tr!=='avion'&&dist&&dist<1900;const near=dist&&dist<700||land;
+  const peak=isHol(s.dep,s.ret);const CI=costIdx(g&&g.cc||qcc);const land=s.tr!=='avion'&&dist&&dist<1900;const near=dist&&dist<700||land;
   const rk=Math.round(dist*1.25);const fl=land?(s.tr==='train'?Math.round(s.pax*2*Math.max(40,rk*0.11)*(peak?1.25:1)):Math.round(2*rk*0.2*Math.ceil(s.pax/5))):near?Math.round(90*(peak?1.3:1))*s.pax:Math.round(Math.min(1400,70+dist*0.085)*(peak?1.3:1)*((AIRX[s.air]||AIRX.LUX)[dist>3500?'far':'eu']))*s.pax+(AIRX[s.air]||AIRX.LUX).acc*s.pax;
-  const hn=Math.round(115*(peak?1.3:1)),hotel=rooms*n*hn,abnb=Math.round(n*hn*.65*(1+.35*(rooms-1))),lodge=Math.min(hotel,abnb),loc=55*s.pax*n,tot=fl+lodge+loc;
+  const hn=Math.round(115*CI[0]*(peak?1.3:1)),hotel=rooms*n*hn,abnb=Math.round(n*hn*.65*(1+.35*(rooms-1))),lodge=Math.min(hotel,abnb),dly=Math.round(55*CI[1]),loc=dly*s.pax*n,tot=fl+lodge+loc;
   const key='q-'+norm(city);const cm=cmApply(key,n,s.pax,lodge,loc);
   $('qEH').textContent=`Estimation : ${n} nuits, ${s.pax} voyageur${s.pax>1?'s':''}`;
-  const rws=[[land?(s.tr==='train'?'Train aller-retour':'Voiture aller-retour'):near?'Trajet (train ou voiture)':'Vols aller-retour',fl,land?`Environ ${rk.toLocaleString('fr-FR')} km · ≈ ${hhm(rk/(s.tr==='train'?105:85))} par trajet`:dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km${!near&&s.air&&s.air!=='LUX'?` · départ de ${airName(s.air)}, accès compris`:''}`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,'≈ 55 € par personne et par jour']];
+  const rws=[[land?(s.tr==='train'?'Train aller-retour':'Voiture aller-retour'):near?'Trajet (train ou voiture)':'Vols aller-retour',fl,land?`Environ ${rk.toLocaleString('fr-FR')} km · ≈ ${hhm(rk/(s.tr==='train'?105:85))} par trajet`:dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km${!near&&s.air&&s.air!=='LUX'?` · départ de ${airName(s.air)}, accès compris`:''}`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,`≈ ${dly} € par personne et par jour (coût de la vie local)`]];
   if(cm)rws.splice(2,0,[`Club Med ${cm.r.n}`,cm.cost,`${cm.k} nuit${cm.k>1?'s':''} tout compris · ≈ ${cm.r.pp} €/pers./nuit`]);
   const tot2=rws.reduce((a,r)=>a+r[1],0);
   $('qER').innerHTML=rws.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');
@@ -386,7 +393,7 @@ function renderTrip(id){
   const s={dep:t.dep||S.dep,ret:t.ret||S.ret,pax:t.pax||S.pax,bud:t.bud||S.bud};
   $('tActs').innerHTML=(t.acts||[]).map((a,i)=>{const da=d&&a.i!==undefined?d.a[a.i]:null;const h=da?actHTML(d,da,s):null;
     return `<li class="${a.on?'':'done'}"><input type="checkbox" data-a="${i}" ${a.on?'checked':''} aria-label="${esc(a.t)}"><span>${esc(a.t)}${h?`<br><span class="rv ${h.k}">${h.lab}</span>`:''}</span>${h?`<div class="lk">${h.links}</div>`:''}<button class="x" data-ad="${i}" aria-label="Retirer" style="background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer">×</button></li>`}).join('')||'<li style="color:var(--mut)">Aucune activité pour l\'instant.</li>';
-  $('tFoodBox').hidden=!d;if(d)$('tFood').innerHTML=foodHTML(d);
+  $('tFoodBox').hidden=!(d||t.place);if(d)$('tFood').innerHTML=foodHTML(d);else if(t.place)$('tFood').innerHTML=`<div class="lk">${A(L.map('meilleurs restaurants locaux '+t.place),'Restos locaux')}${A(L.map('bar '+t.place),'Bars')}${A(L.map('brunch café '+t.place),'Cafés et brunch')}${A(L.ta('restaurants '+t.place),'Tripadvisor')}</div><p class="pn" style="margin-top:10px">Google Maps montre les notes, horaires et fermetures à jour.</p>`;
   const ts={dep:t.dep||S.dep,ret:t.ret||S.ret,pax:+t.pax||S.pax,bud:t.bud||S.bud};
   $('tRtBox').hidden=!t.rt;if(t.rt)$('tRt').innerHTML=rtSheetHTML(t);
   const place=d?d.city:t.place;$('tBookBox').hidden=!place||!!t.rt;

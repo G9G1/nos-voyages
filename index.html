@@ -219,6 +219,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .secnav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:0 0 12px;background:var(--bg);scrollbar-width:none}
 .secnav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;padding:10px 16px;border-radius:999px;cursor:pointer}
 .secnav button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.tstrip{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}.tstrip .cd{font-size:22px}
 .secs{padding-bottom:50px}.secs>.box{margin-bottom:18px}.secs>.box.off{display:none}
 .card{position:relative}.cact{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}.card .hd{padding-right:78px}
 .heart,.cmpb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;position:relative}
@@ -377,25 +378,23 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <label class="f">Budget (€)<input type="number" id="tBud" min="0" step="50"></label>
       <label class="f">Statut<select id="tStat"><option value="choisi">Choisi, en préparation</option><option value="reserve">Réservé</option><option value="fini">Terminé</option></select></label>
     </div>
-    <div class="box" style="margin-bottom:18px"><div class="hd" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Réservations</h2><button class="btn sm dark" id="addItem">+ Ajouter</button></div>
-      <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
-      <div class="sum" id="tSum"></div>
-    </div>
-    <div class="box" id="tWxBox" hidden style="margin-bottom:18px"><h2>Météo</h2><div id="tWx"></div></div>
-    <div class="box" id="tMapBox" hidden style="margin-bottom:18px"><h2>Carte du voyage</h2><div id="tMap" style="height:380px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
-    <div class="box" style="margin-bottom:18px"><h2>Checklist avant départ</h2><div id="tChk"></div></div>
-    <div class="box" id="tRtBox" hidden style="margin-bottom:18px"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
-    <div class="box" id="tBookBox" hidden style="margin-bottom:18px"><h2>Réserver</h2><div id="tBook"></div></div>
-    <div class="box" id="tSkiBox" hidden style="margin-bottom:18px"><h2>Ski</h2><div id="tSki"></div></div>
-    <div class="two" style="padding-bottom:0">
-      <div class="box"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
-        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form></div>
-      <div class="side">
-        <div class="box tc"><h2>Départ dans</h2><div class="cd" id="tCd"></div><div id="tDestLink" style="margin-top:10px"></div></div>
-        <div class="box" id="tFoodBox"><h2>Restaurants et bars</h2><div id="tFood"></div></div>
-        <div class="box"><h2>Notes</h2><textarea id="tNotes" rows="6" placeholder="Numéros de vol, adresse de l'hôtel, choses à emporter…"></textarea></div>
-        <button class="btn" id="delTrip" style="color:var(--coral)">Supprimer ce voyage</button>
+    <div class="tstrip box tc"><div><span class="mut">Départ dans</span> <b class="cd" id="tCd"></b></div><div id="tDestLink"></div><button class="btn sm" id="delTrip" style="color:var(--coral)">Supprimer ce voyage</button></div>
+    <nav class="secnav" data-secs="tSecs"></nav>
+    <div class="secs" id="tSecs">
+      <div class="box" data-sec="Réservations"><div class="hd" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Réservations</h2><button class="btn sm dark" id="addItem">+ Ajouter</button></div>
+        <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
+        <div class="sum" id="tSum"></div>
       </div>
+      <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
+      <div class="box" id="tRtBox" hidden data-sec="Parcours"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
+      <div class="box" data-sec="Activités"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
+        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form></div>
+      <div class="box" id="tMapBox" hidden data-sec="Carte"><h2>Carte du voyage</h2><div id="tMap" style="height:420px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
+      <div class="box" data-sec="Checklist"><h2>Checklist avant départ</h2><div id="tChk"></div></div>
+      <div class="box" id="tWxBox" hidden data-sec="Météo"><h2>Météo</h2><div id="tWx"></div></div>
+      <div class="box" id="tSkiBox" hidden data-sec="Ski"><h2>Ski</h2><div id="tSki"></div></div>
+      <div class="box" id="tFoodBox" data-sec="Restos et bars"><h2>Restaurants et bars</h2><div id="tFood"></div></div>
+      <div class="box" data-sec="Notes"><h2>Notes</h2><textarea id="tNotes" rows="8" placeholder="Numéros de vol, adresse de l'hôtel, choses à emporter…"></textarea></div>
     </div>
   </div>
 </main>
@@ -413,12 +412,12 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798025900"></script>
-<script src="live.js?v=1798025900"></script>
-<script src="app.js?v=1798025900"></script>
-<script src="extra.js?v=1798025900"></script>
-<script src="ski.js?v=1798025900"></script>
-<script src="world.js?v=1798025900"></script>
-<script src="plus.js?v=1798025900"></script>
+<script src="config.js?v=1798026500"></script>
+<script src="live.js?v=1798026500"></script>
+<script src="app.js?v=1798026500"></script>
+<script src="extra.js?v=1798026500"></script>
+<script src="ski.js?v=1798026500"></script>
+<script src="world.js?v=1798026500"></script>
+<script src="plus.js?v=1798026500"></script>
 </body>
 </html>

@@ -59,9 +59,15 @@ function skiNear(lat,lon,name){
 function skiPeriod(r,dep){
   const x=md(dep),m=+x.slice(0,2);
   if(!skiOpen(r,dep,dep))return m>=6&&m<=9?{k:'ete',mult:.6,label:'Saison d\'été'}:{k:'inter',mult:.5,label:'Intersaison (beaucoup de choses fermées)'};
+  const o=holOver(dep,addDays(dep,6));
+  if(o){const z=[...new Set(o.map(h=>h.z))].sort().join(', ');const n=o[0]&&o[0].n||'';
+    if(/Noël/.test(n))return {k:'noel',mult:1.6,label:`Vacances de Noël (zones ${z}), période la plus chère`};
+    if(/Hiver/.test(n))return {k:'fev',mult:r.cc==='FR'?(o.length>1?1.55:1.4):1.25,label:`Vacances d'hiver zone${o.length>1?'s':''} ${z} (prix élevés)`};
+    if(/Printemps/.test(n))return {k:'paq',mult:.95,label:`Vacances de printemps zone${o.length>1?'s':''} ${z}`};}
+  else{
   if(x>='12-19'||x<='01-03')return {k:'noel',mult:1.6,label:'Vacances de Noël (période la plus chère)'};
   if(x>='02-06'&&x<='03-07')return {k:'fev',mult:r.cc==='FR'?1.5:1.3,label:'Vacances de février (prix élevés)'};
-  if(x>='04-03'&&x<='04-30')return {k:'paq',mult:.95,label:'Vacances de Pâques'};
+  if(x>='04-03'&&x<='04-30')return {k:'paq',mult:.95,label:'Vacances de Pâques'};}
   if(x>='01-04'&&x<='02-05')return {k:'jan',mult:.85,label:'Janvier, hors vacances (prix bas)'};
   if(x>='03-08')return {k:'mars',mult:.9,label:'Mars, hors vacances (bonne neige, prix moyens)'};
   return {k:'deb',mult:.8,label:'Début de saison (prix bas)'};
