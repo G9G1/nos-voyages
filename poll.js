@@ -1,11 +1,12 @@
 /* Sondage entre potes : un lien à partager, chacun vote sans compte pour les dates et les destinations */
-const pid=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20)};
+const pid=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const pollUrl=id=>location.origin+location.pathname+'#p-'+id;
 const waitFb=async()=>{for(let i=0;i<60&&!fb;i++)await new Promise(r=>setTimeout(r,250));return fb};
-let pollUnsub=null,draft=null;
+let pollUnsub=null,draft=null,renderedFor=null;
+setInterval(()=>{const h=location.hash;if(h.startsWith('#p-')&&renderedFor!==null&&renderedFor!==(user?user.uid:'')){document.body.classList.toggle('pollmode',!user);renderPoll(h.slice(3))}},1500);
 
 /* ---------- création (pour vous, connecté) ---------- */
-function newDraft(){const n=Math.max(1,days(S.dep,S.ret));const ski=S.tags.includes('ski');return {kind:ski?'ski':'autre',title:ski?'Ski entre potes':'Vacances entre potes',dates:[{dep:S.dep,ret:S.ret},{dep:addDays(S.dep,7),ret:addDays(S.ret,7)}],places:[]}}
+function newDraft(){const n=Math.max(1,days(S.dep,S.ret));const ski=S.tags.includes('ski');return {kind:ski?'ski':'autre',title:ski?'Ski':'Voyage',dates:[{dep:S.dep,ret:S.ret},{dep:addDays(S.dep,7),ret:addDays(S.ret,7)}],places:[]}}
 async function renderPollNew(){
   const el=$('pBody');
   if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour créer un sondage. Vos amis, eux, voteront sans compte. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
@@ -36,7 +37,7 @@ async function renderPollNew(){
   $('pAddP').onclick=()=>{addP($('pIn').value);$('pIn').value=''};
   $('pIn').onkeydown=e=>{if(e.key==='Enter'&&$('pIn').value.trim()){e.preventDefault();addP($('pIn').value);$('pIn').value=''}};
   $('pT').oninput=e=>draft.title=e.target.value;
-  $('pK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===draft.kind)return;const auto=/^(Ski|Vacances) entre potes$/.test(draft.title);draft.kind=b.dataset.k;draft.places=[];if(auto)draft.title=draft.kind==='ski'?'Ski entre potes':'Vacances entre potes';renderPollNew()};
+  $('pK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===draft.kind)return;const auto=/^(Ski|Voyage|Ski entre potes|Vacances entre potes)$/.test(draft.title);draft.kind=b.dataset.k;draft.places=[];if(auto)draft.title=draft.kind==='ski'?'Ski':'Voyage';renderPollNew()};
   $('pList').onchange=e=>{const n=e.target.dataset.pl;if(!n)return;const x=LIST().find(l=>l.n===n);if(e.target.checked){if(!draft.places.some(p=>p.n===n)&&draft.places.length<45)draft.places.push({n,h:x.h})}else draft.places=draft.places.filter(p=>p.n!==n);drawP()};
   $('pList').onclick=e=>{const b=e.target.closest('[data-all]');if(!b)return;e.preventDefault();const items=LIST().filter(l=>l.g===b.dataset.all);const all=items.every(x=>draft.places.some(p=>p.n===x.n));items.forEach(x=>{const has=draft.places.some(p=>p.n===x.n);if(all&&has)draft.places=draft.places.filter(p=>p.n!==x.n);else if(!all&&!has)draft.places.push({n:x.n,h:x.h})});drawP()};
   $('pDates').oninput=e=>{const i=e.target.dataset.i;if(i!==undefined){draft.dates[i][e.target.dataset.k]=e.target.value;if(+i===0)drawList()}};
@@ -47,7 +48,7 @@ async function renderPollNew(){
   $('pFav').onclick=e=>{e.preventDefault();Object.values(FAVS).forEach(f=>addP(f.n,f.h))};
   $('pCreate').onclick=async()=>{
     const dates=draft.dates.filter(d=>d.dep&&d.ret&&d.ret>d.dep);if(!dates.length||!draft.places.length){alertBox('Ajoutez au moins une date et une destination.');return}
-    const id=pid(),doc={kind:draft.kind||'autre',title:(draft.title||'Sondage').slice(0,80),dates,places:draft.places,owner:user?user.uid:'',t:Date.now()};
+    const id=pid(),doc={exp:new Date(Date.now()+183*864e5),kind:draft.kind||'autre',title:(draft.title||'Sondage').slice(0,80),dates,places:draft.places,owner:user?user.uid:'',t:Date.now()};
     try{await fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id),doc);draft=null;location.hash='#p-'+id}catch(e){alertBox('Création impossible pour le moment.')}
   };
   try{await waitFb();const q=fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid));const snap=await fb.fs.getDocs(q);const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},d.data())));L.sort((a,b)=>b.t-a.t);
@@ -59,26 +60,30 @@ function alertBox(t){let b=$('pMsg');if(!b){b=document.createElement('div');b.id
 async function renderPoll(id){
   const el=$('pBody');el.innerHTML='<p class="mut">Chargement du sondage…</p>';if(pollUnsub){pollUnsub();pollUnsub=null}
   if(!await waitFb()){el.innerHTML='<div class="empty">Sondage indisponible pour le moment.</div>';return}
+  if(!user&&!window.anonUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML='<div class="empty">Connexion au sondage impossible pour le moment. Réessayez dans un instant.</div>';return}}
+  const myUid=user?user.uid:window.anonUser&&window.anonUser.uid;
   let P;try{const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists())throw 0;P=d.data()}catch(e){el.innerHTML='<div class="empty">Ce sondage est introuvable ou le lien est incomplet.</div>';return}
-  $('pollH').textContent=P.title;$('pollS').textContent='Cochez tout ce qui vous va : les dates où vous êtes libre et les destinations qui vous tentent. Pas besoin de compte.';
-  const me=store.get('poll:'+id,null);
-  el.innerHTML=`<div class="box"><h2>Votre vote</h2>
+  $('pollH').textContent=String(P.title).replace(/ entre potes$/i,'');$('pollS').textContent='';
+  const owner=!!(user&&P.owner&&user.uid===P.owner);renderedFor=user?user.uid:'';
+  let me=store.get('poll:'+id,null);if(me&&me.vid!==myUid)me=null;
+  if(!me&&myUid){try{const s=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id,'votes',myUid));if(s.exists())me=Object.assign({vid:myUid},s.data())}catch(e){}}
+  el.innerHTML=(owner?'':`<div class="box"><h2>Votre vote</h2>
     <label class="f">Votre prénom<input id="vN" maxlength="40" value="${esc(me?me.name:'')}" placeholder="Ex. Thomas"></label>
     <h3 class="ckg">Les dates où vous êtes libre</h3><ul class="chk">${P.dates.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${me&&me.dates.includes(i)?'checked':''} aria-label="Du ${fmt(d.dep)} au ${fmt(d.ret)}"><span>Du ${fmt(d.dep)} au ${fmt(d.ret)} <small class="mut">(${days(d.dep,d.ret)} nuits)</small></span></li>`).join('')}</ul>
     <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span><a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a></li>`).join('')}</ul>
-    <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}" placeholder="Ex. budget max 800 €, j'ai mon matériel"></label>
-    <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>
-    <div class="box" style="margin-top:18px"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
+    <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}"></label>
+    <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>`)+`
+    <div class="box" style="margin-top:${owner?0:18}px"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
     <div class="box" style="margin-top:18px"><h2>Partager le sondage</h2><p class="pn">Envoyez ce lien à vos amis (WhatsApp, SMS…). Ils votent sans compte.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input readonly value="${esc(pollUrl(id))}" id="vUrl" style="flex:1;min-width:200px"><button class="btn sm" id="vCopy">Copier</button>${navigator.share?'<button class="btn sm pri" id="vShare">Partager</button>':''}</div></div>`;
   $('vCopy').onclick=async()=>{try{await navigator.clipboard.writeText(pollUrl(id));$('vCopy').textContent='Copié ✓'}catch(e){$('vUrl').select()}};
   if($('vShare'))$('vShare').onclick=()=>navigator.share({title:P.title,text:`Vote pour nos dates et destinations : ${P.title}`,url:pollUrl(id)}).catch(()=>{});
-  $('vGo').onclick=async()=>{$('vGo').disabled=true;try{await sendVote()}finally{$('vGo').disabled=false}};
+  if($('vGo'))$('vGo').onclick=async()=>{$('vGo').disabled=true;try{await sendVote()}finally{$('vGo').disabled=false}};
   const sendVote=async()=>{
     const name=$('vN').value.trim();if(!name){$('vOk').textContent='Indiquez votre prénom.';$('vN').focus();return}
     const v={name:name.slice(0,40),dates:[...el.querySelectorAll('[data-d]:checked')].map(x=>+x.dataset.d),places:[...el.querySelectorAll('[data-p]:checked')].map(x=>+x.dataset.p),comment:$('vCom').value.trim().slice(0,300),t:Date.now()};
-    const vid=me&&me.vid||pid();
+    const vid=myUid;
     $('vOk').textContent='Envoi…';
-    try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));$('vOk').textContent='Vote enregistré ✓ Vous pouvez le modifier à tout moment depuis ce téléphone.';$('vGo').textContent='Mettre à jour mon vote'}
+    try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));me&&(me.vid=vid);$('vOk').textContent='Vote enregistré ✓ Vous pouvez le modifier à tout moment depuis cet appareil.';$('vGo').textContent='Mettre à jour mon vote'}
     catch(e){$('vOk').textContent='Envoi impossible ('+((e&&e.code)||'erreur')+'), réessayez.'}
   };
   pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(d.data()));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});

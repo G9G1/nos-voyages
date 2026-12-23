@@ -326,6 +326,7 @@ async function initStorage(){
     $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
     $('logout').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
+      window.anonUser=u&&u.isAnonymous?u:null;if(u&&u.isAnonymous)u=null;
       user=u;$('logout').hidden=!u;
       if(fb.unsub){fb.unsub();fb.unsub=null}
       if(!u){trips={};refreshTrips();setSync('Connectez-vous pour voir vos voyages.');$('login').hidden=!(location.hash.startsWith('#reserve')||location.hash.startsWith('#t-'));return}
