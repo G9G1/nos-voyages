@@ -190,7 +190,7 @@ async function renderMap(t){
   const Lf=window.L;if(mapObj){mapObj.remove();mapObj=null}
   mapObj=Lf.map(box,{scrollWheelZoom:false}).setView([c.lat,c.lon],11);
   Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(mapObj);
-  const col={stop:'#c9512c',hotel:'#1d1a22',act:'#e07a3c',food:'#3d8fd0'};
+  const col={stop:'#c9512c',hotel:'#8a5cd6',act:'#e07a3c',food:'#3d8fd0'};
   pts.forEach(p=>Lf.circleMarker([p.lat,p.lon],{radius:p.k==='stop'?10:8,color:'#fff',weight:2,fillColor:col[p.k],fillOpacity:1}).addTo(mapObj).bindPopup(`<b>${esc(p.n)}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${E(p.lat+','+p.lon)}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>`));
   if(t.rt)Lf.polyline(t.rt.stops.map(s=>[s.lat,s.lon]),{color:'#c9512c',weight:3,dashArray:'6 6'}).addTo(mapObj);
   if(pts.length>1)mapObj.fitBounds(pts.map(p=>[p.lat,p.lon]),{padding:[30,30],maxZoom:13});
