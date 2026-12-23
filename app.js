@@ -23,7 +23,8 @@ const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:
 function est(d,s,lux){
   const n=Math.max(1,days(s.dep,s.ret));const m=pd(s.dep).getMonth()+1;const pax=Math.max(1,+s.pax||1);
   const peak=d.pk.includes(m), fh=peak||HOL.includes(m);
-  let fl=(fh?d.fl[1]:d.fl[0])*pax+(d.fx||0),land=null;
+  const ax=AIRX[s.air||'LUX']||AIRX.LUX,far=d.k.includes('monde');
+  let fl=d.fx?(fh?d.fl[1]:d.fl[0])*pax+(d.fx||0):Math.round((fh?d.fl[1]:d.fl[0])*(far?ax.far:ax.eu))*pax+ax.acc*pax,land=null;
   if(s.tr&&s.tr!=='avion'&&LAND[d.id]){const km=landKm(d);land={km,h:km/(s.tr==='train'?105:85)};fl=s.tr==='train'?Math.round(pax*2*Math.max(40,km*0.11)*(fh?1.25:1)):Math.round(2*km*0.2*Math.ceil(pax/5))}
   const rooms=Math.ceil(pax/2), hn=Math.round((peak?d.hn[1]:d.hn[0])*(lux?2.2:1));
   const hotel=rooms*n*hn, abnb=Math.round(n*hn*.65*(1+.35*(rooms-1)));
@@ -33,8 +34,12 @@ function est(d,s,lux){
   const tot=fl+lodge+car+loc;
   const abMax=Math.max(Math.round(hn*.8),Math.round((s.bud-fl-car-loc)/n));
   const season=d.best.includes(m)?'best':d.ok.includes(m)?'ok':'off';
-  return {n,m,pax,rooms,fl,hotel,abnb,abMax,lodge,car,loc,tot,season,temp:d.t[m-1],direct:d.dm.includes(m),fits:tot<=s.bud,cheapAb:!lux&&abnb<hotel,lux:!!lux,land};
+  return {n,m,pax,rooms,fl,hotel,abnb,abMax,lodge,car,loc,tot,season,temp:d.t[m-1],direct:(s.air||'LUX')==='LUX'&&d.dm.includes(m),ax,fits:tot<=s.bud,cheapAb:!lux&&abnb<hotel,lux:!!lux,land};
 }
+/* Aéroports de départ : coût d'accès aller-retour par personne, et écart de prix des vols (Europe / long-courrier) */
+const AIRX={LUX:{acc:0,eu:1,far:1},FRA:{acc:50,eu:.95,far:.85,how:'2 h 30 en voiture ou train'},HHN:{acc:30,eu:.7,far:1,how:'1 h 45 en voiture, vols low cost'},SCN:{acc:20,eu:1.05,far:1.05,how:'1 h en voiture'},ETZ:{acc:15,eu:1.05,far:1.05,how:'45 min en voiture'},
+  BRU:{acc:45,eu:.9,far:.88,how:'2 h 30 en train'},CRL:{acc:45,eu:.7,far:1,how:'2 h en voiture, vols low cost'},CDG:{acc:70,eu:.95,far:.82,how:'1 h 50 en TGV'},ORY:{acc:75,eu:.92,far:.88,how:'2 h 30 en TGV + transport'},BVA:{acc:80,eu:.7,far:1,how:'3 h 30, vols low cost'},
+  SXB:{acc:35,eu:1,far:1,how:'2 h en train'},BSL:{acc:50,eu:.85,far:1,how:'3 h en voiture ou train'},CGN:{acc:45,eu:.85,far:.95,how:'2 h 30 en voiture'},DUS:{acc:55,eu:.9,far:.88,how:'3 h en voiture'},AMS:{acc:70,eu:.92,far:.85,how:'4 h en voiture ou train'}};
 /* Destinations accessibles en train ou en voiture depuis la Lorraine */
 const LAND={vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77]};
 const landKm=d=>Math.round(kmBetween(49.36,6.17,LAND[d.id][0],LAND[d.id][1])*1.25);
@@ -96,7 +101,7 @@ function bindSearch(){
   $('cheap').addEventListener('change',e=>{S.cheap=e.target.checked;up()});
   $('skiRent').checked=!!S.skiRent;$('skiRent').addEventListener('change',e=>{S.skiRent=e.target.checked;up()});
   const trm=()=>{if(!['avion','train','car'].includes(S.tr))S.tr='avion';$('trm').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.tr));
-    document.querySelectorAll('.m-air').forEach(x=>x.classList.toggle('mhide',S.tr!=='avion'));document.querySelectorAll('.m-sol').forEach(x=>x.classList.toggle('mhide',S.tr==='avion'));
+    document.querySelectorAll('.m-air').forEach(x=>x.classList.toggle('mhide',S.tr!=='avion'));$('direct').closest('label').classList.toggle('mhide',S.tr!=='avion'||(S.air||'LUX')!=='LUX');document.querySelectorAll('.m-sol').forEach(x=>x.classList.toggle('mhide',S.tr==='avion'));
     $('fromL').textContent=S.tr==='car'?'Départ de (ville)':'Gare de départ';$('backL').textContent=S.tr==='car'?'Retour vers (ville)':'Gare de retour'};
   trm();$('trm').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.tr=b.dataset.t;trm();up()});
   $('sort').addEventListener('change',e=>{S.sort=e.target.value;up()});
@@ -113,7 +118,7 @@ function renderResults(){
   if(S.tags.includes('ski')){renderSki();return}
   let list=D.map(d=>({d,e:estFor(d,S)}));
   if(S.tags.length)list=list.filter(x=>S.tags.every(t=>t==='monde'?x.d.k.includes('monde'):x.d.k.includes(t)));
-  if(S.tr==='avion'&&S.direct)list=list.filter(x=>x.e.direct);
+  if(S.tr==='avion'&&S.direct&&(S.air||'LUX')==='LUX')list=list.filter(x=>x.e.direct);
   if(S.tr!=='avion')list=list.filter(x=>x.e.land);
   const fitting=list.filter(x=>x.e.fits&&x.e.season!=='off'&&(S.cheap||!bigBud(S)||x.e.tot>=0.45*S.bud));const low=bigBud(S)?list.filter(x=>x.e.fits&&x.e.season!=='off'&&x.e.tot<0.45*S.bud).length:0;
   if(!S.off)list=fitting;
@@ -174,7 +179,7 @@ function renderDest(id){
   $('dB').innerHTML=`<span class="bd">${seasonTxt[e.season]}${MO[e.m-1]} · ${e.temp} °C</span><span class="bd">${esc(d.dt)}</span>`;mountBar('dBar');
   const cm=cmApply('d-'+d.id,e.n,e.pax,e.lodge,e.loc);
   $('eH').textContent=`Estimation : ${e.n} nuits, ${e.pax} voyageur${e.pax>1?'s':''}`;
-  const rows=[[e.land?(S.tr==='train'?'Train aller-retour':'Voiture aller-retour'):'Vols aller-retour',e.fl,e.land?`Environ ${e.land.km.toLocaleString('fr-FR')} km · ≈ ${hhm(e.land.h)} par trajet depuis ${S.from||'Thionville'}${S.tr==='car'?' (essence et péages)':''}`:d.fx?'Trajet en voiture (essence, péages)':(e.direct?'Direct depuis Luxembourg':'Avec escale ou depuis un aéroport proche')],
+  const rows=[[e.land?(S.tr==='train'?'Train aller-retour':'Voiture aller-retour'):'Vols aller-retour',e.fl,e.land?`Environ ${e.land.km.toLocaleString('fr-FR')} km · ≈ ${hhm(e.land.h)} par trajet depuis ${S.from||'Thionville'}${S.tr==='car'?' (essence et péages)':''}`:d.fx?'Trajet en voiture (essence, péages)':(S.air&&S.air!=='LUX'?`Depuis ${airName(S.air)} (${S.air}) · accès ${e.ax.how||''}, ≈ ${e.ax.acc} € par personne compris`:(e.direct?'Direct depuis Luxembourg':'Avec escale ou depuis un aéroport proche'))],
     [e.lux?'Logement (hôtel 5★)':e.cheapAb?'Logement (Airbnb)':'Logement (hôtel 4★)',e.lodge,e.lux?`Votre budget permet le haut de gamme · ${e.rooms} chambre${e.rooms>1?'s':''}`:`Airbnb ≈ ${eur(e.abnb)} · hôtel 4★ ≈ ${eur(e.hotel)} (${e.rooms} chambre${e.rooms>1?'s':''})`],
     ['Voiture',e.car,d.carx.need],
     ['Repas et activités',e.loc,`≈ ${d.dly} € par personne et par jour`]];
@@ -243,7 +248,7 @@ async function verifyListings(el,v,city,lat,lon){
   if(!v||lat==null)return;const names=v.items.filter(x=>x.type==='manger'||x.type==='boire').map(x=>x.name);if(!names.length)return;
   let ok;try{ok=await LIVE.osmCheck(names,lat,lon)}catch(e){ok=false}if($(el)&&$(el).dataset.city===city)$(el).innerHTML=listingsHTML(v,city,ok)
 }
-L.tag=n=>`https://duckduckgo.com/?q=${E('\\ site:tiktok.com/discover '+n)}`;
+L.tag=n=>`https://www.google.com/search?tbm=vid&q=${E('site:tiktok.com '+n)}`;
 const TRAIN=['FR','BE','LU','DE','CH','IT','ES','NL'];
 function trainRow(city){const f=S.from||'Thionville',b=S.back||f,dd=pd(S.dep).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),rd=pd(S.ret).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
   return [`Train ${esc(f)} → ${esc(city)} → ${esc(b)}`,A(`https://www.google.com/maps/dir/?api=1&origin=${E(f)}&destination=${E(city)}&travelmode=transit`,'Trajet aller','btn sm')+A(`https://www.google.com/maps/dir/?api=1&origin=${E(city)}&destination=${E(b)}&travelmode=transit`,'Trajet retour','btn sm')+A(`https://www.google.com/search?q=${E('train '+f+' '+city+' '+dd)}`,'Trains aller','btn sm')+A(`https://www.google.com/search?q=${E('train '+city+' '+b+' '+rd)}`,'Trains retour','btn sm')+A('https://www.sncf-connect.com/','SNCF Connect','btn sm')+A('https://www.thetrainline.com/fr','Trainline','btn sm')]}
@@ -266,11 +271,11 @@ async function renderQuery(q){
   // estimation grossière selon la distance depuis Luxembourg
   let dist=0;if(g){const R=6371,r=x=>x*Math.PI/180,dl=r(g.lat-49.63),dn=r(g.lon-6.21);dist=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(49.63))*Math.cos(r(g.lat))*Math.sin(dn/2)**2))}
   const peak=HOL.includes(m);const land=s.tr!=='avion'&&dist&&dist<1900;const near=dist&&dist<700||land;
-  const rk=Math.round(dist*1.25);const fl=land?(s.tr==='train'?Math.round(s.pax*2*Math.max(40,rk*0.11)*(peak?1.25:1)):Math.round(2*rk*0.2*Math.ceil(s.pax/5))):Math.round((near?90:Math.min(1400,70+dist*0.085))*(peak?1.3:1))*s.pax;
+  const rk=Math.round(dist*1.25);const fl=land?(s.tr==='train'?Math.round(s.pax*2*Math.max(40,rk*0.11)*(peak?1.25:1)):Math.round(2*rk*0.2*Math.ceil(s.pax/5))):near?Math.round(90*(peak?1.3:1))*s.pax:Math.round(Math.min(1400,70+dist*0.085)*(peak?1.3:1)*((AIRX[s.air]||AIRX.LUX)[dist>3500?'far':'eu']))*s.pax+(AIRX[s.air]||AIRX.LUX).acc*s.pax;
   const hn=Math.round(115*(peak?1.3:1)),hotel=rooms*n*hn,abnb=Math.round(n*hn*.65*(1+.35*(rooms-1))),lodge=Math.min(hotel,abnb),loc=55*s.pax*n,tot=fl+lodge+loc;
   const key='q-'+norm(city);const cm=cmApply(key,n,s.pax,lodge,loc);
   $('qEH').textContent=`Estimation : ${n} nuits, ${s.pax} voyageur${s.pax>1?'s':''}`;
-  const rws=[[land?(s.tr==='train'?'Train aller-retour':'Voiture aller-retour'):near?'Trajet (train ou voiture)':'Vols aller-retour',fl,land?`Environ ${rk.toLocaleString('fr-FR')} km · ≈ ${hhm(rk/(s.tr==='train'?105:85))} par trajet`:dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km depuis Luxembourg`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,'≈ 55 € par personne et par jour']];
+  const rws=[[land?(s.tr==='train'?'Train aller-retour':'Voiture aller-retour'):near?'Trajet (train ou voiture)':'Vols aller-retour',fl,land?`Environ ${rk.toLocaleString('fr-FR')} km · ≈ ${hhm(rk/(s.tr==='train'?105:85))} par trajet`:dist?`Environ ${Math.round(dist).toLocaleString('fr-FR')} km${!near&&s.air&&s.air!=='LUX'?` · départ de ${airName(s.air)}, accès compris`:''}`:''],['Logement',cm?cm.lodge:lodge,`Airbnb ≈ ${eur(abnb)} · hôtel 4★ ≈ ${eur(hotel)}`+(cm?` · ${n-cm.k} nuit(s) hors Club Med`:'')],['Repas et activités',cm?cm.loc:loc,'≈ 55 € par personne et par jour']];
   if(cm)rws.splice(2,0,[`Club Med ${cm.r.n}`,cm.cost,`${cm.k} nuit${cm.k>1?'s':''} tout compris · ≈ ${cm.r.pp} €/pers./nuit`]);
   const tot2=rws.reduce((a,r)=>a+r[1],0);
   $('qER').innerHTML=rws.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');
@@ -432,6 +437,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798023200').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798023400').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();

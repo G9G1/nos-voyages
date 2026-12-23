@@ -5,7 +5,7 @@
 const AIRS=[['LUX','Luxembourg'],['FRA','Francfort'],['HHN','Francfort-Hahn'],['SCN','Sarrebruck'],['ETZ','Metz-Nancy'],['BRU','Bruxelles'],['CRL','Bruxelles-Charleroi'],['CDG','Paris Charles-de-Gaulle'],['ORY','Paris Orly'],['BVA','Paris Beauvais'],['SXB','Strasbourg'],['BSL','Bâle-Mulhouse'],['CGN','Cologne-Bonn'],['DUS','Düsseldorf'],['AMS','Amsterdam']];
 if(!S.air)S.air='LUX';
 const airName=c=>(AIRS.find(a=>a[0]===c)||[c,c])[1];
-let AP=[];fetch('airports.json?v=1798023200').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
+let AP=[];fetch('airports.json?v=1798023400').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
 const kmBetween=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2))};
 function nearAirport(lat,lon){
   if(!AP.length||lat==null)return null;let best=null,bd=1e9,bl=null,bld=1e9;
@@ -64,7 +64,7 @@ function cmApply(key,n,pax,lodge,loc){
 }
 
 /* ---------- liens ---------- */
-const ddg=(site,q)=>`https://duckduckgo.com/?q=${E('\\ site:'+site+' '+q)}`;
+const ddg=(site,q)=>`https://www.google.com/search?q=${E('site:'+site+' '+q)}`;
 const LK={
   gf:(a,to,s)=>`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${a} to ${to} on ${s.dep} through ${s.ret}`)}`,
   sk:(a,to,s)=>`https://www.skyscanner.fr/transport/vols/${a.toLowerCase()}/${to.toLowerCase()}/${yymmdd(s.dep)}/${yymmdd(s.ret)}/?adultsv2=${s.pax}`,
@@ -124,7 +124,7 @@ function bookUI(el,ctx){
   el.innerHTML=`<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${k===cur}">${t}</button>`).join('')}</div>${tabs.map(([k])=>`<div class="tp" data-p="${k}" ${k===cur?'':'hidden'}>${P[k]}</div>`).join('')}`;
   el.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b||b.tagName!=='BUTTON')return;el.dataset.tab=b.dataset.tab;el.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));el.querySelectorAll('.tp').forEach(p=>p.hidden=p.dataset.p!==b.dataset.tab)};
   el.onchange=e=>{
-    if(e.target.matches('[data-air]')){S.air=e.target.value;store.set('search',S);syncForm();bookUI(el,ctx);return}
+    if(e.target.matches('[data-air]')){S.air=e.target.value;store.set('search',S);syncForm();bookUI(el,ctx);ctx.onChange&&ctx.onChange();return}
     if(e.target.type==='radio'||e.target.matches('[data-cmn]')){const p=el.querySelector('input[type=radio]:checked')?.value||'';const nn=Math.max(1,Math.min(n,+el.querySelector('[data-cmn]').value||n));
       if(p)CMS[ctx.key]={p,nights:nn};else delete CMS[ctx.key];store.set('cm',CMS);ctx.onChange&&ctx.onChange()}
   };
@@ -173,5 +173,5 @@ function loadSights(el,lat,lon,city){
 /* ---------- gares et aéroport dans la recherche principale ---------- */
 (function(){
   for(const id of ['from','back'])attachSug($(id),stationSug,x=>{S[id]=x.value||x.label;if(id==='from'&&!S.backSet){S.back=S.from;$('back').value=S.back}if(id==='back')S.backSet=true;store.set('search',S)});
-  const sel=$('air');if(sel){sel.innerHTML=AIRS.map(([k,v])=>`<option value="${k}">${esc(v)} (${k})</option>`).join('');sel.value=S.air;sel.onchange=()=>{S.air=sel.value;store.set('search',S)}}
+  const sel=$('air');if(sel){sel.innerHTML=AIRS.map(([k,v])=>`<option value="${k}">${esc(v)} (${k})</option>`).join('');sel.value=S.air;sel.onchange=()=>{S.air=sel.value;store.set('search',S);$('direct').closest('label').classList.toggle('mhide',S.air!=='LUX');renderResults()}}
 })();
