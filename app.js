@@ -321,8 +321,9 @@ async function initStorage(){
     const [{initializeApp},au,fs]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
     const app=initializeApp(cfg);const auth=au.getAuth(app);let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
     fb={au,fs,auth,db,unsub:null};
-    $('lf').addEventListener('submit',async()=>{$('lErr').textContent='';try{await au.signInWithEmailAndPassword(auth,$('lEm').value.trim(),$('lPw').value);$('lPw').value=''}catch(e){$('lErr').textContent='Email ou mot de passe incorrect.'}});
+    $('lf').addEventListener('submit',async()=>{$('lErr').textContent='';try{await au.signInWithEmailAndPassword(auth,$('lEm').value.trim(),$('lPw').value);$('lPw').value=''}catch(e){const c=e&&e.code||'';$('lErr').textContent=c==='auth/too-many-requests'?'Trop d\'essais : compte bloqué quelques minutes par sécurité. Réessayez plus tard ou utilisez « Mot de passe oublié ».':c==='auth/network-request-failed'?'Pas de connexion internet.':c==='auth/user-disabled'?'Ce compte est désactivé.':c==='auth/invalid-email'?'Adresse email invalide.':'Email ou mot de passe incorrect ('+(c.replace('auth/','')||'erreur')+'). Attention aux majuscules et au clavier.'}});
     $('lSkip').addEventListener('click',()=>{$('login').hidden=true});
+    $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
     $('logout').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
       user=u;$('logout').hidden=!u;
