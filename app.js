@@ -96,7 +96,7 @@ function renderResults(){
   if(!D.length)return;
   if(!(S.dep&&S.ret&&S.ret>S.dep)){$('rt').textContent='Choisissez des dates valides';$('res').innerHTML='';$('rs').textContent='';return}
   let list=D.map(d=>({d,e:est(d,S)}));
-  if(S.tags.length)list=list.filter(x=>S.tags.some(t=>x.d.k.includes(t)));
+  if(S.tags.length)list=list.filter(x=>S.tags.every(t=>t==='monde'?x.d.k.includes('monde'):x.d.k.includes(t)));
   if(S.direct)list=list.filter(x=>x.e.direct);
   const fitting=list.filter(x=>x.e.fits&&x.e.season!=='off');
   if(!S.off)list=fitting;
@@ -374,6 +374,6 @@ function route(){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798019434').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798019656').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 route();
 initStorage();
