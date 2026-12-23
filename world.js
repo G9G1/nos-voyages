@@ -90,7 +90,7 @@ async function renderCountry(cc){
   curC.sub=places.sub||{};curC.done=places.done||new Set();
   curC.places=[...mine.map(d=>({name:d.n,desc:d.tag,kind:'fiche',id:d.id,city:d.city,region:''})),
     ...cms.map(r=>({name:'Club Med '+r.n,kind:'cm',cm:r,region:'',g:{lat:r.lat,lon:r.lon}})),
-    ...places.filter(p=>!mine.some(d=>norm(d.n)===norm(p.name)||norm(d.city)===norm(p.name)))];
+    ...places.filter(p=>!mine.some(d=>norm(d.n)===norm(p.name)))];
   if(!$('cT').textContent||$('cT').textContent.startsWith('Recherche'))$('cT').textContent='';
   const regs=[...new Set(curC.places.map(p=>p.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
   $('cReg').innerHTML='<option value="">Toutes les régions</option>'+regs.map(r=>`<option>${esc(r)}</option>`).join('');$('cReg').hidden=!regs.length;
@@ -113,7 +113,7 @@ function renderPlaces(){
   const total=list.length;if(!curC.all&&!f)list=list.slice(0,45);
   const exact=f&&curC.places.some(p=>norm(p.name)===f);
   let h=f&&!exact?`<button type="button" class="pc add" id="cAddBtn"><span class="pl">+</span><span><b>Ajouter « ${esc(curC.filter)} »</b><small>Chercher cette ville dans ${esc(curC.name)}</small></span></button>`:'';
-  h+=list.map(p=>{const i=curC.places.indexOf(p);const sub=`${KIND[p.kind]}${p.region?' · '+esc(p.region):''}`;const on=curC.picked.includes(pkey(p));
+  h+=list.map(p=>{const i=curC.places.indexOf(p);const sub=`${KIND[p.kind]}${p.kind==='fiche'&&p.city?' · base : '+esc(p.city):''}${p.region?' · '+esc(p.region):''}`;const on=curC.picked.includes(pkey(p));
     return rt?`<label class="pc${on?' on':''}" title="${esc(p.desc||'')}"><input type="checkbox" data-i="${i}" ${on?'checked':''} aria-label="Ajouter ${esc(p.name)} au road trip"><span><b>${esc(p.name)}</b><small>${sub}</small></span></label>`
       :`<a class="pc" href="${p.kind==='fiche'?'#d-'+p.id:p.kind==='cm'?esc(p.cm.url):'#q-'+E(p.name)+'~'+curC.cc}"${p.kind==='cm'?' target="_blank" rel="noopener"':''} title="${esc(p.desc||'')}"><span class="pl">${p.kind==='fiche'?'★':p.kind==='cm'?'☀':p.kind==='site'?'▲':'●'}</span><span><b>${esc(p.name)}</b><small>${sub}</small></span><span class="go">›</span></a>`}).join('');
   $('cG').innerHTML=h||`<div class="empty">Aucune destination trouvée. Tapez une ville dans le champ au-dessus pour l'ajouter.</div>`;
