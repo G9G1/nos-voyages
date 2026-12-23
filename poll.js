@@ -5,29 +5,41 @@ const waitFb=async()=>{for(let i=0;i<60&&!fb;i++)await new Promise(r=>setTimeout
 let pollUnsub=null,draft=null;
 
 /* ---------- création (pour vous, connecté) ---------- */
-function newDraft(){const n=Math.max(1,days(S.dep,S.ret));return {title:S.tags.includes('ski')?'Ski entre potes':'Vacances entre potes',dates:[{dep:S.dep,ret:S.ret},{dep:addDays(S.dep,7),ret:addDays(S.ret,7)}],places:[]}}
+function newDraft(){const n=Math.max(1,days(S.dep,S.ret));const ski=S.tags.includes('ski');return {kind:ski?'ski':'autre',title:ski?'Ski entre potes':'Vacances entre potes',dates:[{dep:S.dep,ret:S.ret},{dep:addDays(S.dep,7),ret:addDays(S.ret,7)}],places:[]}}
 async function renderPollNew(){
   const el=$('pBody');
   if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour créer un sondage. Vos amis, eux, voteront sans compte. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
   draft=draft||newDraft();
   el.innerHTML=`<div class="box"><h2>Nouveau sondage</h2>
+   <div class="chips" id="pK" style="margin-bottom:12px"><button type="button" class="chip" data-k="ski" aria-pressed="${draft.kind==='ski'}">⛷ Ski</button><button type="button" class="chip" data-k="autre" aria-pressed="${draft.kind!=='ski'}">✈ Autre voyage</button></div>
    <label class="f">Titre<input id="pT" value="${esc(draft.title)}"></label>
    <h3 class="ckg">Dates proposées</h3><div id="pDates"></div><button type="button" class="btn sm" id="pAddD">+ Ajouter des dates</button>
-   <h3 class="ckg">Destinations proposées</h3><div class="chips" id="pPl"></div>
+   <h3 class="ckg">Destinations proposées</h3><p class="pn" id="pCnt"></p><div id="pList"></div><div class="chips" id="pPl" style="margin-top:10px"></div>
    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="pIn" placeholder="Ajouter une station ou une ville (ex. Tignes)" style="flex:1;min-width:200px"><button type="button" class="btn sm" id="pAddP">Ajouter</button></div>
-   <div class="lk" style="margin-top:10px"><a href="#" id="pSki">Stations de ski ouvertes aux premières dates</a><a href="#" id="pFav">Mes favoris</a></div>
+   <div class="lk" style="margin-top:10px"><a href="#" id="pSki">Cocher les 10 stations ouvertes les moins chères</a><a href="#" id="pFav">Ajouter mes favoris</a></div>
    <button class="btn pri" id="pCreate" style="width:100%;margin-top:16px">Créer le sondage et obtenir le lien</button></div>
    <div class="box" style="margin-top:18px"><h2>Mes sondages</h2><div id="pMine"><p class="mut">Chargement…</p></div></div>`;
   const drawD=()=>{$('pDates').innerHTML=draft.dates.map((d,i)=>`<div class="pd"><input type="date" value="${d.dep}" data-i="${i}" data-k="dep" aria-label="Départ"><span>→</span><input type="date" value="${d.ret}" data-i="${i}" data-k="ret" aria-label="Retour"><button type="button" class="x" data-rm="${i}" aria-label="Retirer ces dates">×</button></div>`).join('')};
-  const drawP=()=>{$('pPl').innerHTML=draft.places.length?draft.places.map((p,i)=>`<span class="chip" aria-pressed="true">${esc(p.n)} <button type="button" data-rp="${i}" aria-label="Retirer ${esc(p.n)}" style="background:none;border:0;color:inherit;cursor:pointer;font-size:16px">×</button></span>`).join(''):'<p class="pn">Aucune destination : ajoutez-en ci-dessous.</p>'};
+  const LIST=()=>draft.kind==='ski'?SKI.map(r=>({n:r.n,h:'#q-'+E(r.n.split(' (')[0])+'~'+r.cc,g:cName(r.cc),r})):D.map(d=>({n:d.n,h:'#d-'+d.id,g:['FR','MQ','GP','RE'].includes(d.cc)?'France':d.k.includes('monde')?'Hors Europe':'Europe',d}));
+  const drawList=()=>{const d0=draft.dates[0]||S,L=LIST(),groups=[...new Set(L.map(x=>x.g))];
+    $('pList').innerHTML=groups.map(g=>{const items=L.filter(x=>x.g===g);return `<details class="pgrp" ${groups.length<=4||items.some(x=>draft.places.some(p=>p.n===x.n))?'open':''}><summary><b>${esc(g)}</b> <small>${items.filter(x=>draft.places.some(p=>p.n===x.n)).length}/${items.length}</small> <button type="button" class="lnk" data-all="${esc(g)}">tout cocher</button></summary><ul class="chk">${items.map(x=>{const on=draft.places.some(p=>p.n===x.n);let info='';
+      if(x.r){const e=skiEst(x.r,Object.assign({},S,{dep:d0.dep,ret:d0.ret,pax:Math.max(3,S.pax),tr:'car',skiRent:false}));info=e.open?`⛷ ouvert · ${x.r.km} km · ≈ ${eur(e.tot/Math.max(3,S.pax))}/pers.`:'⛔ pistes fermées aux premières dates'}
+      else if(x.d){info=esc(x.d.c)}
+      return `<li class="${on?'':'done'}"><input type="checkbox" data-pl="${esc(x.n)}" ${on?'checked':''} aria-label="${esc(x.n)}"><span>${esc(x.n)}<br><small class="mut">${info}</small></span></li>`}).join('')}</ul></details>`}).join('');
+    $('pCnt').textContent=`${draft.places.length} destination${draft.places.length>1?'s':''} cochée${draft.places.length>1?'s':''}${draft.kind==='ski'?' · prix estimés pour '+Math.max(3,S.pax)+' personnes en voiture, sans location de matériel':''}`};
+  const drawP=()=>{const L=LIST();const extra=draft.places.map((p,i)=>({p,i})).filter(x=>!L.some(l=>l.n===x.p.n));
+    $('pPl').innerHTML=extra.map(({p,i})=>`<span class="chip" aria-pressed="true">${esc(p.n)} <button type="button" data-rp="${i}" aria-label="Retirer ${esc(p.n)}" style="background:none;border:0;color:inherit;cursor:pointer;font-size:16px">×</button></span>`).join('');drawList()};
   drawD();drawP();
-  const addP=(n,h)=>{n=String(n).trim();if(!n||draft.places.some(p=>norm(p.n)===norm(n))||draft.places.length>=30)return;if(!h){const r=SKI.find(x=>norm(x.n).startsWith(norm(n)));const d=D.find(x=>norm(x.n)===norm(n));h=d?'#d-'+d.id:r?'#q-'+E(r.n.split(' (')[0])+'~'+r.cc:'#q-'+E(n)}draft.places.push({n:r0(n),h});drawP()};
+  const addP=(n,h)=>{n=String(n).trim();if(!n||draft.places.some(p=>norm(p.n)===norm(n))||draft.places.length>=45)return;if(!h){const r=SKI.find(x=>norm(x.n).startsWith(norm(n)));const d=D.find(x=>norm(x.n)===norm(n));h=d?'#d-'+d.id:r?'#q-'+E(r.n.split(' (')[0])+'~'+r.cc:'#q-'+E(n)}draft.places.push({n:r0(n),h});drawP()};
   const r0=n=>{const r=SKI.find(x=>norm(x.n).startsWith(norm(n)));return r?r.n:n};
   attachSug($('pIn'),async v=>{const nv=norm(v);return [...SKI.filter(r=>norm(r.n).includes(nv)).map(r=>({label:r.n,sub:'Station de ski · '+cName(r.cc)})),...D.filter(d=>norm(d.n).includes(nv)).map(d=>({label:d.n,sub:'Fiche complète · '+d.c}))].slice(0,8)},x=>{addP(x.label);$('pIn').value=''});
   $('pAddP').onclick=()=>{addP($('pIn').value);$('pIn').value=''};
   $('pIn').onkeydown=e=>{if(e.key==='Enter'&&$('pIn').value.trim()){e.preventDefault();addP($('pIn').value);$('pIn').value=''}};
   $('pT').oninput=e=>draft.title=e.target.value;
-  $('pDates').oninput=e=>{const i=e.target.dataset.i;if(i!==undefined)draft.dates[i][e.target.dataset.k]=e.target.value};
+  $('pK').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===draft.kind)return;const auto=/^(Ski|Vacances) entre potes$/.test(draft.title);draft.kind=b.dataset.k;draft.places=[];if(auto)draft.title=draft.kind==='ski'?'Ski entre potes':'Vacances entre potes';renderPollNew()};
+  $('pList').onchange=e=>{const n=e.target.dataset.pl;if(!n)return;const x=LIST().find(l=>l.n===n);if(e.target.checked){if(!draft.places.some(p=>p.n===n)&&draft.places.length<45)draft.places.push({n,h:x.h})}else draft.places=draft.places.filter(p=>p.n!==n);drawP()};
+  $('pList').onclick=e=>{const b=e.target.closest('[data-all]');if(!b)return;e.preventDefault();const items=LIST().filter(l=>l.g===b.dataset.all);const all=items.every(x=>draft.places.some(p=>p.n===x.n));items.forEach(x=>{const has=draft.places.some(p=>p.n===x.n);if(all&&has)draft.places=draft.places.filter(p=>p.n!==x.n);else if(!all&&!has)draft.places.push({n:x.n,h:x.h})});drawP()};
+  $('pDates').oninput=e=>{const i=e.target.dataset.i;if(i!==undefined){draft.dates[i][e.target.dataset.k]=e.target.value;if(+i===0)drawList()}};
   $('pDates').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){draft.dates.splice(+b.dataset.rm,1);drawD()}};
   $('pPl').onclick=e=>{const b=e.target.closest('[data-rp]');if(b){draft.places.splice(+b.dataset.rp,1);drawP()}};
   $('pAddD').onclick=()=>{const l=draft.dates[draft.dates.length-1]||{dep:S.dep,ret:S.ret};if(draft.dates.length<12){draft.dates.push({dep:addDays(l.dep,7),ret:addDays(l.ret,7)});drawD()}};
@@ -35,7 +47,7 @@ async function renderPollNew(){
   $('pFav').onclick=e=>{e.preventDefault();Object.values(FAVS).forEach(f=>addP(f.n,f.h))};
   $('pCreate').onclick=async()=>{
     const dates=draft.dates.filter(d=>d.dep&&d.ret&&d.ret>d.dep);if(!dates.length||!draft.places.length){alertBox('Ajoutez au moins une date et une destination.');return}
-    const id=pid(),doc={title:(draft.title||'Sondage').slice(0,80),dates,places:draft.places,owner:user?user.uid:'',t:Date.now()};
+    const id=pid(),doc={kind:draft.kind||'autre',title:(draft.title||'Sondage').slice(0,80),dates,places:draft.places,owner:user?user.uid:'',t:Date.now()};
     try{await fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id),doc);draft=null;location.hash='#p-'+id}catch(e){alertBox('Création impossible pour le moment.')}
   };
   try{await waitFb();const q=fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid));const snap=await fb.fs.getDocs(q);const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},d.data())));L.sort((a,b)=>b.t-a.t);
