@@ -238,7 +238,7 @@ setInterval(favListen,1500);
 favRefresh();cmpBar();
 
 /* ---------- appli installable et hors ligne ---------- */
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 
 /* ---------- fiches rangées en onglets ---------- */
 function setupSecs(){
