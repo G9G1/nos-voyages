@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nos voyages</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Planificateur de voyages interactif : on choisit les dates, le nombre de voyageurs et un budget maximum, et la page liste les destinations qui rentrent dans le budget avec météo, vols, hôtels 4 et 5 étoiles, Airbnb, location de voiture et activités avec vidéos TikTok et vlogs YouTube. Un espace Réservé garde les voyages réservés avec échéances de paiement et activités à cocher. Style magazine de voyage bleu océan et corail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#0d1d26);--ink:light-dark(#10232d,#eef3f2);--mut:light-dark(#4f6168,#a9babd);--sea:light-dark(#0b5a73,#5fb6cf);--sea2:light-dark(#e3eff2,#13303c);--coral:light-dark(#e04e2b,#ff7d5c);--sand:light-dark(#f1e2c4,#3a3424);--card:light-dark(#fff,#122833);--line:light-dark(#e2ddd3,#24414d);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;margin:0}
+a{color:var(--sea)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;text-decoration:none;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.sm{min-height:36px;padding:0 11px;font-size:14px;border-radius:8px}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:var(--sea);color:#fff;position:sticky;top:0;z-index:10}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+header.top .logo{font-family:Archivo;font-weight:800;font-size:22px;color:#fff;text-decoration:none;margin-right:auto}
+header.top nav{display:flex;gap:6px}
+header.top nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+header.top nav a[aria-current=page]{background:#fff;color:var(--sea)}
+.qs{flex:1 1 260px;max-width:420px}.qs input{border:0;min-height:40px;border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.95);color:#10232d}
+.out{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px}
+.count{background:var(--coral);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
+@media(max-width:900px){header.top{position:static}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#recherche">Nos voyages</a>
+  <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Chercher une destination (ex. Martinique)" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
+  <nav><a href="#recherche" id="navS">Explorer</a><a href="#reserve" id="navR">Mes voyages <span class="count" id="nR">0</span></a><button class="out" id="logout" hidden>Déconnexion</button></nav>
+</div></header>
+
+<!-- ============ RECHERCHE ============ -->
+<style>
+.search{background:var(--sea);color:#fff;padding:26px 0 30px}
+.search h1{font-size:clamp(30px,5vw,48px);font-weight:800;max-width:18em}
+.search p.lead{opacity:.9;margin:8px 0 20px;max-width:46em}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:var(--card);color:var(--ink);padding:16px;border-radius:16px}
+.form .wide{grid-column:span 2}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.step button{width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}
+.step output{flex:1;text-align:center;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.tog input{width:20px;height:20px;min-height:0}
+@media(max-width:860px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.form{grid-template-columns:minmax(0,1fr)}.form .wide{grid-column:auto}}
+.resbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:22px 0 14px}
+.resbar h2{font-size:clamp(22px,3vw,30px)}
+.resbar .mut{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding-bottom:50px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);transition:transform .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--sea)}
+.card .hd{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.card h3{font-size:22px}
+.card .c{color:var(--mut);font-size:14px}
+.price{font-family:Archivo;font-weight:800;font-size:26px;text-align:right;white-space:nowrap}
+.price small{display:block;font:500 13px Inter;color:var(--mut)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.bd{font-size:13px;font-weight:600;padding:4px 9px;border-radius:7px;background:var(--sea2)}
+.bd.best{background:light-dark(#dff3e8,#173d2c);color:var(--ok)}
+.bd.off{background:light-dark(#fde6df,#45231b);color:var(--coral)}
+.bd.lux{background:var(--sand)}
+.meter{height:8px;border-radius:4px;background:var(--sea2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sea);border-radius:4px}
+.meter i.over{background:var(--coral)}
+.card p{margin:0;font-size:14px;color:var(--mut)}
+.empty{padding:40px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+</style>
+<main id="vS">
+  <section class="search"><div class="wrap">
+    <h1>Où partir, quand vous voulez, avec votre budget</h1>
+    <p class="lead">Choisissez vos dates, le nombre de voyageurs et le budget total : la page calcule une estimation pour chaque destination (vols, hôtel 4★ ou Airbnb, voiture, repas et activités) et garde celles qui rentrent.</p>
+    <form class="form" id="sf" onsubmit="return false">
+      <label class="f">Départ<input type="date" id="dep"></label>
+      <label class="f">Retour<input type="date" id="ret"></label>
+      <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Voyageurs
+        <div class="step"><button type="button" id="paxM" aria-label="Moins de voyageurs">−</button><output id="paxO">2</output><button type="button" id="paxP" aria-label="Plus de voyageurs">+</button></div></div>
+      <label class="f">Budget max total (€)<input type="number" id="bud" min="200" step="100" inputmode="numeric"></label>
+      <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
+      <div class="wide" style="display:grid;gap:10px;align-content:end">
+        <label class="tog"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
+        <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
+      </div>
+    </form>
+  </div></section>
+  <div class="wrap">
+    <div class="resbar"><div><h2 id="rt">…</h2><div class="mut" id="rs"></div></div>
+      <label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Prix estimé</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
+    <div class="grid" id="res"></div>
+  </div>
+</main>
+
+<!-- ============ DESTINATION ============ -->
+<style>
+.dh{background:var(--sea);color:#fff;padding:26px 0}
+.dh .back{color:#fff;font-weight:600;text-decoration:none;display:inline-block;margin-bottom:12px}
+.dh h1{font-size:clamp(34px,6vw,56px);font-weight:800}
+.dh .c{opacity:.85;margin-top:4px}
+.dh p{max-width:46em;font-size:17px;margin:12px 0 0;opacity:.95}
+.dh .badges{margin-top:14px}.dh .bd{background:rgba(255,255,255,.16);color:#fff}
+.est{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:-1px;padding:22px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.box h2{font-size:22px;margin-bottom:12px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.row .l{font-weight:600}.row .l small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.row .v{font-weight:700;white-space:nowrap}
+.row .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sea2)}
+.row .bar i{display:block;height:100%;border-radius:3px;background:var(--sea)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:10px;padding-top:10px;font-family:Archivo;font-size:26px;font-weight:800}
+.acts2{display:flex;flex-wrap:wrap;gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding-bottom:50px}
+.side{display:grid;gap:18px;align-content:start}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.al li:last-child{border:0}
+.al b{display:block}.al small{color:var(--mut);font-size:14px}
+.lk{display:flex;gap:6px;flex:none;align-items:center;flex-wrap:wrap}
+.lk a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 10px;border-radius:8px;background:var(--sea2);color:var(--ink)}
+.lk a.tt{background:var(--ink);color:var(--bg)}.lk a.yt{background:var(--coral);color:#fff}
+.ht{padding:12px 0;border-bottom:1px solid var(--line)}.ht:last-of-type{border:0}
+.ht b{display:block}.ht small{color:var(--mut)}.ht .lk{margin-top:8px}
+.stars{color:#e0a400;letter-spacing:1px}
+.prog{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.prog li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:10px;background:var(--sea2)}
+.prog li b.d{font-family:Archivo}.prog li.free{background:transparent;border:1px dashed var(--line)}
+.prog small{display:block;color:var(--mut)}
+.rv{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;margin-top:4px;background:var(--sand)}
+.rv.adv{background:light-dark(#fde6df,#45231b);color:var(--coral)}.rv.free{background:light-dark(#dff3e8,#173d2c);color:var(--ok)}
+.food{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}.food li{background:var(--sand);padding:5px 10px;border-radius:8px;font-size:14px;font-weight:600}
+.tip{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--sea2);font-size:14px}
+@media(max-width:860px){.est,.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="vD" hidden>
+  <section class="dh"><div class="wrap">
+    <a class="back" href="#recherche">← Toutes les destinations</a>
+    <h1 id="dN"></h1><div class="c" id="dC"></div><p id="dT"></p>
+    <div class="badges" id="dB"></div>
+  </div></section>
+  <div class="wrap">
+    <div class="est">
+      <div class="box"><h2 id="eH">Estimation</h2><div class="rows" id="eR"></div><div class="tot"><span>Total</span><span id="eT"></span></div><p style="font-size:13px;color:var(--mut);margin:8px 0 0" id="eN"></p></div>
+      <div class="box"><h2>Réserver</h2>
+        <div class="rows" id="bk"></div>
+        <button class="btn pri" id="addTrip" style="margin-top:14px;width:100%">Choisir cette destination</button>
+        <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Elle passe dans « Mes voyages » avec le programme, les liens de réservation et les restos.</p>
+      </div>
+    </div>
+    <div class="box" style="margin-bottom:18px"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Adapté à la durée choisie. Les activités sont classées de la plus incontournable à la plus optionnelle.</p><ol class="prog" id="dP"></ol></div>
+    <div class="two">
+      <div class="box"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
+      <div class="side">
+        <div class="box"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
+        <div class="box"><h2>Voiture</h2><div id="dCar"></div></div>
+        <div class="box"><h2>Restaurants et bars</h2><div id="dF"></div></div>
+        <div class="box"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ RECHERCHE LIBRE ============ -->
+<main id="vQ" hidden>
+  <section class="dh"><div class="wrap">
+    <a class="back" href="#recherche">← Toutes les destinations</a>
+    <h1 id="qN"></h1>
+    <p>Cette destination n'a pas encore de fiche complète. Voici tous les liens pour vos dates et votre nombre de voyageurs.</p>
+  </div></section>
+  <div class="wrap" style="padding:22px 18px 50px"><div class="box"><div class="rows" id="qL"></div></div></div>
+</main>
+
+<!-- ============ RÉSERVÉ ============ -->
+<style>
+.rh{background:var(--sea);color:#fff;padding:26px 0}
+.rh h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+.rh p{opacity:.9;margin:8px 0 0;max-width:46em}
+.dl{display:grid;gap:8px;margin:20px 0}
+.dli{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.dli .d{font-family:Archivo;font-weight:800;font-size:20px;min-width:3.5em;text-align:center}
+.dli.soon{border-color:var(--coral)}.dli.soon .d{color:var(--coral)}
+.dli small{color:var(--mut)}
+.tc .cd{font-family:Archivo;font-weight:800;font-size:30px;color:var(--coral)}
+.sync{font-size:13px;color:var(--mut)}
+</style>
+<main id="vR" hidden>
+  <section class="rh"><div class="wrap">
+    <h1>Mes voyages</h1>
+    <p>Les destinations choisies et réservées, les dates limites de paiement ou d'annulation, et les activités à cocher. <span id="syncTxt"></span></p>
+  </div></section>
+  <div class="wrap" style="padding-bottom:50px">
+    <div class="resbar"><h2>Prochaines échéances</h2><button class="btn dark" id="newTrip">+ Nouveau voyage</button></div>
+    <div class="dl" id="dls"></div>
+    <div class="resbar"><h2>Voyages</h2></div>
+    <div class="grid" id="trips"></div>
+  </div>
+</main>
+
+<!-- ============ VOYAGE RÉSERVÉ ============ -->
+<style>
+.th{background:var(--sea);color:#fff;padding:22px 0}
+.th a{color:#fff;font-weight:600;text-decoration:none}
+.th input{background:transparent;border:1px dashed rgba(255,255,255,.4);color:#fff;font:800 clamp(28px,5vw,44px) Archivo;padding:4px 8px;margin-top:10px}
+.tg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+@media(max-width:760px){.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{color:var(--mut);font-weight:600}
+td input,td select{min-height:38px;padding:6px 8px;font-size:15px}
+td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);min-height:38px;width:38px}
+.chk{list-style:none;padding:0;margin:0}
+.chk li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk li input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}
+.chk li.done span{text-decoration:line-through;color:var(--mut)}
+.chk li span{flex:1}.chk li .lk{flex:none}.chk li{flex-wrap:wrap}
+.sum{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:12px;font-weight:600}
+.sum b{font-family:Archivo;font-size:22px;display:block}
+@media(max-width:700px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.items td{border:0;padding:0}.items td.n{grid-column:1/-1}}
+</style>
+<main id="vT" hidden>
+  <section class="th"><div class="wrap">
+    <a href="#reserve">← Mes voyages</a>
+    <input id="tTitle" aria-label="Nom du voyage">
+    <div class="sync" style="color:#fff;opacity:.8;margin-top:6px" id="tSync"></div>
+  </div></section>
+  <div class="wrap" style="padding-bottom:50px">
+    <div class="tg">
+      <label class="f">Départ<input type="date" id="tDep"></label>
+      <label class="f">Retour<input type="date" id="tRet"></label>
+      <label class="f">Voyageurs<input type="number" id="tPax" min="1" max="20"></label>
+      <label class="f">Budget (€)<input type="number" id="tBud" min="0" step="50"></label>
+      <label class="f">Statut<select id="tStat"><option value="choisi">Choisi, en préparation</option><option value="reserve">Réservé</option><option value="fini">Terminé</option></select></label>
+    </div>
+    <div class="box" style="margin-bottom:18px"><div class="hd" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Réservations</h2><button class="btn sm dark" id="addItem">+ Ajouter</button></div>
+      <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
+      <div class="sum" id="tSum"></div>
+    </div>
+    <div class="two" style="padding-bottom:0">
+      <div class="box"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
+        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form></div>
+      <div class="side">
+        <div class="box tc"><h2>Départ dans</h2><div class="cd" id="tCd"></div><div id="tDestLink" style="margin-top:10px"></div></div>
+        <div class="box" id="tFoodBox"><h2>Restaurants et bars</h2><div id="tFood"></div></div>
+        <div class="box"><h2>Notes</h2><textarea id="tNotes" rows="6" placeholder="Numéros de vol, adresse de l'hôtel, choses à emporter…"></textarea></div>
+        <button class="btn" id="delTrip" style="color:var(--coral)">Supprimer ce voyage</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<style>
+footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-size:13px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.dlg>div{background:var(--card);border-radius:16px;padding:22px;max-width:420px;width:100%}
+.dlg p{margin:0 0 16px}
+.dlg .acts2{justify-content:flex-end}
+</style>
+<footer class="f"><div class="wrap">Prix estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
+<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Nos voyages</h2><p style="color:var(--mut)">Connectez-vous pour voir et modifier vos voyages.</p>
+<form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label>
+<p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
+<div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
