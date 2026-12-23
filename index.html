@@ -220,7 +220,13 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .secnav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;padding:10px 16px;border-radius:999px;cursor:pointer}
 .secnav button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
 .tstrip{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}.tstrip .cd{font-size:22px}
-.secs{padding-bottom:50px}.secs>.box{margin-bottom:18px}.secs>.box.off{display:none}
+.secs{padding-bottom:50px}
+.cal{display:grid;gap:6px}.calm{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center}.calm>b{font-size:14px;text-transform:capitalize}
+.calw{display:flex;gap:6px;flex-wrap:wrap}.calw button{min-width:92px;border:0;border-radius:10px;padding:7px 8px;font-family:inherit;font-size:12.5px;line-height:1.25;cursor:pointer;text-align:left;color:#1d1a22}
+.calw button b{display:block;font-size:14px}.calw .g{background:#8fd19e}.calw .o{background:#ffc979}.calw .r{background:#f29b8f}.calw .x{background:light-dark(#e8e2da,#3a3539);color:var(--mut)}.calw button.cur{outline:3px solid var(--ink);outline-offset:1px}
+.calw .hv{display:inline-block;font-size:10.5px;font-weight:700;background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px;margin-left:3px}
+.ckey{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:10px 0}.ckey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fx{margin-top:12px;color:#fff}.fx summary{cursor:pointer;display:inline-block;background:rgba(255,255,255,.16);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}.fx div{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.fx input{width:130px;min-height:38px;border:0;border-radius:9px;padding:0 10px;color:#1d1a22;background:#fff}.secs>.box{margin-bottom:18px}.secs>.box.off{display:none}
 .card{position:relative}.cact{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}.card .hd{padding-right:78px}
 .heart,.cmpb{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;position:relative}
 .heart.on{color:#e0245e;border-color:#e0245e}.heart small{position:absolute;bottom:-6px;right:-8px;font-size:10px;background:#e0245e;color:#fff;border-radius:99px;padding:1px 4px}
@@ -261,6 +267,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
       <div class="box" data-sec="Hôtels"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
       <div class="box" data-sec="Voiture"><h2>Voiture</h2><div id="dCar"></div></div>
       <div class="box" data-sec="Restos et bars"><h2>Restaurants et bars</h2><div id="dF"></div></div>
+      <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="dCal"></div></div>
       <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
       <div class="box" data-sec="Vidéos"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
     </div>
@@ -304,6 +311,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
       <div class="box" data-sec="À voir et à faire"><h2>À voir et à faire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
       <div class="box" data-sec="Restos et bars"><h2>Où manger et boire</h2><div id="qVF"><p class="mut">Recherche des adresses…</p></div></div>
       <div class="box" id="qSkiBox" hidden data-sec="Ski"><h2>Ski</h2><div id="qSki"></div></div>
+      <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="qCal"></div></div>
       <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="qW"><p class="mut">Chargement de l'historique météo…</p></div></div>
     </div>
   </div>
@@ -412,12 +420,12 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798026500"></script>
-<script src="live.js?v=1798026500"></script>
-<script src="app.js?v=1798026500"></script>
-<script src="extra.js?v=1798026500"></script>
-<script src="ski.js?v=1798026500"></script>
-<script src="world.js?v=1798026500"></script>
-<script src="plus.js?v=1798026500"></script>
+<script src="config.js?v=1798027000"></script>
+<script src="live.js?v=1798027000"></script>
+<script src="app.js?v=1798027000"></script>
+<script src="extra.js?v=1798027000"></script>
+<script src="ski.js?v=1798027000"></script>
+<script src="world.js?v=1798027000"></script>
+<script src="plus.js?v=1798027000"></script>
 </body>
 </html>

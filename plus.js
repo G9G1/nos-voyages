@@ -269,3 +269,49 @@ function holBadge(dep,ret){const o=holOver(dep,ret);if(!o)return '';if(!o.length
 {const _rd2=renderDest;renderDest=function(id){_rd2(id);if($('dB'))$('dB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret))}}
 {const _rq2=renderQuery;renderQuery=async function(q){const p=_rq2(q);if($('qB')&&!$('qB').querySelector('.hb'))$('qB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret).replace('class="bd','class="hb bd'));return p}}
 {const _rr2=renderResults;renderResults=function(){_rr2();const b=holBadge(S.dep,S.ret);if(b&&$('rs'))$('rs').insertAdjacentHTML('beforeend',' '+b)}}
+
+/* ---------- durée conseillée ---------- */
+const DUR={madere:[6,8],jordanie:[7,9],'la-palma':[6,8],andalousie:[7,10],maroc:[6,8],turquie:[7,10],'algarve-lisbonne':[7,9],chypre:[6,8],'grande-canarie':[6,8],malte:[4,6],sicile:[7,10],'naples-amalfi':[6,8],'cracovie-zakopane':[5,7],laponie:[4,6],vosges:[3,5],crete:[7,10],corse:[7,10],sardaigne:[7,10],croatie:[7,10],montenegro:[6,8],dolomites:[5,7],norvege:[7,10],ecosse:[6,8],slovenie:[5,7],acores:[7,9],islande:[7,10],'cap-vert':[7,10],egypte:[7,10],tunisie:[6,8],oman:[7,10],bali:[10,14],thailande:[10,14],'sri-lanka':[10,14],mexique:[10,14],martinique:[7,10],guadeloupe:[7,10],reunion:[10,14]};
+function durFor(id,km,ski){if(id&&DUR[id])return DUR[id];if(ski)return [5,7];if(km==null)return null;return km<900?[3,5]:km<3500?[5,7]:km<7000?[8,12]:[10,14]}
+function durBadge(du){if(!du)return '';const n=Math.max(1,days(S.dep,S.ret))+1;const [a,b]=du;
+  return `<span class="bd${n<a?' off':''}">⏱ Durée conseillée : ${a} jours minimum, ${b} idéal${n<a?` (vous avez ${n} jours)`:''}</span>`}
+
+/* ---------- convertisseur de monnaie (taux du jour) ---------- */
+const CURC={GB:'GBP',CH:'CHF',US:'USD',CA:'CAD',MX:'MXN',MA:'MAD',TN:'TND',EG:'EGP',JO:'JOD',OM:'OMR',TR:'TRY',LK:'LKR',TH:'THB',ID:'IDR',CV:'CVE',JP:'JPY',NO:'NOK',SE:'SEK',DK:'DKK',IS:'ISK',PL:'PLN',CZ:'CZK',HU:'HUF',CN:'CNY',BR:'BRL',ZA:'ZAR',MU:'MUR',SC:'SCR',MV:'MVR',DO:'DOP',BS:'BSD',SN:'XOF',AL:'ALL',BA:'BAM',RS:'RSD',MK:'MKD',RO:'RON',AE:'AED',QA:'QAR',IL:'ILS',KR:'KRW',VN:'VND',KH:'USD',LA:'LAK',MY:'MYR',PH:'PHP',IN:'INR',NP:'NPR',AU:'AUD',NZ:'NZD',KE:'KES',TZ:'TZS',MG:'MGA',AR:'ARS',CL:'CLP',CO:'COP',PE:'PEN',CR:'CRC',PA:'USD',CU:'CUP',GE:'GEL',AM:'AMD',AZ:'AZN',HK:'HKD',SG:'SGD',TW:'TWD',SA:'SAR',PF:'XPF',NC:'XPF',JM:'JMD',GT:'GTQ',BO:'BOB',EC:'USD'};
+let FXR=null;
+async function fxRates(){if(FXR)return FXR;const c=store.get('fx',null);if(c&&Date.now()-c.t<12*36e5)return FXR=c.r;
+  const j=await (await fetch('https://open.er-api.com/v6/latest/EUR')).json();if(j.result!=='success')throw 0;store.set('fx',{t:Date.now(),r:j.rates});return FXR=j.rates}
+const nf=(x,c)=>x.toLocaleString('fr-FR',{maximumFractionDigits:x<10?2:0});
+async function fxWidget(el,cc){
+  const code=CURC[(cc||'').toUpperCase()];if(!el)return;el.querySelectorAll('.fx').forEach(x=>x.remove());if(!code)return;
+  let r;try{r=(await fxRates())[code]}catch(e){return}if(!r)return;const name=(typeof CUR!=='undefined'&&CUR[cc])||code;
+  el.insertAdjacentHTML('beforeend',`<details class="fx"><summary>💱 100 € ≈ ${nf(100*r)} ${code} (${esc(name)})</summary><div><label>€ <input type="number" inputmode="decimal" value="100" data-fx="eur"></label><span>=</span><label>${code} <input type="number" inputmode="decimal" value="${Math.round(100*r)}" data-fx="loc"></label><small style="opacity:.85">Taux du jour, hors frais de change</small></div></details>`);
+  const d=el.querySelector('.fx');d.oninput=e=>{const v=parseFloat(e.target.value)||0;if(e.target.dataset.fx==='eur')d.querySelector('[data-fx=loc]').value=Math.round(v*r*100)/100;else d.querySelector('[data-fx=eur]').value=Math.round(v/r*100)/100};
+}
+
+/* ---------- calendrier des prix sur 12 mois ---------- */
+async function priceCal(el,estFn,label){
+  const box=$(el);if(!box)return;const n=Math.max(1,days(S.dep,S.ret));box.innerHTML='<p class="mut">Calcul des 52 prochaines semaines…</p>';
+  const first=(()=>{let d=addDays(todayStr(),7);while(pd(d).getDay()!==6)d=addDays(d,1);return d})();
+  const W=[];for(let i=0;i<52;i++){const dep=addDays(first,i*7),ret=addDays(dep,n);const s=Object.assign({},S,{dep,ret});let e=null;try{e=await estFn(s)}catch(x){}W.push({dep,ret,e,h:holOver(dep,ret)})}
+  if(!$(el)||box!==$(el))return;
+  const ok=W.filter(w=>w.e&&w.e.ok).map(w=>w.e.tot).sort((a,b)=>a-b);const t1=ok[Math.floor(ok.length/3)],t2=ok[Math.floor(ok.length*2/3)];
+  const months=[];W.forEach(w=>{const k=w.dep.slice(0,7);let m=months.find(x=>x.k===k);if(!m)months.push(m={k,w:[]});m.w.push(w)});
+  const cls=w=>!w.e||!w.e.ok?'x':w.e.tot<=t1?'g':w.e.tot<=t2?'o':'r';
+  box.innerHTML=`<p class="pn">Prix estimé de ${label||'ce voyage'} pour ${n} nuits et ${S.pax} voyageur${S.pax>1?'s':''}, départ chaque samedi. Cliquez sur une semaine pour l'utiliser.</p>
+  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Hors saison ou pistes fermées</span><span><b class="hv" style="background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px">B</b> vacances zone B · <b class="hv" style="background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px">V</b> autres zones</span></div>
+  <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hv">${w.h.some(x=>x.z==='B')?'B':'V'}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&w.e.tot>S.bud?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
+  <p class="pn" style="margin-top:10px">⚠ = au-dessus de votre budget de ${eur(S.bud)}. Ce sont des estimations : le prix réel des vols varie aussi selon la date de réservation.</p>`;
+  box.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.dep=b.dataset.d;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();route(true);scrollTo({top:0,behavior:'smooth'})};
+}
+
+/* ---------- branchement sur les fiches ---------- */
+{const _rd3=renderDest;renderDest=function(id){_rd3(id);const d=D.find(x=>x.id===id);if(!d)return;
+  $('dB').insertAdjacentHTML('beforeend',durBadge(durFor(id)));fxWidget($('dB').parentNode,d.cc);
+  priceCal('dCal',s=>{const e=estFor(d,s);return {tot:e.tot,ok:e.season!=='off',note:seasonTxt[e.season]+MO[e.m-1]}},d.n)}}
+{const _rq3=renderQuery;renderQuery=async function(q){const h=location.hash;const p=_rq3(q);$('qCal').innerHTML='<p class="mut">Calcul…</p>';await p;if(location.hash!==h||!curQ)return;
+  let g=null;try{let qq=decodeURIComponent(h.slice(3)),cc='';const t=qq.lastIndexOf('~');if(t>0){cc=qq.slice(t+1);qq=qq.slice(0,t)}g=await LIVE.geo(qq,cc)}catch(e){}
+  const sr=g&&skiNear(g.lat,g.lon,g.name);const km=g?kmBetween(49.63,6.21,g.lat,g.lon):null;
+  if(!$('qB').querySelector('.du'))$('qB').insertAdjacentHTML('beforeend',durBadge(durFor(null,km,!!sr)).replace('class="bd','class="du bd'));
+  fxWidget($('qB').parentNode,g&&g.cc);
+  priceCal('qCal',async s=>{if(sr){const e=skiEst(sr,s);return {tot:e.tot,ok:e.open||e.P.k==='ete',note:e.P.label}}const i=await quickInfo(h,s);return i&&i.tot?{tot:i.tot,ok:true}:null},curQ.name)}}
