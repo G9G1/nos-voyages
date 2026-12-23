@@ -16,7 +16,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
 let D=[];
-const TAGS=[['soleil','Soleil'],['rando','Rando'],['visites','Visites'],['hiver','Neige / hiver'],['monde','Hors Europe']];
+const TAGS=[['ski','⛷ Ski'],['soleil','Soleil'],['rando','Rando'],['visites','Visites'],['hiver','Neige / hiver'],['monde','Hors Europe']];
 const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,budIn:2700,budMode:'total',tags:[],tr:'avion',direct:false,off:false,sort:'price'},store.get('search',{}));
 
 /* ---------- estimation ---------- */
@@ -94,6 +94,7 @@ function bindSearch(){
   $('direct').addEventListener('change',e=>{S.direct=e.target.checked;up()});
   $('off').addEventListener('change',e=>{S.off=e.target.checked;up()});
   $('cheap').addEventListener('change',e=>{S.cheap=e.target.checked;up()});
+  $('skiRent').checked=!!S.skiRent;$('skiRent').addEventListener('change',e=>{S.skiRent=e.target.checked;up()});
   const trm=()=>{if(!['avion','train','car'].includes(S.tr))S.tr='avion';$('trm').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.tr));
     document.querySelectorAll('.m-air').forEach(x=>x.classList.toggle('mhide',S.tr!=='avion'));document.querySelectorAll('.m-sol').forEach(x=>x.classList.toggle('mhide',S.tr==='avion'));
     $('fromL').textContent=S.tr==='car'?'Départ de (ville)':'Gare de départ';$('backL').textContent=S.tr==='car'?'Retour vers (ville)':'Gare de retour'};
@@ -108,6 +109,8 @@ function bindSearch(){
 function renderResults(){
   if(!D.length)return;
   if(!(S.dep&&S.ret&&S.ret>S.dep)){$('rt').textContent='Choisissez des dates valides';$('res').innerHTML='';$('rs').textContent='';return}
+  document.querySelectorAll('.m-ski').forEach(x=>x.classList.toggle('mhide',!S.tags.includes('ski')));
+  if(S.tags.includes('ski')){renderSki();return}
   let list=D.map(d=>({d,e:estFor(d,S)}));
   if(S.tags.length)list=list.filter(x=>S.tags.every(t=>t==='monde'?x.d.k.includes('monde'):x.d.k.includes(t)));
   if(S.tr==='avion'&&S.direct)list=list.filter(x=>x.e.direct);
@@ -128,6 +131,24 @@ function renderResults(){
     <div class="badges">${e.lux?'<span class="bd lux">Standing 5★</span>':''}<span class="bd ${e.season==='best'?'best':e.season==='off'?'off':''}">${seasonTxt[e.season]}${MO[e.m-1]} · ${e.temp} °C</span>${e.land?`<span class="bd lux">${S.tr==='train'?'🚆':'🚗'} ≈ ${hhm(e.land.h)} depuis ${esc(S.from||'Thionville')}</span>`:e.direct?'<span class="bd lux">Direct Luxembourg</span>':''}${!e.fits?'<span class="bd off">Hors budget</span>':''}</div>
     <p>${esc(d.tag)}</p>
   </a>`).join('');
+}
+
+function renderSki(){
+  let list=SKI.map(r=>({r,e:skiEst(r,S)}));
+  if(S.tags.includes('monde'))list=list.filter(x=>!EU.includes(x.r.cc));
+  if(S.tr==='train')list=list.filter(x=>x.r.gare&&SKI_EU.includes(x.r.cc));if(S.tr==='car')list=list.filter(x=>SKI_EU.includes(x.r.cc));
+  const fitting=list.filter(x=>x.e.fits&&x.e.open);const closed=list.filter(x=>!x.e.open).length;
+  if(!S.off)list=fitting;
+  list.sort({price:(a,b)=>b.e.tot-a.e.tot,cheap:(a,b)=>a.e.tot-b.e.tot,season:(a,b)=>b.r.km-a.r.km,temp:(a,b)=>b.r.alt-a.r.alt}[S.sort]||((a,b)=>a.e.tot-b.e.tot));
+  const n=Math.max(1,days(S.dep,S.ret));
+  $('rt').textContent=`${fitting.length} station${fitting.length>1?'s':''} de ski dans votre budget`;
+  $('rs').textContent=`${n} nuits · ${S.pax} voyageur${S.pax>1?'s':''} · ${eur(S.bud)} max${closed&&!S.off?` · ${closed} station${closed>1?'s':''} fermée${closed>1?'s':''} à ces dates`:''}`;
+  if(!list.length){$('res').innerHTML=`<div class="empty">${closed===SKI.length?'Aucune station n\'est ouverte à ces dates : la saison de ski va en gros de fin novembre à mi-avril.':'Aucune station ne rentre dans ce budget. Augmentez-le ou raccourcissez le séjour.'}</div>`;return}
+  $('res').innerHTML=list.map(({r,e})=>`<a class="card" href="#q-${E(r.n.split(' (')[0])}~${r.cc}">
+    <div class="hd"><div><h3>${esc(r.n)}</h3><div class="c">${esc(cName(r.cc))} · ${r.alt.toLocaleString('fr-FR')} m</div></div><div class="price">≈ ${eur(e.tot)}<small>${S.pax>1?eur(e.tot/S.pax)+' / pers.':'estimation'}</small></div></div>
+    <div class="meter"><i class="${e.fits?'':'over'}" style="width:${Math.min(100,e.tot/Math.max(1,S.bud)*100)}%"></i></div>
+    <div class="badges">${e.open?'<span class="bd best">⛷ Pistes ouvertes</span>':`<span class="bd off">Fermé (saison ${skiSeason(r)})</span>`}<span class="bd">${r.km} km de pistes</span><span class="bd">Forfait ≈ ${r.pass} €/jour</span></div>
+    <p>${esc(e.how)} · chalet ou appartement pour ${S.pax}${e.open?` · forfaits ${e.sd} jours`:''}${e.rent?' · location matériel':''}</p></a>`).join('');
 }
 
 /* ---------- blocs réutilisés ---------- */
@@ -162,8 +183,8 @@ function renderDest(id){
   $('eR').innerHTML=rows.map(([l,v,s])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(s)}</small></div><div class="v">≈ ${eur(v)}</div><div class="bar"><i style="width:${tot?v/tot*100:0}%"></i></div></div>`).join('');
   $('eT').textContent='≈ '+eur(tot);
   $('eN').textContent=`Fourchette réaliste : ${eur(tot*.9)} – ${eur(tot*1.15)}. Votre budget : ${eur(S.bud)}${tot<=S.bud?' ✓':' — dépassé'}.`;
-  bookUI($('bk'),{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});
-  LIVE.geo(d.city,d.cc).then(g=>{if(!g||curD!==d)return;const el=$('bk');bookUI(el,{key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,lat:g.lat,lon:g.lon,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});loadSights('dS',g.lat,g.lon,d.city)}).catch(()=>{});
+  bookUI($('bk'),{only:['cm'],key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});
+  LIVE.geo(d.city,d.cc).then(g=>{if(!g||curD!==d)return;const el=$('bk');bookUI(el,{only:['cm'],key:'d-'+d.id,city:d.city,cc:d.cc,iata:d.iata,lat:g.lat,lon:g.lon,near:!d.iata||!!e.land,train:/France/.test(d.c)||!!LAND[d.id],rooms:e.rooms,car:d.carx,onChange:()=>renderDest(d.id)});loadSights('dS',g.lat,g.lon,d.city)}).catch(()=>{});
   const P=programme(d,cm&&cm.k<e.n?Object.assign({},S,{ret:addDays(S.ret,-cm.k)}):S);
   if(cm){const dep=P.list.pop();if(cm.k>=e.n)P.list.length=0;const st=cm.k>=e.n?S.dep:addDays(S.ret,-cm.k);P.list.push({day:st,t:`Club Med ${cm.r.n} : ${cm.k} nuit${cm.k>1?'s':''}`,s:`Tout compris jusqu'au ${fmt(S.ret)} : repas, bar, activités et animations`,free:true});P.list.push(Object.assign(dep,{day:S.ret}))}
   $('pH').textContent=`Programme sur ${P.list.length} jours`;
@@ -254,8 +275,14 @@ async function renderQuery(q){
   const tot2=rws.reduce((a,r)=>a+r[1],0);
   $('qER').innerHTML=rws.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');
   $('qET').textContent='≈ '+eur(tot2);$('qEN').textContent=`Estimation grossière (destination sans fiche détaillée). Votre budget : ${eur(s.bud)}${tot2<=s.bud?' ✓':' — dépassé'}.`;
-  bookUI($('qL'),{key,city,cc:g?g.cc:qcc,lat:g&&g.lat,lon:g&&g.lon,near,train:!!(g&&TRAIN.includes(g.cc)&&dist<1300),rooms,car:{need:near?'Venir avec sa voiture ou louer sur place':'',txt:''},onChange:()=>renderQuery(location.hash.slice(3))});
+  bookUI($('qL'),{only:['cm'],key,city,cc:g?g.cc:qcc,lat:g&&g.lat,lon:g&&g.lon,near,train:!!(g&&TRAIN.includes(g.cc)&&dist<1300),rooms,car:{need:near?'Venir avec sa voiture ou louer sur place':'',txt:''},onChange:()=>renderQuery(location.hash.slice(3))});
   curQ={name:city,est:tot2,cc:g?g.cc:qcc};
+  const sr=g&&skiNear(g.lat,g.lon,city);$('qSkiBox').hidden=!sr;
+  if(sr){const se=skiEst(sr,s);$('qSki').innerHTML=skiPanel(sr,s);
+    if(se.open){const R=[['Trajet aller-retour',se.trans,se.how],['Chalet ou appartement',se.lodge,`${n} nuits pour ${s.pax} · niveau ${['abordable','moyen','haut de gamme'][sr.lv-1]}`],[`Forfaits (${se.sd} jours)`,se.pass,`≈ ${sr.pass} € par personne et par jour`]];if(se.rent)R.push(['Location du matériel',se.rent,'≈ 32 € par personne et par jour']);R.push(['Repas et après-ski',se.food,'Courses au chalet et quelques restos']);
+      $('qER').innerHTML=R.map(([l,v,x])=>`<div class="row"><div class="l">${esc(l)}<small>${esc(x)}</small></div><div class="v">≈ ${eur(v)}</div></div>`).join('');$('qET').textContent='≈ '+eur(se.tot);curQ.est=se.tot;
+      $('qEN').textContent=`Estimation pour un séjour ski. Votre budget : ${eur(s.bud)}${se.tot<=s.bud?' ✓':' — dépassé'}.`}
+    $('qSki').onchange=e=>{if(e.target.matches('[data-rent]')){S.skiRent=e.target.checked;store.set('search',S);syncForm();renderQuery(location.hash.slice(3))}}}
   if(g){loadWeather('qW',city,g.lat,g.lon,s);loadSights('qS',g.lat,g.lon,city).then(l=>{if(curQ&&curQ.name===city)curQ.sights=l})}else{$('qS').innerHTML='';$('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>'}
   LIVE.wiki(city).then(w=>{if(!w)return $('qT').textContent='';$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
   LIVE.voyage(city).then(v=>{$('qV').dataset.city=city;$('qV').innerHTML=listingsHTML(v,city);if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city)});
@@ -351,7 +378,8 @@ function renderTrip(id){
   $('tRtBox').hidden=!t.rt;if(t.rt)$('tRt').innerHTML=rtSheetHTML(t);
   const place=d?d.city:t.place;$('tBookBox').hidden=!place||!!t.rt;
   if(place&&!t.rt){const ctx={key:'t-'+t.id,s:ts,city:place,cc:d?d.cc:(t.cc||''),iata:d&&d.iata,near:d?!d.iata:false,train:d?/France/.test(d.c):TRAIN.includes(t.cc),rooms:Math.ceil(ts.pax/2),car:d?d.carx:null};bookUI($('tBook'),ctx);
-    LIVE.geo(place,ctx.cc).then(g=>{if(g&&location.hash==='#t-'+t.id){ctx.lat=g.lat;ctx.lon=g.lon;bookUI($('tBook'),ctx)}}).catch(()=>{})}
+    LIVE.geo(place,ctx.cc).then(g=>{if(g&&location.hash==='#t-'+t.id){ctx.lat=g.lat;ctx.lon=g.lon;bookUI($('tBook'),ctx);const sr=skiNear(g.lat,g.lon,place);$('tSkiBox').hidden=!sr;if(sr)$('tSki').innerHTML=skiPanel(sr,Object.assign({},S,ts))}}).catch(()=>{})}
+  else $('tSkiBox').hidden=true;
   tripSums(t);
 }
 function tripSums(t){
@@ -367,7 +395,9 @@ function tripSums(t){
 function bindTrip(){
   const cur=()=>trips[location.hash.slice(3)];
   const f=(id,k,num)=>$(id).addEventListener('input',e=>{const t=cur();if(!t)return;t[k]=num?(+e.target.value||0):e.target.value;save(t);tripSums(t)});
-  f('tTitle','title');f('tDep','dep');f('tRet','ret');f('tPax','pax',1);f('tBud','bud',1);f('tNotes','notes');
+  f('tTitle','title');
+  $('tRen').addEventListener('click',()=>{const i=$('tTitle');if(i.readOnly){i.readOnly=false;i.focus();i.select();$('tRen').textContent='OK'}else{i.readOnly=true;$('tRen').textContent='Renommer'}});
+  $('tTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){$('tTitle').readOnly=true;$('tRen').textContent='Renommer';$('tTitle').blur()}});f('tDep','dep');f('tRet','ret');f('tPax','pax',1);f('tBud','bud',1);f('tNotes','notes');
   $('tStat').addEventListener('change',e=>{const t=cur();if(!t)return;t.status=e.target.value;save(t,true)});
   $('tItems').addEventListener('input',e=>{const tr=e.target.closest('tr');const t=cur();if(!tr||!t)return;const it=t.items.find(x=>x.id===tr.dataset.i);if(!it)return;const k=e.target.dataset.f;if(!k||k==='type')return;it[k]=k==='paid'?e.target.checked:e.target.value;save(t,k==='paid');tripSums(t)});
   $('tItems').addEventListener('change',e=>{if(e.target.dataset.f!=='type')return;const tr=e.target.closest('tr');const t=cur();const it=t&&t.items.find(x=>x.id===tr.dataset.i);if(it){it.type=e.target.value;save(t,true)}});
@@ -402,6 +432,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798023000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798023200').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();

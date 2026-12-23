@@ -5,7 +5,7 @@
 const AIRS=[['LUX','Luxembourg'],['FRA','Francfort'],['HHN','Francfort-Hahn'],['SCN','Sarrebruck'],['ETZ','Metz-Nancy'],['BRU','Bruxelles'],['CRL','Bruxelles-Charleroi'],['CDG','Paris Charles-de-Gaulle'],['ORY','Paris Orly'],['BVA','Paris Beauvais'],['SXB','Strasbourg'],['BSL','Bâle-Mulhouse'],['CGN','Cologne-Bonn'],['DUS','Düsseldorf'],['AMS','Amsterdam']];
 if(!S.air)S.air='LUX';
 const airName=c=>(AIRS.find(a=>a[0]===c)||[c,c])[1];
-let AP=[];fetch('airports.json?v=1798023000').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
+let AP=[];fetch('airports.json?v=1798023200').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
 const kmBetween=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2))};
 function nearAirport(lat,lon){
   if(!AP.length||lat==null)return null;let best=null,bd=1e9,bl=null,bld=1e9;
@@ -92,7 +92,8 @@ const SITE=(h,n,s)=>`<a class="site" href="${esc(h)}" target="_blank" rel="noope
 function bookUI(el,ctx){
   const s=ctx.s?Object.assign({},S,ctx.s):S,n=Math.max(1,days(s.dep,s.ret)),c=ctx.city,cms=cmIn(ctx.cc,ctx.lat,ctx.lon);
   const ap=ctx.iata?{iata:ctx.iata}:nearAirport(ctx.lat,ctx.lon);
-  const tabs=[['vol','Vols'],ctx.train?['train','Train']:null,['log','Logement'],['car','Voiture'],['van','Van'],['act','Activités'],cms.length?['cm','Club Med']:null,['food','Restos et bars'],['vid','Vidéos']].filter(Boolean);
+  let tabs=[['vol','Vols'],ctx.train?['train','Train']:null,['log','Logement'],['car','Voiture'],['van','Van'],['act','Activités'],cms.length?['cm','Club Med']:null,['food','Restos et bars'],['vid','Vidéos']].filter(Boolean);
+  if(ctx.only){tabs=tabs.filter(t=>ctx.only.includes(t[0]));if(!tabs.length){el.innerHTML='';return}}
   const cur=tabs.some(t=>t[0]===el.dataset.tab)?el.dataset.tab:(S.tr==='train'&&ctx.train)||(ctx.near&&ctx.train&&S.tr!=='car')?'train':S.tr==='car'&&ctx.near?'car':'vol';
   const P={};
   const A2=AIRS.some(a=>a[0]===s.air)?AIRS:[[s.air,s.air],...AIRS];
@@ -144,7 +145,7 @@ function mountBar(id){
 function syncForm(){
   $('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;$('bud').value=S.budIn??S.bud;$('budMode').value=S.budMode||'total';
   $('budInfo').textContent=S.budMode==='pers'?`Soit ${eur(S.bud)} pour ${S.pax}`:(S.pax>1?`Soit ${eur(S.bud/S.pax)} par personne`:'');
-  if($('air'))$('air').value=S.air;
+  if($('air'))$('air').value=S.air;if($('skiRent'))$('skiRent').checked=!!S.skiRent;
 }
 
 /* ---------- incontournables (lieux les plus connus autour d'une ville) ---------- */
