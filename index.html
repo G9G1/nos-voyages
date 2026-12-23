@@ -97,8 +97,10 @@ header.top nav a[aria-current=page]{background:#fff;color:var(--sea)}
       <label class="f">Retour<input type="date" id="ret"></label>
       <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Voyageurs
         <div class="step"><button type="button" id="paxM" aria-label="Moins de voyageurs">−</button><output id="paxO">2</output><button type="button" id="paxP" aria-label="Plus de voyageurs">+</button></div></div>
-      <label class="f">Budget max total (€)<input type="number" id="bud" min="200" step="100" inputmode="numeric"></label>
+      <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Budget max (€)<div style="display:flex;gap:6px"><input type="number" id="bud" min="50" step="50" inputmode="numeric" aria-label="Budget" style="flex:1"><select id="budMode" aria-label="Type de budget" style="width:auto"><option value="total">au total</option><option value="pers">par personne</option></select></div><small id="budInfo" style="font-weight:500"></small></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
+      <label class="f">Départ de (gare ou ville)<input id="from" autocomplete="off" placeholder="Thionville"></label>
+      <label class="f">Retour vers (gare ou ville)<input id="back" autocomplete="off" placeholder="Thionville"></label>
       <div class="wide" style="display:grid;gap:10px;align-content:end">
         <label class="tog"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
@@ -164,6 +166,15 @@ header.top nav a[aria-current=page]{background:#fff;color:var(--sea)}
 .warn{padding:10px 12px;border-radius:10px;background:light-dark(#fde6df,#45231b);color:var(--coral);font-weight:600;font-size:14px;margin-top:8px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
 .vgrid h3{font-size:18px;margin-bottom:6px}.vl{list-style:none;margin:0;padding:0}.vl li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.vl li b{display:block;font-size:15px}.vl small{color:var(--mut)}
+.qs{position:relative}.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);overflow:hidden;z-index:30}
+.sug button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}.sug button:last-child{border:0}.sug button.on,.sug button:hover{background:var(--sea2)}.sug b{display:block}.sug small{color:var(--mut)}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.pc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.pc input{width:22px;height:22px;min-height:0}.pc b{display:block}.pc small{color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rtl{display:flex;flex-wrap:wrap;gap:8px}.rti{display:flex;gap:10px;align-items:center;background:var(--sea2);padding:8px 12px;border-radius:10px}.rti input{width:70px;min-height:36px;padding:4px 8px}.rti label{font-size:13px;display:flex;gap:6px;align-items:center}
+.rt{display:grid;gap:8px;margin:12px 0}.stop,.leg{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border-radius:12px}
+.stop{background:var(--sea2)}.leg{border:1px dashed var(--line)}.sn{width:36px;height:36px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font:800 16px Archivo}.lt{font-size:22px;text-align:center}
+.stop b,.leg b{display:block}.stop small,.leg small{color:var(--mut);display:block;margin-bottom:6px}.stop .v,.leg .v{font-weight:700;white-space:nowrap}
 .tip{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--sea2);font-size:14px}
 @media(max-width:860px){.est,.two{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -193,6 +204,19 @@ header.top nav a[aria-current=page]{background:#fff;color:var(--sea)}
         <div class="box"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
       </div>
     </div>
+  </div>
+</main>
+
+<!-- ============ PAYS ============ -->
+<main id="vC" hidden>
+  <section class="dh"><div class="wrap qh">
+    <div><a class="back" href="#recherche">← Explorer</a><h1 id="cN"></h1><p id="cT"></p></div>
+    <img id="cImg" alt="" hidden>
+  </div></section>
+  <div class="wrap" style="padding:22px 18px 50px;display:grid;gap:18px">
+    <div class="box"><h2>Toutes les destinations</h2><p class="mut" style="margin:-4px 0 12px">Ouvrez une destination pour ses activités, sa météo et ses restos, ou cochez-en plusieurs pour un road trip.</p><div class="pcs" id="cG"></div></div>
+    <div class="box"><h2>Road trip</h2><div id="cRT"></div></div>
+    <div id="cRes"></div>
   </div>
 </main>
 
@@ -305,8 +329,9 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798018484"></script>
-<script src="live.js?v=1798018484"></script>
-<script src="app.js?v=1798018484"></script>
+<script src="config.js?v=1798019434"></script>
+<script src="live.js?v=1798019434"></script>
+<script src="app.js?v=1798019434"></script>
+<script src="world.js?v=1798019434"></script>
 </body>
 </html>

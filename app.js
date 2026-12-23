@@ -17,7 +17,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 
 let D=[];
 const TAGS=[['soleil','Soleil'],['rando','Rando'],['visites','Visites'],['hiver','Neige / hiver'],['monde','Hors Europe']];
-const S=Object.assign({dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,tags:[],direct:false,off:false,sort:'price'},store.get('search',{}));
+const S=Object.assign({from:'Thionville',back:'Thionville',dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,budIn:2700,budMode:'total',tags:[],direct:false,off:false,sort:'price'},store.get('search',{}));
 
 /* ---------- estimation ---------- */
 function est(d,s){
@@ -51,7 +51,7 @@ const L={
   gf:(to,s)=>`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from LUX to ${to} on ${s.dep} through ${s.ret}`)}`,
   sk:(iata,s)=>`https://www.skyscanner.fr/transport/vols/lux/${iata.toLowerCase()}/${yymmdd(s.dep)}/${yymmdd(s.ret)}/?adultsv2=${s.pax}`,
   map:q=>`https://www.google.com/maps/search/?api=1&query=${E(q)}`,
-  route:to=>`https://www.google.com/maps/dir/?api=1&origin=Thionville&destination=${E(to)}`,
+  route:to=>`https://www.google.com/maps/dir/?api=1&origin=${E(S.from||'Thionville')}&destination=${E(to)}`,
   vi:q=>`https://www.viator.com/fr-FR/searchResults/all?text=${E(q)}`,
   ta:q=>`https://www.tripadvisor.fr/Search?q=${E(q)}`,
   dc:()=>'https://www.discovercars.com/fr'
@@ -72,14 +72,17 @@ function programme(d,s){
 
 /* ---------- recherche ---------- */
 function bindSearch(){
-  $('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;$('bud').value=S.bud;$('direct').checked=S.direct;$('off').checked=S.off;$('sort').value=S.sort;
+  $('from').value=S.from||'';$('back').value=S.back||'';$('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;if(S.budIn==null)S.budIn=S.bud;$('bud').value=S.budIn;$('budMode').value=S.budMode||'total';const budCalc=()=>{S.bud=Math.round((+S.budIn||0)*(S.budMode==='pers'?S.pax:1));$('budInfo').textContent=S.budMode==='pers'?`Soit ${eur(S.bud)} pour ${S.pax}`:(S.pax>1?`Soit ${eur(S.bud/S.pax)} par personne`:'')};budCalc();$('direct').checked=S.direct;$('off').checked=S.off;$('sort').value=S.sort;
   $('tags').innerHTML=TAGS.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${S.tags.includes(k)}">${l}</button>`).join('');
   const up=()=>{store.set('search',S);renderResults()};
   $('dep').addEventListener('change',e=>{S.dep=e.target.value;if(!S.ret||S.ret<=S.dep){S.ret=addDays(S.dep,7);$('ret').value=S.ret}up()});
   $('ret').addEventListener('change',e=>{S.ret=e.target.value;up()});
-  $('paxM').addEventListener('click',()=>{S.pax=Math.max(1,S.pax-1);$('paxO').textContent=S.pax;up()});
-  $('paxP').addEventListener('click',()=>{S.pax=Math.min(12,S.pax+1);$('paxO').textContent=S.pax;up()});
-  $('bud').addEventListener('input',e=>{S.bud=+e.target.value||0;up()});
+  $('from').addEventListener('input',e=>{S.from=e.target.value.trim()||'Thionville';store.set('search',S)});
+  $('back').addEventListener('input',e=>{S.back=e.target.value.trim()||S.from||'Thionville';store.set('search',S)});
+  $('paxM').addEventListener('click',()=>{S.pax=Math.max(1,S.pax-1);$('paxO').textContent=S.pax;budCalc();up()});
+  $('paxP').addEventListener('click',()=>{S.pax=Math.min(12,S.pax+1);$('paxO').textContent=S.pax;budCalc();up()});
+  $('bud').addEventListener('input',e=>{S.budIn=+e.target.value||0;budCalc();up()});
+  $('budMode').addEventListener('change',e=>{S.budMode=e.target.value;budCalc();up()});
   $('direct').addEventListener('change',e=>{S.direct=e.target.checked;up()});
   $('off').addEventListener('change',e=>{S.off=e.target.checked;up()});
   $('sort').addEventListener('change',e=>{S.sort=e.target.value;up()});
@@ -87,8 +90,7 @@ function bindSearch(){
   const go=()=>{const v=$('q').value.trim();if(!v)return;const nv=norm(v);
     const d=D.find(x=>norm(x.n)===nv)||D.find(x=>norm(x.n).includes(nv)||norm(x.c).includes(nv)||norm(x.city).includes(nv)||nv.includes(norm(x.n)));
     location.hash=d?'#d-'+d.id:'#q-'+E(v);$('q').value='';$('q').blur()};
-  $('qf').addEventListener('submit',go);
-  $('q').addEventListener('change',()=>{if(D.some(x=>x.n===$('q').value))go()});
+
 }
 function renderResults(){
   if(!D.length)return;
@@ -116,8 +118,8 @@ function renderResults(){
 
 /* ---------- blocs réutilisés ---------- */
 function actHTML(d,a,s,withBadge=true){
-  const [t,sub,q,tk]=a;const [k,lab]=rv(a);
-  const links=[A(L.tt(tk||d.fb),'TikTok','tt'),A(L.yt(q+' vlog'),'YouTube','yt')];
+  const [t,sub,q,tk,vid,pg]=a;const [k,lab]=rv(a);
+  const links=[vid?A(vid,'▶ Vidéo TikTok','tt'):'',A(pg?'https://www.tiktok.com/'+pg:L.tt(tk||d.fb),vid?'Plus de vidéos':'Vidéos TikTok','tt'),A(L.yt(q+' vlog'),'YouTube','yt')];
   if(k!=='free')links.push(A(L.vi(q),'Réserver'));
   links.push(A(L.map(q+' '+d.city),'Horaires'));
   return {t,sub,lab,k,links:links.join('')};
@@ -161,7 +163,7 @@ function renderDest(id){
 function bookRows(d,s,e){
   const r=[];
   if(d.iata)r.push(['Vols',A(L.gf(d.iata,s),'Google Flights','btn sm')+A(L.sk(d.iata,s),'Skyscanner','btn sm')]);
-  else r.push(['Trajet',A(L.route(d.city),'Itinéraire depuis Thionville','btn sm')]);
+  else r.push(['Trajet',A(L.route(d.city),'Itinéraire en voiture','btn sm')]);
   if(/France/.test(d.c))r.push(trainRow(d.city));
   r.push(['Hôtels 4-5★ notés 8+',A(L.bk(d.city,s,e.rooms,true),'Booking','btn sm')]);
   r.push([`Airbnb dispo, max ${e.abMax} €/nuit`,A(L.ab(d.city,s,e.abMax,true),'Coups de cœur','btn sm')+A(L.ab(d.city,s,e.abMax,false),'Tous','btn sm')]);
@@ -189,12 +191,13 @@ function weatherHTML(c,s){
 function listingsHTML(v,city){
   if(!v)return `<p class="mut">Pas d'adresses trouvées sur Wikivoyage. ${A(L.map('choses à faire '+city),'Voir sur Google Maps')}</p>`;
   const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']];
-  return `<div class="vgrid">${G.map(([k,t])=>{const it=v.items.filter(x=>x.type===k).slice(0,10);if(!it.length)return '';return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.price?`<small>${esc(x.price)}</small> `:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name),'TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`).join('')}</ul></div>`}).join('')}</div>
+  return `<div class="vgrid">${G.map(([k,t])=>{const it=v.items.filter(x=>x.type===k).slice(0,10);if(!it.length)return '';return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.price?`<small>${esc(x.price)}</small> `:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name+' '+city),'Vidéos TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`).join('')}</ul></div>`}).join('')}</div>
   <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. Horaires et fermetures à jour : liens « Carte et horaires ».</p>`;
 }
-L.tag=n=>`https://www.tiktok.com/tag/${norm(n).replace(/[^a-z0-9]/g,'')}`;
+L.tag=n=>`https://duckduckgo.com/?q=${E('\\ site:tiktok.com/discover '+n)}`;
 const TRAIN=['FR','BE','LU','DE','CH','IT','ES','NL'];
-function trainRow(city){return ['Train',A('https://www.sncf-connect.com/','SNCF Connect','btn sm')+A('https://www.thetrainline.com/fr','Trainline','btn sm')+A(`https://www.google.com/maps/dir/?api=1&origin=Thionville&destination=${E(city)}&travelmode=transit`,'Trajet en train','btn sm')]}
+function trainRow(city){const f=S.from||'Thionville',b=S.back||f,dd=pd(S.dep).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),rd=pd(S.ret).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  return [`Train ${esc(f)} → ${esc(city)} → ${esc(b)}`,A(`https://www.google.com/maps/dir/?api=1&origin=${E(f)}&destination=${E(city)}&travelmode=transit`,'Trajet aller','btn sm')+A(`https://www.google.com/maps/dir/?api=1&origin=${E(city)}&destination=${E(b)}&travelmode=transit`,'Trajet retour','btn sm')+A(`https://www.google.com/search?q=${E('train '+f+' '+city+' '+dd)}`,'Trains aller','btn sm')+A(`https://www.google.com/search?q=${E('train '+city+' '+b+' '+rd)}`,'Trains retour','btn sm')+A('https://www.sncf-connect.com/','SNCF Connect','btn sm')+A('https://www.thetrainline.com/fr','Trainline','btn sm')]}
 async function loadWeather(el,place,lat,lon,s){
   try{let g=lat!=null?{lat,lon}:await LIVE.geo(place);if(!g)throw 0;const c=await LIVE.climate(g.lat,g.lon,s.dep,s.ret);if($(el))$(el).innerHTML=weatherHTML(c,s)}
   catch(e){if($(el))$(el).innerHTML='<p class="mut">Historique météo indisponible pour le moment.</p>'}
@@ -203,13 +206,13 @@ async function loadWeather(el,place,lat,lon,s){
 /* ---------- recherche libre : n'importe quelle ville du monde ---------- */
 let curQ=null;
 async function renderQuery(q){
-  q=decodeURIComponent(q);curQ=null;
+  q=decodeURIComponent(q);curQ=null;let qcc='';const tl=q.lastIndexOf('~');if(tl>0){qcc=q.slice(tl+1);q=q.slice(0,tl)}
   $('qN').textContent=q;$('qC').textContent='';$('qT').textContent='Recherche des informations…';$('qB').innerHTML='';$('qImg').hidden=true;
   $('qW').innerHTML='<p class="mut">Chargement de l\'historique météo…</p>';$('qV').innerHTML='<p class="mut">Recherche des adresses…</p>';
   const s=S,rooms=Math.ceil(s.pax/2),n=Math.max(1,days(s.dep,s.ret)),m=pd(s.dep).getMonth()+1;
-  let g=null;try{g=await LIVE.geo(q)}catch(e){}
+  let g=null;try{g=await LIVE.geo(q,qcc)}catch(e){}
   const city=g?g.name:q;
-  if(location.hash.slice(3)!==E(q)&&decodeURIComponent(location.hash.slice(3))!==q)return;
+  if(!decodeURIComponent(location.hash.slice(3)).startsWith(q))return;
   $('qN').textContent=city;$('qC').textContent=g?[g.region,g.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' · '):'';
   // estimation grossière selon la distance depuis Luxembourg
   let dist=0;if(g){const R=6371,r=x=>x*Math.PI/180,dl=r(g.lat-49.63),dn=r(g.lon-6.21);dist=2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(49.63))*Math.cos(r(g.lat))*Math.sin(dn/2)**2))}
@@ -223,12 +226,12 @@ async function renderQuery(q){
   const rows=[];
   if(!near)rows.push(['Vols depuis Luxembourg',A(L.gf(city,s),'Google Flights','btn sm')]);
   if(g&&TRAIN.includes(g.cc))rows.push(trainRow(city));
-  if(near)rows.push(['Voiture',A(L.route(city),'Itinéraire depuis Thionville','btn sm')]);
+  if(near)rows.push(['Voiture',A(L.route(city),'Itinéraire en voiture','btn sm')]);
   rows.push(['Hôtels 4-5★ notés 8+',A(L.bk(city,s,rooms,true),'Booking','btn sm')]);
   rows.push([`Airbnb dispo, max ${abMax} €/nuit`,A(L.ab(city,s,abMax,true),'Coups de cœur','btn sm')+A(L.ab(city,s,abMax,false),'Tous','btn sm')]);
   if(!near)rows.push(['Voiture de location',A(L.dc(),'DiscoverCars','btn sm')]);
   rows.push(['Activités',A(L.vi(city),'Viator','btn sm')+A(L.map('choses à faire '+city),'Google Maps','btn sm')]);
-  rows.push(['Vidéos',A(L.tag(city),'TikTok','btn sm')+A(L.yt(city+' vlog'),'YouTube','btn sm')+A(L.yt(city+' que faire '+n+' jours'),'Itinéraires','btn sm')]);
+  rows.push(['Vidéos',A(L.tag(city+' que faire'),'Vidéos TikTok','btn sm')+A(L.yt(city+' vlog'),'YouTube','btn sm')+A(L.yt(city+' que faire '+n+' jours'),'Itinéraires','btn sm')]);
   rows.push(['Restos et bars',A(L.map('meilleurs restaurants locaux '+city),'Restos','btn sm')+A(L.map('bar '+city),'Bars','btn sm')+A(L.ta('restaurants '+city),'Tripadvisor','btn sm')]);
   $('qL').innerHTML=rows.map(([l,h])=>`<div class="row"><div class="l">${l}</div><div class="lk">${h}</div></div>`).join('');
   curQ={name:city,est:tot};
@@ -355,14 +358,15 @@ function bindTrip(){
 /* ---------- navigation ---------- */
 function route(){
   const h=location.hash.slice(1)||'recherche';
-  const v=h.startsWith('d-')?'vD':h.startsWith('t-')?'vT':h.startsWith('q-')?'vQ':h==='reserve'?'vR':'vS';
-  for(const x of ['vS','vD','vR','vT','vQ'])$(x).hidden=x!==v;
-  const exp=v==='vS'||v==='vD'||v==='vQ';
+  const v=h.startsWith('d-')?'vD':h.startsWith('t-')?'vT':h.startsWith('q-')?'vQ':h.startsWith('c-')?'vC':h==='reserve'?'vR':'vS';
+  for(const x of ['vS','vD','vR','vT','vQ','vC'])$(x).hidden=x!==v;
+  const exp=v==='vS'||v==='vD'||v==='vQ'||v==='vC';
   $('navS').toggleAttribute('aria-current',exp);if(exp)$('navS').setAttribute('aria-current','page');
   $('navR').toggleAttribute('aria-current',!exp);if(!exp)$('navR').setAttribute('aria-current','page');
   if(fb&&!user&&!exp)$('login').hidden=false;
   if(v==='vD'&&D.length)renderDest(h.slice(2));
   if(v==='vQ')renderQuery(h.slice(2));
+  if(v==='vC'){const go=()=>COUNTRIES.length?renderCountry(h.slice(2)):setTimeout(go,200);go()}
   if(v==='vR')renderReserved();
   if(v==='vT'&&D.length)renderTrip(h.slice(2));
   if(v==='vS')renderResults();
@@ -370,6 +374,6 @@ function route(){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798018484').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798019434').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 route();
 initStorage();

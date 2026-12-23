@@ -3,8 +3,8 @@ const LIVE=(()=>{
   const cache={get(k){try{const v=JSON.parse(localStorage.getItem('live:'+k));if(v&&Date.now()-v.t<7*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem('live:'+k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
   const J=async(url,key)=>{const c=key&&cache.get(key);if(c)return c;const r=await fetch(url);if(!r.ok)throw new Error(r.status);const d=await r.json();if(key)cache.set(key,d);return d};
 
-  async function geo(name){
-    const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json`,'geo:'+name.toLowerCase());
+  async function geo(name,cc){
+    const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json${cc?'&countryCode='+cc:''}`,'geo:'+name.toLowerCase()+(cc||''));
     const r=(d.results||[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
     return r?{name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0}:null;
   }
