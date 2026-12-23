@@ -3,6 +3,8 @@ const pid=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a
 const pollUrl=id=>location.origin+location.pathname+'#p-'+id;
 const waitFb=async()=>{for(let i=0;i<60&&!fb;i++)await new Promise(r=>setTimeout(r,250));return fb};
 let pollUnsub=null,draft=null,renderedFor=null;
+const SKICC={CH:'Suisse',AT:'Autriche',IT:'Italie',AD:'Andorre',ES:'Espagne',DE:'Allemagne',NO:'Norvège',SE:'Suède',FI:'Finlande',JP:'Japon',CA:'Canada',US:'États-Unis'};
+const plabel=n=>{const r=SKI.find(x=>x.n===n);return r&&r.cc!=='FR'?`${n} (${SKICC[r.cc]||r.cc})`:n};
 /* sondages réservés au compte de Gaëtan (empreinte de l'email, pas l'email lui-même) */
 const ADMIN_H='88729811c099f57629e3801df394f344ad10dd22d4cfe7302b69fa87b6c0afea';let adminFor=null,isAdmin=false;
 async function checkAdmin(){const em=user&&user.email?user.email.toLowerCase():'';if(adminFor===em)return isAdmin;adminFor=em;
@@ -80,7 +82,7 @@ async function renderPoll(id){
   el.innerHTML=(owner?'':`<div class="box"><h2>Votre vote</h2>
     <label class="f">Votre prénom<input id="vN" maxlength="40" value="${esc(me?me.name:'')}" placeholder="Ex. Thomas"></label>
     <h3 class="ckg">Les dates où vous êtes libre</h3><ul class="chk">${P.dates.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${me&&me.dates.includes(i)?'checked':''} aria-label="Du ${fmt(d.dep)} au ${fmt(d.ret)}"><span>Du ${fmt(d.dep)} au ${fmt(d.ret)} <small class="mut">(${days(d.dep,d.ret)} nuits)</small></span></li>`).join('')}</ul>
-    <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span>${user?`<a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a>`:''}</li>`).join('')}</ul>
+    <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(plabel(p.n))}</span>${user?`<a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a>`:''}</li>`).join('')}</ul>
     <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}"></label>
     <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>`)+`
 ${owner?`<div class="box"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
@@ -108,9 +110,9 @@ function pollResults(P,V){
   const price=p=>{const r=SKI.find(x=>norm(x.n)===norm(p.n));if(!r)return '';const e=skiEst(r,Object.assign({},S,{dep:best.d.dep,ret:best.d.ret,pax,tr:'car',skiRent:false}));return e.open?` · ≈ ${eur(e.tot/pax)} / pers.`:' · pistes fermées à ces dates'};
   const bar=(n)=>`<i class="pb"><b style="width:${V.length?n/V.length*100:0}%"></b></i>`;
   el.innerHTML=`<p class="pn">${V.length} participant${V.length>1?'s':''} : ${V.map(v=>esc(v.name)).join(', ')}</p>
-  ${best.who.length?`<div class="tip">⭐ <b>Ce qui arrange le plus de monde :</b> du ${fmt(best.d.dep)} au ${fmt(best.d.ret)} (${best.who.length}/${V.length})${P2[0].who.length?`, à ${esc(P2[0].p.n)} (${P2[0].who.length}/${V.length})`:''}.</div>`:''}
+  ${best.who.length?`<div class="tip">⭐ <b>Ce qui arrange le plus de monde :</b> du ${fmt(best.d.dep)} au ${fmt(best.d.ret)} (${best.who.length}/${V.length})${P2[0].who.length?`, à ${esc(plabel(P2[0].p.n))} (${P2[0].who.length}/${V.length})`:''}.</div>`:''}
   <h3 class="ckg">Dates</h3><ul class="pr">${D2.map(x=>`<li><span>Du ${fmt(x.d.dep)} au ${fmt(x.d.ret)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}</small></li>`).join('')}</ul>
-  <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span>${user?`<a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(x.p.n)}</a>`:esc(x.p.n)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
+  <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span>${user?`<a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(plabel(x.p.n))}</a>`:esc(plabel(x.p.n))}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
   ${V.some(v=>v.comment)?`<h3 class="ckg">Commentaires</h3><ul class="vl">${V.filter(v=>v.comment).map(v=>`<li><b>${esc(v.name)}</b><small>${esc(v.comment)}</small></li>`).join('')}</ul>`:''}
   <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes en voiture depuis la Lorraine, sans location de matériel, aux dates les plus votées.</p>`;
 }
@@ -139,7 +141,7 @@ async function renderMyPolls(){
     el.innerHTML=`<div class="grid">${L.map((p,i)=>{const v=V[i];const top=k=>{const arr=(k==='dates'?p.dates:p.places).map((x,j)=>({x,n:v.filter(w=>(w[k]||[]).includes(j)).length})).sort((a,b)=>b.n-a.n)[0];return arr&&arr.n?arr:null};
       const td=top('dates'),tp=top('places');const exp=p.exp&&p.exp.toDate?p.exp.toDate():null;
       return `<div class="card"><div class="hd"><div><h3>${esc(String(p.title).replace(/ entre potes$/i,''))}</h3><div class="c">Créé le ${new Date(p.t).toLocaleDateString('fr-FR')}${exp?` · expire le ${exp.toLocaleDateString('fr-FR')}`:''}</div></div><div class="price">${v.length}<small>vote${v.length>1?'s':''}</small></div></div>
-      <p style="margin:6px 0">${v.length?`⭐ ${td?`Du ${fmt(td.x.dep)} au ${fmt(td.x.ret)} (${td.n}/${v.length})`:''}${tp?` · ${esc(tp.x.n)} (${tp.n}/${v.length})`:''}<br><small class="mut">${v.map(w=>esc(w.name)).join(', ')}</small>`:'<span class="mut">Personne n\'a encore voté.</span>'}</p>
+      <p style="margin:6px 0">${v.length?`⭐ ${td?`Du ${fmt(td.x.dep)} au ${fmt(td.x.ret)} (${td.n}/${v.length})`:''}${tp?` · ${esc(plabel(tp.x.n))} (${tp.n}/${v.length})`:''}<br><small class="mut">${v.map(w=>esc(w.name)).join(', ')}</small>`:'<span class="mut">Personne n\'a encore voté.</span>'}</p>
       <div class="lk"><a href="#p-${p.id}">Voir les résultats</a><a href="#" data-copy="${p.id}">Copier le lien</a><a href="#" data-del="${p.id}" data-t="${esc(p.title)}" style="color:var(--coral)">Supprimer</a></div></div>`}).join('')}</div>`;
     el.onclick=async e=>{const c=e.target.closest('[data-copy]'),d=e.target.closest('[data-del]');if(!c&&!d)return;e.preventDefault();
       if(c){try{await navigator.clipboard.writeText(pollUrl(c.dataset.copy));c.textContent='Copié ✓'}catch(x){prompt('Lien du sondage',pollUrl(c.dataset.copy))}return}
