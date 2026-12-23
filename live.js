@@ -66,18 +66,22 @@ const LIVE=(()=>{
     }
     return null;
   }
-  /* Vérifie sur OpenStreetMap que les restos et bars existent toujours près de la ville */
+  /* Vérifie sur OpenStreetMap (moteur Photon) que les restos et bars existent toujours près de la ville */
   async function osmCheck(names,lat,lon){
-    const key='osm:'+lat.toFixed(2)+','+lon.toFixed(2)+':'+names.length+':'+names.join('|').length;const c=cache.get(key);if(c)return new Set(c);
-    const core=n=>n.replace(/^(restaurant|restaurante|ristorante|bar|café|cafe|le|la|les|el|il|the)\s+/i,'').replace(/[.*+?^${}()|[\]\\"]/g,'').trim();
-    const parts=[...new Set(names.map(core).filter(x=>x.length>=3))];if(!parts.length)return new Set();
-    const q=`[out:json][timeout:25];nwr["name"~"${parts.join('|')}",i](around:12000,${lat},${lon});out tags 400;`;
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-    if(!r.ok)throw new Error(r.status);const j=await r.json();
     const n2=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-    const osm=j.elements.filter(e=>e.tags&&e.tags.name&&!e.tags['disused:amenity']&&!e.tags['was:amenity']&&!e.tags['disused:shop']&&e.tags.opening_hours!=='closed').map(e=>n2(e.tags.name));
-    const ok=names.filter(n=>{const a=n2(core(n));return a&&osm.some(o=>o.includes(a)||a.includes(o)&&o.length>=4)});
-    cache.set(key,ok);return new Set(ok);
+    const core=n=>n2(n).replace(/^(restaurant|restaurante|ristorante|bar|cafe|le|la|les|el|il|the)\s+/,'');
+    const km=(a,b,c,d)=>{const r=x=>x*Math.PI/180;return 12742*Math.asin(Math.sqrt(Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2))};
+    const one=async n=>{
+      const key='ph:'+lat.toFixed(2)+','+lon.toFixed(2)+':'+n;const c=cache.get(key);if(c!==null&&c!==undefined)return c;
+      const j=await J(`https://photon.komoot.io/api/?q=${encodeURIComponent(n)}&lat=${lat}&lon=${lon}&limit=6`);
+      const a=core(n);
+      const ok=(j.features||[]).some(f=>{const p=f.properties||{},g=f.geometry&&f.geometry.coordinates;if(!g||km(lat,lon,g[1],g[0])>15)return false;
+        const b=core(p.name||'');return b&&(b===a||b.includes(a)&&a.length>=4||a.includes(b)&&b.length>=4)&&!/disused|abandoned|vacant/.test(p.osm_value||'')});
+      cache.set(key,ok);return ok};
+    const res={};let k=0;const list=[...new Set(names)];
+    await Promise.all(Array.from({length:4},async()=>{while(k<list.length){const n=list[k++];try{res[n]=await one(n)}catch(e){res[n]=null}}}));
+    if(Object.values(res).every(v=>v===null))throw new Error('photon');
+    return new Set(list.filter(n=>res[n]));
   }
   return {geo,climate,wiki,voyage,osmCheck};
 })();

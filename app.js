@@ -176,7 +176,7 @@ function renderDest(id){
   $('dF').innerHTML=foodHTML(d)+'<div id="dF2" style="margin-top:14px"></div>';
   $('dW').innerHTML='<p class="mut">Chargement de l\'historique météo…</p>';loadWeather('dW',d.city,null,null,S);
   LIVE.voyage(d.city).then(async v=>{if(!$('dF2'))return;let ok=null;try{const g=await LIVE.geo(d.city,d.cc);if(g&&v)ok=await LIVE.osmCheck(v.items.filter(x=>x.type==='manger'||x.type==='boire').map(x=>x.name),g.lat,g.lon)}catch(e){}if(!$('dF2')||curD!==d)return;
-    const it=v&&ok?v.items.filter(x=>(x.type==='manger'||x.type==='boire')&&ok.has(x.name)).slice(0,8):[];$('dF2').innerHTML=it.length?`<p style="margin:0 0 6px;font-weight:600">Adresses (Wikivoyage, vérifiées sur OpenStreetMap)</p><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}<span class="lk">${A(L.map(x.name+' '+d.city),'Carte et horaires')}</span></li>`).join('')}</ul>`:''}).catch(()=>{});
+    const it=v?v.items.filter(x=>(x.type==='manger'||x.type==='boire')&&(!ok||ok.has(x.name))).slice(0,8):[];$('dF2').innerHTML=it.length?`<p style="margin:0 0 6px;font-weight:600">Adresses (Wikivoyage, vérifiées sur OpenStreetMap)</p><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small><br>`:''}<span class="lk">${A(L.map(x.name+' '+d.city),'Carte et horaires')}</span></li>`).join('')}</ul>`:''}).catch(()=>{});
   $('dV').innerHTML=A(L.yt(d.vq),'Vlogs YouTube','btn sm')+A(L.tt(d.fb),'TikTok '+esc(d.n),'btn sm')+A(L.yt(d.n+' itinéraire '+Math.max(1,days(S.dep,S.ret))+' jours'),'Itinéraires','btn sm');
   $('dTip').innerHTML=`<b>Bon à savoir :</b> ${esc(d.tip)}`;
 }
@@ -213,14 +213,14 @@ function listingsHTML(v,city,ok){
   const G=[['voir','À voir'],['faire','À faire'],['manger','Où manger'],['boire','Sortir et boire un verre']];const yr=new Date().getFullYear();
   const li=(x,k)=>`<li><b>${esc(x.name)}</b>${ok&&(k==='manger'||k==='boire')?(ok.has(x.name)?' <span class="okb">✓ toujours référencé</span>':''):''}${x.desc?`<small>${esc(x.desc)}</small><br>`:''}${x.year&&x.year<yr-3?`<small class="old">Info de ${x.year}, vérifiez qu'il est ouvert</small><br>`:''}<span class="lk" style="margin-top:4px">${A(L.map(x.name+' '+city),'Carte et horaires')}${k==='voir'||k==='faire'?A(L.tag(x.name+' '+city),'Vidéos TikTok','tt'):''}${x.url?A(x.url,'Site'):''}</span></li>`;
   return `<div class="vgrid">${G.map(([k,t])=>{let it=v.items.filter(x=>x.type===k);const food=k==='manger'||k==='boire';
-    let doubt=[];if(food&&ok){doubt=it.filter(x=>!ok.has(x.name));it=it.filter(x=>ok.has(x.name))}else if(food)it=it.filter(x=>!x.year||x.year>=yr-6);
+    let doubt=[];if(food&&ok){doubt=it.filter(x=>!ok.has(x.name));it=it.filter(x=>ok.has(x.name))}
     it=it.slice(0,10);if(!it.length&&!doubt.length)return '';
     return `<div><h3>${t}</h3><ul class="vl">${it.map(x=>li(x,k)).join('')||'<li class="mut">Aucune adresse confirmée.</li>'}</ul>${doubt.length?`<details class="doubt"><summary>${doubt.length} adresse${doubt.length>1?'s':''} non confirmée${doubt.length>1?'s':''} (peut-être fermée${doubt.length>1?'s':''})</summary><ul class="vl">${doubt.slice(0,10).map(x=>li(x,k)).join('')}</ul></details>`:''}</div>`}).join('')}</div>
-  <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. ${ok?'Restos et bars vérifiés sur OpenStreetMap : ceux qui n\'y figurent plus sont rangés à part.':'Vérification des restos et bars en cours…'} Avant d'y aller, « Carte et horaires » indique s'il est fermé.</p>`;
+  <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Adresses issues de ${A(v.url,'Wikivoyage')}${v.lang==='en'?' (en anglais)':''}. ${ok?'Restos et bars vérifiés sur OpenStreetMap : ceux qui n\'y figurent plus sont rangés à part.':ok===false?'Vérification des restos et bars impossible pour le moment : certains peuvent être fermés.':'Vérification des restos et bars en cours…'} Avant d'y aller, « Carte et horaires » indique s'il est fermé.</p>`;
 }
 async function verifyListings(el,v,city,lat,lon){
   if(!v||lat==null)return;const names=v.items.filter(x=>x.type==='manger'||x.type==='boire').map(x=>x.name);if(!names.length)return;
-  try{const ok=await LIVE.osmCheck(names,lat,lon);if($(el))$(el).innerHTML=listingsHTML(v,city,ok)}catch(e){}
+  let ok;try{ok=await LIVE.osmCheck(names,lat,lon)}catch(e){ok=false}if($(el)&&$(el).dataset.city===city)$(el).innerHTML=listingsHTML(v,city,ok)
 }
 L.tag=n=>`https://duckduckgo.com/?q=${E('\\ site:tiktok.com/discover '+n)}`;
 const TRAIN=['FR','BE','LU','DE','CH','IT','ES','NL'];
@@ -258,7 +258,7 @@ async function renderQuery(q){
   curQ={name:city,est:tot2,cc:g?g.cc:qcc};
   if(g){loadWeather('qW',city,g.lat,g.lon,s);loadSights('qS',g.lat,g.lon,city).then(l=>{if(curQ&&curQ.name===city)curQ.sights=l})}else{$('qS').innerHTML='';$('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>'}
   LIVE.wiki(city).then(w=>{if(!w)return $('qT').textContent='';$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
-  LIVE.voyage(city).then(v=>{$('qV').innerHTML=listingsHTML(v,city);if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city)});
+  LIVE.voyage(city).then(v=>{$('qV').dataset.city=city;$('qV').innerHTML=listingsHTML(v,city);if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city)});
 }
 
 /* ---------- stockage : Firebase, sinon local ---------- */
@@ -402,6 +402,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798022700').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798022900').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
