@@ -216,6 +216,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .sug2{min-width:260px}
 .rtl{display:grid!important;gap:8px}
 .mhide{display:none!important}
+body.pollmode header.top nav,body.pollmode header.top form,body.pollmode footer.f,body.pollmode #cmpBar{display:none!important}
 .pgrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.pgrp summary{cursor:pointer;display:flex;gap:8px;align-items:center}.pgrp summary small{color:var(--mut)}.pgrp summary .lnk{margin-left:auto;font-size:13px}.pgrp .chk{margin-top:6px}
 .pd{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pd input{flex:1;min-width:0}.pd .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer}
 .pr{list-style:none;margin:0;padding:0;display:grid;gap:10px}.pr li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.pr small{grid-column:1/-1;color:var(--mut)}
@@ -354,7 +355,7 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .sync{font-size:13px;color:var(--mut)}
 </style>
 <main id="vP" hidden>
-  <section class="rh"><div class="wrap"><h1 id="pH">Sondage</h1><p id="pS"></p></div></section>
+  <section class="rh"><div class="wrap"><h1 id="pollH">Sondage</h1><p id="pollS"></p></div></section>
   <div class="wrap" style="padding:20px 18px 50px;max-width:820px" id="pBody"></div>
 </main>
 <main id="vF" hidden>
@@ -454,6 +455,6 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="ski.js?v=1798029000"></script>
 <script src="world.js?v=1798029000"></script>
 <script src="plus.js?v=1798029000"></script>
-<script src="poll.js?v=1798028600"></script>
+<script src="poll.js?v=1798029400"></script>
 </body>
 </html>

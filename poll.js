@@ -60,24 +60,26 @@ async function renderPoll(id){
   const el=$('pBody');el.innerHTML='<p class="mut">Chargement du sondage…</p>';if(pollUnsub){pollUnsub();pollUnsub=null}
   if(!await waitFb()){el.innerHTML='<div class="empty">Sondage indisponible pour le moment.</div>';return}
   let P;try{const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists())throw 0;P=d.data()}catch(e){el.innerHTML='<div class="empty">Ce sondage est introuvable ou le lien est incomplet.</div>';return}
-  $('pH').textContent=P.title;$('pS').textContent='Cochez tout ce qui vous va : les dates où vous êtes libre et les destinations qui vous tentent. Pas besoin de compte.';
+  $('pollH').textContent=P.title;$('pollS').textContent='Cochez tout ce qui vous va : les dates où vous êtes libre et les destinations qui vous tentent. Pas besoin de compte.';
   const me=store.get('poll:'+id,null);
   el.innerHTML=`<div class="box"><h2>Votre vote</h2>
     <label class="f">Votre prénom<input id="vN" maxlength="40" value="${esc(me?me.name:'')}" placeholder="Ex. Thomas"></label>
     <h3 class="ckg">Les dates où vous êtes libre</h3><ul class="chk">${P.dates.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${me&&me.dates.includes(i)?'checked':''} aria-label="Du ${fmt(d.dep)} au ${fmt(d.ret)}"><span>Du ${fmt(d.dep)} au ${fmt(d.ret)} <small class="mut">(${days(d.dep,d.ret)} nuits)</small></span></li>`).join('')}</ul>
     <h3 class="ckg">Les destinations qui vous tentent</h3><ul class="chk">${P.places.map((p,i)=>`<li><input type="checkbox" data-p="${i}" ${me&&me.places.includes(i)?'checked':''} aria-label="${esc(p.n)}"><span>${esc(p.n)}</span><a class="btn sm" href="${esc(p.h)}" target="_blank" rel="noopener">Voir</a></li>`).join('')}</ul>
-    <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vC" maxlength="300" value="${esc(me&&me.comment||'')}" placeholder="Ex. budget max 800 €, j'ai mon matériel"></label>
+    <label class="f" style="margin-top:10px">Un commentaire (facultatif)<input id="vCom" maxlength="300" value="${esc(me&&me.comment||'')}" placeholder="Ex. budget max 800 €, j'ai mon matériel"></label>
     <button class="btn pri" id="vGo" style="width:100%;margin-top:14px">${me?'Mettre à jour mon vote':'Envoyer mon vote'}</button><p class="pn" id="vOk" style="margin-top:8px"></p></div>
     <div class="box" style="margin-top:18px"><h2>Résultats</h2><div id="vRes"><p class="mut">Chargement…</p></div></div>
     <div class="box" style="margin-top:18px"><h2>Partager le sondage</h2><p class="pn">Envoyez ce lien à vos amis (WhatsApp, SMS…). Ils votent sans compte.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input readonly value="${esc(pollUrl(id))}" id="vUrl" style="flex:1;min-width:200px"><button class="btn sm" id="vCopy">Copier</button>${navigator.share?'<button class="btn sm pri" id="vShare">Partager</button>':''}</div></div>`;
   $('vCopy').onclick=async()=>{try{await navigator.clipboard.writeText(pollUrl(id));$('vCopy').textContent='Copié ✓'}catch(e){$('vUrl').select()}};
   if($('vShare'))$('vShare').onclick=()=>navigator.share({title:P.title,text:`Vote pour nos dates et destinations : ${P.title}`,url:pollUrl(id)}).catch(()=>{});
-  $('vGo').onclick=async()=>{
+  $('vGo').onclick=async()=>{$('vGo').disabled=true;try{await sendVote()}finally{$('vGo').disabled=false}};
+  const sendVote=async()=>{
     const name=$('vN').value.trim();if(!name){$('vOk').textContent='Indiquez votre prénom.';$('vN').focus();return}
-    const v={name:name.slice(0,40),dates:[...el.querySelectorAll('[data-d]:checked')].map(x=>+x.dataset.d),places:[...el.querySelectorAll('[data-p]:checked')].map(x=>+x.dataset.p),comment:$('vC').value.trim().slice(0,300),t:Date.now()};
+    const v={name:name.slice(0,40),dates:[...el.querySelectorAll('[data-d]:checked')].map(x=>+x.dataset.d),places:[...el.querySelectorAll('[data-p]:checked')].map(x=>+x.dataset.p),comment:$('vCom').value.trim().slice(0,300),t:Date.now()};
     const vid=me&&me.vid||pid();
-    try{await fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v);store.set('poll:'+id,Object.assign({vid},v));$('vOk').textContent='Vote enregistré ✓ Vous pouvez le modifier à tout moment depuis ce téléphone.';$('vGo').textContent='Mettre à jour mon vote'}
-    catch(e){$('vOk').textContent='Envoi impossible pour le moment, réessayez.'}
+    $('vOk').textContent='Envoi…';
+    try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));$('vOk').textContent='Vote enregistré ✓ Vous pouvez le modifier à tout moment depuis ce téléphone.';$('vGo').textContent='Mettre à jour mon vote'}
+    catch(e){$('vOk').textContent='Envoi impossible ('+((e&&e.code)||'erreur')+'), réessayez.'}
   };
   pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(d.data()));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});
 }
@@ -100,8 +102,9 @@ function pollResults(P,V){
 /* ---------- navigation ---------- */
 {const _r=route;route=function(keep){
   const h=location.hash.slice(1);
+  document.body.classList.toggle('pollmode',h.startsWith('p-')&&!user);
   if(h==='sondage'||h.startsWith('p-')){for(const x of ['vS','vD','vR','vT','vQ','vC','vF','vX','vP'])$(x).hidden=x!=='vP';
     ['navS','navR','navF'].forEach(n=>$(n).removeAttribute('aria-current'));
-    if(h==='sondage'){$('pH').textContent='Sondage entre potes';$('pS').textContent='Proposez des dates et des destinations, envoyez le lien : chacun vote sans compte et vous voyez ce qui arrange tout le monde.';renderPollNew()}
+    if(h==='sondage'){$('pollH').textContent='Sondage entre potes';$('pollS').textContent='Proposez des dates et des destinations, envoyez le lien : chacun vote sans compte et vous voyez ce qui arrange tout le monde.';renderPollNew()}
     else renderPoll(h.slice(2));if(!keep)scrollTo(0,0);if($('cmpBar'))$('cmpBar').hidden=true;return}
   if(pollUnsub){pollUnsub();pollUnsub=null}$('vP').hidden=true;_r(keep)}}
