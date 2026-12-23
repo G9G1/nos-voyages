@@ -56,6 +56,7 @@ function parseList(wt,heads){
   }
   return out;
 }
+function regionsOf(wt){const r=[];for(const m of (wt||'').matchAll(/region\d+name\s*=\s*\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/gi)){const t=m[1].trim();if(!r.some(x=>x.t===t))r.push({t,l:(m[2]||m[1]).replace(/\s*\(.*?\)/,'').trim()})}return r}
 async function countryPlaces(cc){
   const c=COUNTRIES.find(x=>x[0]===cc);if(!c)return [];
   const out=[];const add=(arr,region)=>{for(const p of arr){const k=norm(p.name);const ex=out.find(x=>norm(x.name)===k);if(ex){if(!ex.region&&region)ex.region=region;if(!ex.desc&&p.desc)ex.desc=p.desc}else out.push(Object.assign(p,{region}))}};
@@ -64,9 +65,13 @@ async function countryPlaces(cc){
     wvText('fr',c[1]).then(wt=>add(parseList(wt,['Villes','Autres destinations']),'')).catch(()=>{}),
     wvText('en',c[2]).then(wt=>{en=wt}).catch(()=>{})]);
   add(parseList(en,['Cities','Other destinations']),'');
-  const regs=[];for(const m of en.matchAll(/region\d+name\s*=\s*\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/gi)){const t=m[1].trim();if(!regs.some(r=>r.t===t))regs.push({t,l:(m[2]||m[1]).replace(/\s*\(.*?\)/,'').trim()})}
+  const regs=regionsOf(en);
   const res=await Promise.all(regs.slice(0,18).map(r=>wvText('en',r.t).then(wt=>({r,wt})).catch(()=>({r,wt:''}))));
-  for(const {r,wt} of res)add(parseList(wt,['Cities','Other destinations']),r.l);
+  const sub={};
+  for(const {r,wt} of res){add(parseList(wt,['Cities','Other destinations']),r.l);sub[r.l]=regionsOf(wt).filter(x=>!regs.some(y=>y.t===x.t)).slice(0,12)}
+  out.sub=sub;out.add=add;
+  if(regs.length<=8){const all=Object.entries(sub).flatMap(([l,a])=>a.map(x=>[l,x])).slice(0,30);
+    await Promise.all(all.map(([l,x])=>wvText('en',x.t).then(wt=>add(parseList(wt,['Cities','Other destinations']),l)).catch(()=>{})));out.done=new Set(Object.keys(sub))}
   return out;
 }
 
@@ -82,6 +87,7 @@ async function renderCountry(cc){
   LIVE.wiki(name).then(w=>{if(!w||curC.cc!==cc)return;$('cT').textContent=w.text.length>380?w.text.slice(0,380).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('cImg').src=w.img;$('cImg').alt=name;$('cImg').hidden=false}});
   const mine=D.filter(d=>d.cc===cc);const cms=CLUBMED.filter(r=>r.cc===cc);
   const places=await countryPlaces(cc);if(!curC||curC.cc!==cc)return;
+  curC.sub=places.sub||{};curC.done=places.done||new Set();
   curC.places=[...mine.map(d=>({name:d.n,desc:d.tag,kind:'fiche',id:d.id,city:d.city,region:''})),
     ...cms.map(r=>({name:'Club Med '+r.n,kind:'cm',cm:r,region:'',g:{lat:r.lat,lon:r.lon}})),
     ...places.filter(p=>!mine.some(d=>norm(d.n)===norm(p.name)||norm(d.city)===norm(p.name)))];
@@ -124,7 +130,11 @@ async function addPlace(){
   $('cMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!curC)return;curC.mode=b.dataset.m;renderMode();renderPlaces();rtPanel()});
   $('cF').addEventListener('input',e=>{curC.filter=e.target.value;renderPlaces()});
   $('cF').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=norm(curC.filter);const m=curC.places.filter(p=>norm(p.name).includes(f));if(m.length===1&&curC.mode==='list'){const a=$('cG').querySelector('a.pc');if(a)a.click()}else if(!m.some(p=>norm(p.name)===f))addPlace()}});
-  $('cReg').addEventListener('change',e=>{curC.region=e.target.value;renderPlaces()});
+  $('cReg').addEventListener('change',async e=>{const r=curC.region=e.target.value;renderPlaces();
+    if(r&&!curC.done.has(r)&&(curC.sub[r]||[]).length){curC.done.add(r);$('cMore').innerHTML='<p class="mut">Chargement des autres villes de la région…</p>';
+      const before=curC.places.length;const ex=new Set(curC.places.map(p=>norm(p.name)));
+      await Promise.all(curC.sub[r].map(x=>wvText('en',x.t).then(wt=>{for(const p of parseList(wt,['Cities','Other destinations']))if(!ex.has(norm(p.name))){ex.add(norm(p.name));curC.places.push(Object.assign(p,{region:r}))}}).catch(()=>{})));
+      if(curC.region===r){renderPlaces();if(curC.places.length>before)$('cK').insertAdjacentHTML('afterend','')}}});
   $('cK').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curC.kind=b.dataset.k;renderPlaces()});
   $('cG').addEventListener('click',e=>{if(e.target.closest('#cAddBtn'))addPlace()});
   $('cG').addEventListener('change',e=>{const i=e.target.dataset.i;if(i===undefined)return;const k=pkey(curC.places[+i]);curC.picked=e.target.checked?[...curC.picked,k]:curC.picked.filter(x=>x!==k);e.target.closest('.pc').classList.toggle('on',e.target.checked);rtPanel()});
