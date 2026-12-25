@@ -68,21 +68,29 @@ const FICHE=(()=>{
     return `<p style="margin:0 0 6px;font-weight:600">À goûter</p><ul class="food">${l.map(x=>`<li><b>${esc(x.n)}</b>${x.d?` <small>${esc(x.d)}</small>`:''}</li>`).join('')}</ul>`;
   }
 
+  /* ---- lieux à visiter dans un large rayon (îles, régions, pays) ---- */
+  async function wide(lat,lon,r){
+    const k='fw1:'+lat.toFixed(1)+','+lon.toFixed(1)+':'+r;const c=C.get(k,30);if(c)return c;
+    const rows=await SP(`SELECT ?item ?itemLabel ?itemDescription ?sl ?loc WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "${r}". } ?item wikibase:sitelinks ?sl. FILTER(?sl>4) SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } } ORDER BY DESC(?sl) LIMIT 160`);
+    const out=rows.map(b=>{const m=V(b,'loc')&&V(b,'loc').match(/Point\(([-\d.]+) ([-\d.]+)\)/);return {n:V(b,'itemLabel'),d:V(b,'itemDescription')||'',lat:m?+m[2]:null,lon:m?+m[1]:null}}).filter(x=>x.n&&!/^Q\d+$/.test(x.n)&&!/\b(1[5-9]|20)\d\d\b/.test(x.n));
+    C.set(k,out);return out;
+  }
   /* ---- programme jour par jour ---- */
   const km=(a,b)=>{const r=x=>x*Math.PI/180;return 12742*Math.asin(Math.sqrt(Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lon-a.lon)/2)**2))};
-  function plan(city,g,sg,vy,s){
+  function plan(city,g,sg,vy,s,wd){
     const nights=Math.max(1,days(s.dep,s.ret));
     const seen=new Set();const pool=[];
     const add=x=>{const k=norm(x.n);if(!k||seen.has(k))return;seen.add(k);pool.push(x)};
     const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société)\b/i;
     (sg||[]).filter(x=>!ADM.test(x.d||'')).forEach(x=>add({n:x.n,d:x.d,lat:x.lat,lon:x.lon}));
     (vy&&vy.items||[]).filter(x=>x.type==='voir'||x.type==='faire').sort((a,b)=>(b.lat!=null)-(a.lat!=null)).slice(0,25).forEach(x=>add({n:x.name,d:x.desc,lat:x.lat,lon:x.lon,price:x.price,hours:x.hours}));
+    (wd||[]).filter(x=>!ADM.test(x.d||'')&&norm(x.n)!==norm(city)&&!/île|ile|island|océan|mer |archipel|aéroport|airport/i.test(x.d+' ')).forEach(x=>add(x));
     // ordre de visite : les plus connus d'abord, regroupés par quartier
-    const geo=pool.filter(x=>x.lat!=null&&g&&km(g,x)<40),nog=pool.filter(x=>!(x.lat!=null&&g&&km(g,x)<40));
+    const geo=pool.filter(x=>x.lat!=null&&g&&km(g,x)<(wd?140:40)),nog=pool.filter(x=>!(x.lat!=null&&g&&km(g,x)<(wd?140:40)));
     const full=nights-1;const per=full>=6?2:3;const want=Math.min(pool.length,Math.max(0,full*per+1));
     let top=[...geo.slice(0,want)];top=top.concat(nog.slice(0,Math.max(0,want-top.length)));
     const groups=[];const rest=top.slice();
-    while(rest.length){const seed=rest.shift();const gr=[seed];if(seed.lat!=null){rest.sort((a,b)=>(a.lat==null?1e9:km(seed,a))-(b.lat==null?1e9:km(seed,b)))}while(gr.length<per&&rest.length&&(seed.lat==null||rest[0].lat==null||km(seed,rest[0])<4))gr.push(rest.shift());groups.push(gr)}
+    while(rest.length){const seed=rest.shift();const gr=[seed];if(seed.lat!=null){rest.sort((a,b)=>(a.lat==null?1e9:km(seed,a))-(b.lat==null?1e9:km(seed,b)))}while(gr.length<per&&rest.length&&(seed.lat==null||rest[0].lat==null||km(seed,rest[0])<(wd?14:4)))gr.push(rest.shift());groups.push(gr)}
     // fusionner les petits groupes si on a trop de jours
     const L=[];const D=k=>addDays(s.dep,k);
     L.push({day:D(0),t:'Arrivée à '+city,s:'Installation, puis balade dans le centre pour prendre ses repères',acts:groups.length>full?groups.pop():[]});
@@ -127,7 +135,11 @@ const FICHE=(()=>{
     if(cc2)foodHTML2(cc2).then(h=>{if(still())$('qFood').innerHTML=h?h+'<hr class="sep">':''});
     const [sg,vy]=await Promise.all([g?sights(g.lat,g.lon,name).catch(()=>[]):[],LIVE.voyage(name).catch(()=>null)]);
     if(!still())return;
-    const P=plan(name,g,sg,vy,s);
+    let wd=null;const need=Math.max(4,(Math.max(1,days(s.dep,s.ret))-1)*2);
+    const have=new Set([...(sg||[]).map(x=>norm(x.n)),...((vy&&vy.items)||[]).filter(x=>x.type==='voir'||x.type==='faire').map(x=>norm(x.name))]).size;
+    if(g&&have<need){try{wd=await wide(g.lat,g.lon,60);if(wd.length<need)wd=await wide(g.lat,g.lon,150)}catch(e){}}
+    if(!still())return;
+    const P=plan(name,g,sg,vy,s,wd);
     $('qPH').textContent=`Programme sur ${P.L.length} jours`;
     $('qP').innerHTML=progHTML(P,name,cc2);
     $('qH').innerHTML=hotelsHTML(name,vy,s);

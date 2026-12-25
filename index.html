@@ -45,9 +45,9 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 @media(max-width:900px){header.top{position:static}}
 </style>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#recherche">Nos voyages</a>
+  <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30">Nos voyages</a>
   <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Chercher une destination (ex. Martinique)" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
-  <nav><a href="#recherche" id="navS">Explorer</a><a href="#favs" id="navF">Favoris <span class="count" id="nF">0</span></a><a href="#reserve" id="navR">Mes voyages <span class="count" id="nR">0</span></a><button class="out" id="logout" hidden>Déconnexion</button></nav>
+  <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
 </div></header>
 
 <!-- ============ RECHERCHE ============ -->
@@ -88,11 +88,52 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .meter i.over{background:#d23c3c}
 .card p{margin:0;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+/* ---- nouvelle accueil ---- */
+.search{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#5a2a1c 0%,#2a1a1f 45%,#16131a 100%)!important}
+#heroMap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.search>.wrap{position:relative;z-index:1}
+.search h1{text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.hhead{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;min-height:150px;margin-bottom:18px}
+.hhead p.lead{margin-bottom:0}
+.hpop{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.96);color:#1d1a22;border-radius:18px;padding:10px 16px 10px 10px;text-decoration:none;box-shadow:0 16px 40px rgba(0,0,0,.35);width:340px;flex:none;animation:hpIn .6s cubic-bezier(.2,.9,.3,1.2)}
+.hpop.out{animation:hpOut .45s ease forwards}
+.hpop img{width:96px;height:96px;object-fit:cover;border-radius:12px;background:#eee;flex:none}
+.hpop b{display:block;font-family:Archivo;font-size:19px;line-height:1.15}.hpop small{display:block;color:#6b6470;font-size:13px;margin-top:2px}
+.hpop .pr{display:inline-block;margin-top:7px;background:#c9512c;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+@keyframes hpIn{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}@keyframes hpOut{to{opacity:0;transform:translateY(-10px) scale(.96)}}
+.form{background:rgba(29,26,34,.82)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08)}
+@media (prefers-color-scheme:light){.form{background:rgba(255,255,255,.94)!important}}
+details.more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);display:flex;gap:10px;align-items:center;list-style:none;min-height:32px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary span::before{content:'▸';display:inline-block;margin-right:6px;transition:transform .2s}details.more[open] summary span::before{transform:rotate(90deg)}
+details.more summary small{font-weight:500;opacity:.8}
+.moreIn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-top:10px}
+.resbar{align-items:flex-end}
+.rtools{display:flex;gap:10px;align-items:center}
+.btn.surp{background:linear-gradient(135deg,#c9512c,#f0a44a);color:#fff;border:0;border-radius:999px;font-weight:700;box-shadow:0 6px 18px rgba(201,81,44,.35)}
+.sortl{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 6px 0 14px;font-size:14px;font-weight:600;color:var(--mut)}
+.sortl select{border:0;background:transparent;width:auto;padding:9px 6px;font-weight:600;color:var(--ink)}
+#rs .bd{display:inline-block;margin-top:6px}
+header.top{background:rgba(22,19,26,.92)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.07)}
+header.top .logo{display:inline-flex;align-items:center;gap:10px}header.top .logo img{border-radius:8px}
+header.top .mnav{display:flex;gap:2px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px}
+header.top .mnav a{padding:7px 14px;min-height:36px;color:rgba(255,255,255,.82);transition:background .2s,color .2s}
+header.top .mnav a:hover{background:rgba(255,255,255,.1);color:#fff}
+header.top .mnav a[aria-current=page]{background:linear-gradient(135deg,#c9512c,#e8873f);color:#fff;box-shadow:0 4px 14px rgba(201,81,44,.4)}
+header.top .mnav .ic{font-size:15px}header.top .mnav .count{background:rgba(255,255,255,.18);color:#fff;min-width:20px;height:20px;border-radius:999px;font-size:12px;display:inline-grid;place-items:center;padding:0 6px}
+header.top .mnav .count:empty,header.top .mnav .count[data-z]{display:none}
+header.top .out{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.07);border:0;color:#fff;cursor:pointer;padding:0}
+header.top .out:hover{background:rgba(255,255,255,.16)}
+header.top .qs input{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important}header.top .qs input::placeholder{color:rgba(255,255,255,.55)}
+@media(max-width:900px){.hhead{flex-direction:column;align-items:stretch;min-height:0}.hpop{width:auto}.hpop img{width:64px;height:64px}.moreIn{grid-template-columns:1fr}.rtools{width:100%}.rtools .surp{flex:1}}
+@media(max-width:640px){header.top .logo{order:0}header.top .out{order:1}header.top .qs{order:2;flex:1 1 100%}header.top .mnav{order:3;flex:1 1 100%;justify-content:space-between}header.top .mnav a{flex:1;justify-content:center}header.top .mnav a{padding:6px 10px;font-size:13px}header.top .mnav a .ic{display:none}header.top .out{width:34px;height:34px}}
 </style>
 <main id="vS">
-  <section class="search"><div class="wrap">
-    <h1>Où partir, quand vous voulez, avec votre budget</h1>
-    <p class="lead">Choisissez vos dates, le nombre de voyageurs et le budget total : la page calcule une estimation pour chaque destination (vols, hôtel 4★ ou Airbnb, voiture, repas et activités) et garde celles qui rentrent.</p>
+  <section class="search"><canvas id="heroMap" aria-hidden="true"></canvas><div class="wrap">
+    <div class="hhead"><div><h1>Où partir, quand vous voulez, avec votre budget</h1>
+    <p class="lead">Vos dates, votre budget : on calcule tout (vols, hôtel, voiture, repas) et on vous montre où partir.</p></div>
+    <a class="hpop" id="hpop" href="#recherche" hidden></a></div>
     <form class="form" id="sf" onsubmit="return false">
       <label class="f">Départ<input type="date" id="dep"></label>
       <label class="f">Retour<input type="date" id="ret"></label>
@@ -103,18 +144,19 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Comment partir ?</div><div class="chips" id="trm"><button type="button" class="chip" data-t="avion">✈ Avion</button><button type="button" class="chip" data-t="train">🚆 Train</button><button type="button" class="chip" data-t="car">🚗 Voiture</button></div></div>
       <label class="f m-sol"><span id="fromL">Gare de départ</span><input id="from" autocomplete="off" placeholder="Thionville"></label>
       <label class="f m-sol"><span id="backL">Gare de retour</span><input id="back" autocomplete="off" placeholder="Thionville"></label>
+      <details class="more" id="moreOpt"><summary><span>Plus d'options</span><small id="moreSum"></small></summary><div class="moreIn">
       <label class="f m-air">Aéroport de départ<select id="air"></select></label>
-      <div class="wide" style="display:grid;gap:10px;align-content:end">
+      <div style="display:grid;gap:10px;align-content:end">
         <label class="tog m-air"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
         <label class="tog m-ski"><input type="checkbox" id="skiRent"> Ski : louer le matériel (décochez si vous avez le vôtre)</label>
         <label class="tog"><input type="checkbox" id="cheap"> Montrer aussi les voyages bien moins chers que mon budget</label>
-      </div>
+      </div></div></details>
     </form>
   </div></section>
   <div class="wrap">
     <div class="resbar"><div><h2 id="rt">…</h2><div class="mut" id="rs"></div></div>
-      <button type="button" class="btn" id="surprise" style="align-self:end">🎲 Surprends-nous</button><label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
+      <div class="rtools"><button type="button" class="btn surp" id="surprise">🎲 Surprends-nous</button><label class="sortl"><span>Trier</span><select id="sort" aria-label="Trier par"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div></div>
     <div class="grid" id="res"></div>
   </div>
 </main>
@@ -473,8 +515,9 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798121000"></script>
 <script src="plus.js?v=1798121000"></script>
-<script src="fiche.js?v=1798121100"></script>
-<script src="globe.js?v=1798121000"></script>
+<script src="fiche.js?v=1798122000"></script>
+<script src="globe.js?v=1798122000"></script>
+<script src="hero.js?v=1798122000"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>
