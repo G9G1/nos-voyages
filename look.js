@@ -1,25 +1,24 @@
 /* Visuel : photos qui défilent en haut des fiches, photos sur les cartes, note vacances près des dates */
 const LOOK=(()=>{
   const C={get(k){try{const v=JSON.parse(localStorage.getItem(k));if(v&&Date.now()-v.t<30*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
-  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
+  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|fish|poisson|eel|moray|lizard|snake|spider|frog|flower|fleur|mushroom|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
   async function commons(q,cat){
     const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+(cat?' incategory:'+cat:''))}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1280&format=json&origin=*`;
     const j=await (await fetch(u)).json();
-    return Object.values(j.query&&j.query.pages||{}).sort((a,b)=>a.index-b.index).filter(p=>{const i=p.imageinfo&&p.imageinfo[0];return i&&i.width>i.height*1.3&&i.width>=1800&&!BAD.test(p.title)&&!/\.(svg|gif|tiff?)$/i.test(p.title)}).map(p=>p.imageinfo[0].thumburl);
+    return Object.values(j.query&&j.query.pages||{}).sort((a,b)=>a.index-b.index).filter(p=>{const i=p.imageinfo&&p.imageinfo[0];return i&&i.width>i.height*1.3&&i.width>=1800&&!BAD.test(p.title)&&!/\.(svg|gif|tiff?)$/i.test(p.title)}).map(p=>({t:p.title,u:p.imageinfo[0].thumburl}));
   }
   async function enName(t){try{const j=await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&titles=${E(t)}&prop=langlinks&lllang=en&redirects=1&format=json&origin=*`)).json();const p=Object.values(j.query.pages)[0];return p.langlinks&&p.langlinks[0]['*']||''}catch(e){return ''}}
   const split=ns=>{const o=[];ns.forEach(n=>String(n||'').split(/\s*[+&,]\s*|\s+et\s+/).map(x=>x.replace(/\s*\(.*?\)/,'').trim()).filter(Boolean).forEach(x=>{if(!o.includes(x))o.push(x)}));return o};
   async function photos(names){names=split(names);
-    const key='ph4:'+names.join('|');const c=C.get(key);if(c)return c;
-    const out=[];const add=l=>{for(const u of l)if(!out.includes(u))out.push(u)};
-    const n0=names[0];
-    try{add(await commons('"'+n0+'"','Quality_images'))}catch(e){}
-    if(out.length<5){const en=await enName(n0);if(en&&en!==n0){try{add(await commons('"'+en.replace(/\s*\(.*\)/,'')+'"','Quality_images'))}catch(e){}}}
-    for(const n of names.slice(1))if(out.length<5){const en=await enName(n);if(en&&en!==n){try{add(await commons('"'+en.replace(/\s*\(.*\)/,'')+'"','Quality_images'))}catch(e){}}}
-    for(const n of names.slice(1))if(out.length<5){try{add(await commons('"'+n+'"','Quality_images'))}catch(e){}}
-    if(out.length<3){try{add(await commons(n0,'Featured_pictures_on_Wikimedia_Commons'))}catch(e){}}
-    for(const n of names)if(out.length<3){try{add(await commons(n+' paysage',''))}catch(e){}}
-    const r=out.slice(0,7);if(r.length)C.set(key,r);return r;
+    const key='ph5:'+names.join('|');const c=C.get(key);if(c)return c;
+    const kw=[...names];const ens=await Promise.all(names.map(n=>enName(n)));ens.forEach(e=>{if(e)kw.push(e.replace(/\s*\(.*\)/,''))});
+    const nk=kw.map(x=>norm(x)).filter(x=>x.length>2);
+    const rel=t=>{const n=norm(t.replace(/^File:/,''));return nk.some(k=>n.includes(k))};
+    const good=[],other=[];const add=l=>{for(const x of l){if(/\([A-Z][a-z]+ [a-z]+\)/.test(x.t)||[...good,...other].some(y=>y.u===x.u))continue;(rel(x.t)?good:other).push(x)}};
+    for(const k of [...new Set(kw)]){if(good.length>=6)break;try{add(await commons('"'+k+'"','Quality_images'))}catch(e){}}
+    if(good.length<3)for(const k of [...new Set(kw)]){if(good.length>=4)break;try{add(await commons(k,'Featured_pictures_on_Wikimedia_Commons'))}catch(e){}}
+    if(good.length<3)for(const k of [...new Set(kw)]){if(good.length>=4)break;try{add(await commons(k+' landscape',''))}catch(e){}}
+    const r=[...good,...(good.length?[]:other)].slice(0,7).map(x=>x.u);if(r.length)C.set(key,r);return r;
   }
   const timers=new Map();
   async function slides(sec,names){
