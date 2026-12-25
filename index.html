@@ -242,6 +242,11 @@ header.top .qs input{background:rgba(255,255,255,.1)!important;color:#fff!import
 .prog li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:10px;background:var(--sea2)}
 .prog li b.d{font-family:Archivo}.prog li.free{background:transparent;border:1px dashed var(--line)}
 .prog small{display:block;color:var(--mut)}
+.prog .ps{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:8px;margin-top:8px;font-size:15px}.prog .pl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#e07a3c;padding-top:3px}
+.prog .ps .rv{font-size:12px;padding:2px 8px;margin-left:4px;vertical-align:1px}.prog .ps .lk{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.prog .ps .lk a{font-size:12px;padding:3px 9px;min-height:0}
+.prog .pi{margin-bottom:6px}.prog .pi small{display:block}
+.pnote{margin:10px 0 0;font-size:13px;color:#e8a26b;background:rgba(224,122,60,.08);border-radius:8px;padding:7px 10px}
+@media(max-width:640px){.prog li{grid-template-columns:1fr;gap:4px}.prog .ps{grid-template-columns:1fr;gap:2px}}
 .rv{display:inline-block;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;margin-top:4px;background:var(--sand)}
 .rv.adv{background:light-dark(#fde3e0,#45201d);color:light-dark(#b9332a,#ff8a7a)}.rv.free{background:light-dark(#dff3e8,#173d2c);color:var(--ok)}
 .food{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}.food li{background:var(--sand);padding:5px 10px;border-radius:8px;font-size:14px;font-weight:600}
@@ -382,7 +387,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     </div>
     <nav class="secnav" data-secs="dSecs"></nav>
     <div class="secs" id="dSecs">
-      <div class="box" data-sec="Programme"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Adapté à la durée choisie. Les activités sont classées de la plus incontournable à la plus optionnelle.</p><ol class="prog" id="dP"></ol></div>
+      <div class="box" data-sec="Programme"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Matin, après-midi et soir, adapté à la durée choisie, avec ce qu'il faut réserver à l'avance.</p><ol class="prog" id="dP"></ol></div>
       <div class="box" data-sec="À faire"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
       <div class="box" data-sec="Incontournables"><h2>Autres lieux incontournables</h2><div id="dS"></div></div>
       <div class="box" data-sec="Hôtels"><h2>Hôtels 4★ et 5★</h2><div id="dH"></div></div>
@@ -570,15 +575,15 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 
 <script src="config.js?v=1798121000"></script>
 <script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798123000"></script>
+<script src="app.js?v=1798124000"></script>
 <script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798121000"></script>
-<script src="plus.js?v=1798123000"></script>
-<script src="fiche.js?v=1798123000"></script>
+<script src="plus.js?v=1798124000"></script>
+<script src="fiche.js?v=1798124000"></script>
 <script src="globe.js?v=1798123000"></script>
 <script src="hero.js?v=1798123000"></script>
-<script src="look.js?v=1798123400"></script>
+<script src="look.js?v=1798124000"></script>
 <script src="account.js?v=1798123100"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>

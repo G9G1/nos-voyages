@@ -106,11 +106,16 @@ const FICHE=(()=>{
   }
   function progHTML(P,city,cc){
     const lk=x=>`<span class="lk">${A(L.map(x.n+' '+city),'Carte et horaires')}${A(L.tag(x.n+' '+city),'TikTok','tt')}${A(ddg('getyourguide.fr',x.n+' '+city),'Billets')}</span>`;
+    const TIX=/musée|museum|palais|palace|château|castle|tour |tower|observatoire|aquarium|cathédrale|basilique|site archéologique|archaeological|zoo|parc d'attractions|galerie|gallery/i;
+    const BIG=/musée|museum|parc national|national park|site archéologique|archaeological|palais|palace|château|castle|zoo|aquarium|jardin botanique|parc|park|cité|ruines|ruins|forteresse|fortress/i;
     return P.L.map(x=>{
       const acts=(x.acts||[]);
-      const body=acts.length?`<ul class="pa">${acts.map(a=>`<li><b>${esc(a.n)}</b>${a.d?`<small>${esc(a.d.slice(0,140))}</small>`:''}${lk(a)}</li>`).join('')}</ul>`:'';
+      const slots=[];if(acts.length){const big=acts.filter(a=>BIG.test(a.n+' '+(a.d||''))),sm=acts.filter(a=>!big.includes(a));
+        const m=big[0]?[big[0]]:sm.splice(0,Math.min(2,sm.length));const ap=[...big.slice(1),...sm.filter(a=>!m.includes(a))];
+        const arv=x.t.startsWith('Arrivée');if(arv){slots.push(['Fin de journée',[...m,...ap].slice(0,2)])}else{slots.push(['Matin',m]);if(ap.length)slots.push(['Après-midi',ap])}slots.push(['Soir',null])}
+      const body=slots.length?slots.map(([l,arr])=>`<div class="ps"><span class="pl">${l}</span><div>${arr?arr.map(a=>`<div class="pi"><b>${esc(a.n)}</b>${TIX.test(a.n+' '+(a.d||''))?' <span class="rv tix">Billet conseillé en ligne</span>':''}${a.d?`<small>${esc(a.d.slice(0,140))}</small>`:''}${lk(a)}</div>`).join(''):`<span>Dîner et balade dans le quartier</span><span class="lk">${A(L.map('restaurants '+(arr===null&&acts[0]?acts[0].n+' ':'')+city),'Restos autour')}${A(L.map('bar '+city),'Bars')}</span>`}</div></div>`).join(''):'';
       const ex=x.ex?`<span class="lk">${A(L.map('excursion autour de '+city),'Idées sur Google Maps')}${A(ddg('getyourguide.fr','excursion depuis '+city),'Excursions GetYourGuide')}${cc?`<a href="#c-${cc.toLowerCase()}">Autres lieux du pays</a>`:''}</span>`:'';
-      return `<li class="${x.free||x.ex?'free':''}"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(acts.length&&x.t.startsWith('Arrivée')?x.t:acts.length?'Visites du jour':x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}${body}${ex}</div></li>`}).join('')+
+      return `<li class="${x.free||x.ex?'free':''}"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t.startsWith('Arrivée')||x.t.startsWith('Départ')||!acts.length?x.t:acts[0].n+(acts[1]?' et '+acts[1].n:''))}</b>${x.s?`<small>${esc(x.s)}</small>`:''}${body}${ex}</div></li>`}).join('')+
       (P.left.length?`<li class="free"><b class="d">En plus</b><div><b>Si vous avez le temps</b><small>${P.left.map(a=>esc(a.n)).join(' · ')}</small></div></li>`:'');
   }
   function hotelsHTML(city,vy,s){

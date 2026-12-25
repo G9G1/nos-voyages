@@ -79,15 +79,35 @@ const L={
 const A=(h,t,c='')=>`<a ${c?`class="${c}" `:''}href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
 
 /* ---------- programme selon la durée ---------- */
+const SLOTL=['Matin','Après-midi','Soir'];
+const RESA={R:['adv','À réserver à l\'avance'],C:['tix','Réservation conseillée'],E:['adv','Excursion à réserver']};
 function programme(d,s){
-  const n=Math.max(1,days(s.dep,s.ret));const mid=Math.max(0,n-1);const acts=d.a;
-  const used=acts.slice(0,Math.min(mid,acts.length));const free=mid-used.length;
-  const seq=used.map(a=>({a}));
-  for(let k=1;k<=free;k++){const pos=Math.round(k*(used.length+free)/(free+1));seq.splice(Math.min(pos,seq.length),0,{t:'Journée libre',s:'Plage, repos, spa, ou retour sur un coup de cœur',free:true})}
-  const list=[{day:s.dep,t:'Arrivée et installation',s:`Balade dans ${d.city}, premier resto local`,free:true}];
+  const n=Math.max(1,days(s.dep,s.ret));const mid=Math.max(0,n-1);
+  if(!d.pj){ // ancien format
+    const acts=d.a,used=acts.slice(0,Math.min(mid,acts.length)),free=mid-used.length,seq=used.map(a=>({a,t:a[0],s:a[1]}));
+    for(let k=1;k<=free;k++){const pos=Math.round(k*(used.length+free)/(free+1));seq.splice(Math.min(pos,seq.length),0,{t:'Journée libre',s:'Repos ou retour sur un coup de cœur',free:true})}
+    const list=[{day:s.dep,t:'Arrivée et installation',s:`Balade dans ${d.city}`,free:true}];seq.forEach((x,i)=>list.push(Object.assign({day:addDays(s.dep,i+1)},x)));list.push({day:s.ret,t:'Départ',s:'Route vers l\'aéroport',free:true});
+    return {list,left:acts.slice(used.length),used:new Set(used.map((_,i)=>i))};
+  }
+  const D=d.pj.days,take=D.slice(0,Math.min(mid,D.length)),free=mid-take.length;
+  const mk=x=>{const slots=[x[1],x[2],x[3]].map((v,k)=>v?{l:k===0&&!x[2]?'Journée':SLOTL[k],t:v[0],i:v[1],c:v[2]}:null).filter(Boolean);const ai=slots.find(z=>z.i>=0);
+    return {t:x[0],slots,note:x[4]||'',a:ai?d.a[ai.i]:null,s:slots.map(z=>z.l+' : '+z.t).join(' · ')}};
+  const seq=take.map(mk);
+  const FREE=[{t:'Journée libre',s:'Plage, piscine ou spa : une pause dans le voyage',free:true},{t:'Journée libre',s:'Retour sur un coup de cœur, shopping et marchés',free:true}];
+  for(let k=1;k<=free;k++){const pos=Math.round(k*(take.length+free)/(free+1));seq.splice(Math.min(pos,seq.length),0,Object.assign({},FREE[k%2]))}
+  const arr=d.pj.arr;
+  const list=[{day:s.dep,t:'Arrivée et installation',slots:arr?[{l:'Soir',t:arr[0],i:arr[1],c:arr[2]}]:[],s:arr?arr[0]:'',free:true}];
   seq.forEach((x,i)=>list.push(Object.assign({day:addDays(s.dep,i+1)},x)));
   if(n>=1)list.push({day:s.ret,t:'Départ',s:'Dernier petit-déjeuner, souvenirs, route vers l\'aéroport',free:true});
-  return {list,left:acts.slice(used.length)};
+  const used=new Set();list.forEach(x=>(x.slots||[]).forEach(z=>{if(z.i>=0)used.add(z.i)}));
+  return {list,left:d.a.filter((_,i)=>!used.has(i)),used,more:D.slice(take.length).map(x=>x[0])};
+}
+function progLi(d,x){
+  if(!x.slots||!x.slots.length)return `<li class="free"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b><small>${esc(x.s||'')}</small></div></li>`;
+  const sl=x.slots.map(z=>{const a=z.i>=0?d.a[z.i]:null;const r=RESA[z.c];
+    const lk=[a&&a[4]?A(a[4],'▶ TikTok','tt'):'',r?A(L.vi((a?a[2]:z.t)+' '+d.city),'Réserver'):'',A(L.map((a?a[2]:z.t)+' '+d.city),'Carte')].join('');
+    return `<div class="ps"><span class="pl">${z.l}</span><div><span>${esc(z.t)}</span>${r?` <span class="rv ${r[0]}">${r[1]}</span>`:''}<span class="lk">${lk}</span></div></div>`}).join('');
+  return `<li class="${x.free?'free':''}"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b>${sl}${x.note?`<p class="pnote">ⓘ ${esc(x.note)}</p>`:''}</div></li>`;
 }
 
 /* ---------- recherche ---------- */
@@ -206,8 +226,8 @@ function renderDest(id){
   const P=programme(d,cm&&cm.k<e.n?Object.assign({},S,{ret:addDays(S.ret,-cm.k)}):S);
   if(cm){const dep=P.list.pop();if(cm.k>=e.n)P.list.length=0;const st=cm.k>=e.n?S.dep:addDays(S.ret,-cm.k);P.list.push({day:st,t:`Club Med ${cm.r.n} : ${cm.k} nuit${cm.k>1?'s':''}`,s:`Tout compris jusqu'au ${fmt(S.ret)} : repas, bar, activités et animations`,free:true});P.list.push(Object.assign(dep,{day:S.ret}))}
   $('pH').textContent=`Programme sur ${P.list.length} jours`;
-  $('dP').innerHTML=P.list.map(x=>x.a?(()=>{const h=actHTML(d,x.a,S);return `<li><b class="d">${fmtDay(x.day)}</b><div><b>${esc(h.t)}</b><small>${esc(h.sub)}</small><span class="rv ${h.k}">${h.lab}</span></div></li>`})():`<li class="free"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div></li>`).join('')+
-    (P.left.length?`<li class="free"><b class="d">En plus</b><div><b>Si vous avez le temps</b><small>${P.left.map(a=>esc(a[0])).join(' · ')}</small></div></li>`:'');
+  $('dP').innerHTML=P.list.map(x=>d.pj?progLi(d,x):x.a?(()=>{const h=actHTML(d,x.a,S);return `<li><b class="d">${fmtDay(x.day)}</b><div><b>${esc(h.t)}</b><small>${esc(h.sub)}</small><span class="rv ${h.k}">${h.lab}</span></div></li>`})():`<li class="free"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div></li>`).join('')+
+    ((P.more&&P.more.length)?`<li class="free"><b class="d">Plus de jours ?</b><div><b>À ajouter si vous restez plus longtemps</b><small>${P.more.map(esc).join(' · ')}</small></div></li>`:'');
   $('dA').innerHTML=d.a.map(a=>{const h=actHTML(d,a,S);return `<li><div><b>${esc(h.t)}</b><small>${esc(h.sub)}</small><br><span class="rv ${h.k}">${h.lab}</span></div><div class="lk">${h.links}</div></li>`}).join('');
   $('dH').innerHTML=d.h.map(([n,c,st,s])=>`<div class="ht"><b>${esc(n)}</b><small>${st?`<span class="stars">${'★'.repeat(st)}</span> · `:''}${esc(c)} · ${esc(s)}</small><div class="lk">${A(L.bk(n+', '+c,S,e.rooms),'Booking')}${A(L.map(n+' '+c),'Carte')}</div></div>`).join('')+
     `<div class="lk" style="margin-top:12px">${A(L.bk(d.city,S,e.rooms,true),'Tous les 4-5★ bien notés')}${A(L.ab(d.city,S,0,true),'Airbnb coups de cœur')}</div>`;
@@ -355,7 +375,7 @@ function newTrip(d){
   const cm=d&&cmApply('d-'+d.id,e.n,e.pax,e.lodge,e.loc);
   const t={id:uid(),status:'choisi',title:d?d.n:'Nouveau voyage',dest:d?d.id:'',place:d?d.city:'',cc:d?d.cc:'',dep:S.dep,ret:S.ret,pax:S.pax,bud:d?Math.round(d.tot||e.tot):S.bud,
     items:[{id:uid(),type:'Vol',name:'',price:'',due:'',paid:false,ref:''},{id:uid(),type:d&&e.cheapAb?'Airbnb':'Hôtel',name:'',price:'',due:'',paid:false,ref:''}].concat(d&&d.car?[{id:uid(),type:'Voiture',name:'',price:'',due:'',paid:false,ref:''}]:[]),
-    acts:d?d.a.map((a,i)=>({t:a[0],on:i<P.list.filter(x=>x.a).length,i})):[],notes:'',updated:Date.now()};
+    acts:d?d.a.map((a,i)=>({t:a[0],on:P.used.has(i),i})):[],notes:'',updated:Date.now()};
   if(cm)t.items.push({id:uid(),type:'Hôtel',name:`Club Med ${cm.r.n} · ${cm.k} nuit${cm.k>1?'s':''} (${cm.r.url})`,price:'',due:'',paid:false,ref:''});
   save(t,true);location.hash='#t-'+t.id;
 }
@@ -455,6 +475,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798120000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798124000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
