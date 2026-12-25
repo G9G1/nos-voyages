@@ -132,10 +132,10 @@ async function renderDeals(items){
 const EUR=['FR','BE','LU','DE','NL','AT','IT','ES','PT','IE','FI','GR','SI','SK','EE','LV','LT','MT','CY','HR','MC','AD','SM','ME','MQ','GP','RE'];
 const UE=['FR','BE','LU','DE','NL','AT','IT','ES','PT','IE','FI','GR','SI','SK','EE','LV','LT','MT','CY','HR','DK','SE','PL','CZ','HU','RO','BG','MQ','GP','RE'];
 const CNI_OK=[...UE,'CH','NO','IS','LI','MC','AD','SM','VA','ME','AL','BA','RS','MK','TR'];
-const DOC={GB:'Passeport + autorisation ETA (à demander en ligne avant le départ)',US:'Passeport biométrique + ESTA (en ligne, au moins 72 h avant)',CA:'Passeport + AVE (autorisation de voyage électronique, en ligne)',EG:'Passeport + visa (e-visa en ligne ou à l\'arrivée)',JO:'Passeport + visa (inclus dans le Jordan Pass)',LK:'Passeport + ETA (en ligne avant le départ)',ID:'Passeport (6 mois de validité) + visa à l\'arrivée ou e-VOA, taxe touristique à Bali',TH:'Passeport + carte d\'arrivée TDAC à remplir en ligne avant l\'arrivée',CV:'Passeport + pré-enregistrement EASE en ligne (taxe aéroport)',OM:'Passeport (sans visa jusqu\'à 14 jours)',MA:'Passeport',TN:'Passeport',MX:'Passeport',JP:'Passeport',CN:'Passeport (sans visa pour un court séjour, vérifiez la durée autorisée)',SC:'Passeport + autorisation de voyage en ligne',MV:'Passeport + déclaration IMUGA en ligne',MU:'Passeport',DO:'Passeport + formulaire e-Ticket',BR:'Passeport',ZA:'Passeport (2 pages vierges)',SN:'Passeport',BS:'Passeport'};
-const PLUG={GB:'G',IE:'G',MT:'G',CY:'G',MU:'C et G',SC:'G',OM:'G',LK:'D et G',MV:'D et G',CH:'J',IT:'L (la prise française passe souvent)',US:'A et B',CA:'A et B',MX:'A et B',JP:'A et B',DO:'A et B',BS:'A et B',TH:'A, B et C',CN:'A et I',BR:'N',ZA:'M et N',JO:'C, D, F, G et J',SN:'C, D et K',EG:'C et F (comme en France)',MA:'C et E (comme en France)',TN:'C et E (comme en France)',ID:'C et F (comme en France)'};
+const DOC={VN:'Passeport (sans visa jusqu\'à 45 jours)',AE:'Passeport (sans visa pour un séjour touristique)',GB:'Passeport + autorisation ETA (à demander en ligne avant le départ)',US:'Passeport biométrique + ESTA (en ligne, au moins 72 h avant)',CA:'Passeport + AVE (autorisation de voyage électronique, en ligne)',EG:'Passeport + visa (e-visa en ligne ou à l\'arrivée)',JO:'Passeport + visa (inclus dans le Jordan Pass)',LK:'Passeport + ETA (en ligne avant le départ)',ID:'Passeport (6 mois de validité) + visa à l\'arrivée ou e-VOA, taxe touristique à Bali',TH:'Passeport + carte d\'arrivée TDAC à remplir en ligne avant l\'arrivée',CV:'Passeport + pré-enregistrement EASE en ligne (taxe aéroport)',OM:'Passeport (sans visa jusqu\'à 14 jours)',MA:'Passeport',TN:'Passeport',MX:'Passeport',JP:'Passeport',CN:'Passeport (sans visa pour un court séjour, vérifiez la durée autorisée)',SC:'Passeport + autorisation de voyage en ligne',MV:'Passeport + déclaration IMUGA en ligne',MU:'Passeport',DO:'Passeport + formulaire e-Ticket',BR:'Passeport',ZA:'Passeport (2 pages vierges)',SN:'Passeport',BS:'Passeport'};
+const PLUG={AE:'G',VN:'A, C et G',GB:'G',IE:'G',MT:'G',CY:'G',MU:'C et G',SC:'G',OM:'G',LK:'D et G',MV:'D et G',CH:'J',IT:'L (la prise française passe souvent)',US:'A et B',CA:'A et B',MX:'A et B',JP:'A et B',DO:'A et B',BS:'A et B',TH:'A, B et C',CN:'A et I',BR:'N',ZA:'M et N',JO:'C, D, F, G et J',SN:'C, D et K',EG:'C et F (comme en France)',MA:'C et E (comme en France)',TN:'C et E (comme en France)',ID:'C et F (comme en France)'};
 const FRPLUG=c=>!PLUG[c]||/comme en France|passe souvent/.test(PLUG[c]);
-const CUR={GB:'livre sterling',CH:'franc suisse',US:'dollar américain',CA:'dollar canadien',MX:'peso mexicain',MA:'dirham',TN:'dinar tunisien',EG:'livre égyptienne',JO:'dinar jordanien',OM:'rial omanais',TR:'livre turque',LK:'roupie srilankaise',TH:'baht',ID:'roupie indonésienne',CV:'escudo',JP:'yen',NO:'couronne norvégienne',SE:'couronne suédoise',DK:'couronne danoise',IS:'couronne islandaise',PL:'złoty',CZ:'couronne tchèque',HU:'forint',CN:'yuan',BR:'real',ZA:'rand',MU:'roupie mauricienne',SC:'roupie seychelloise',MV:'rufiyaa (dollars acceptés)',DO:'peso dominicain',BS:'dollar des Bahamas',SN:'franc CFA',AL:'lek',BA:'mark convertible',RS:'dinar serbe',MK:'denar'};
+const CUR={AE:'dirham des Émirats',VN:'dông',GB:'livre sterling',CH:'franc suisse',US:'dollar américain',CA:'dollar canadien',MX:'peso mexicain',MA:'dirham',TN:'dinar tunisien',EG:'livre égyptienne',JO:'dinar jordanien',OM:'rial omanais',TR:'livre turque',LK:'roupie srilankaise',TH:'baht',ID:'roupie indonésienne',CV:'escudo',JP:'yen',NO:'couronne norvégienne',SE:'couronne suédoise',DK:'couronne danoise',IS:'couronne islandaise',PL:'złoty',CZ:'couronne tchèque',HU:'forint',CN:'yuan',BR:'real',ZA:'rand',MU:'roupie mauricienne',SC:'roupie seychelloise',MV:'rufiyaa (dollars acceptés)',DO:'peso dominicain',BS:'dollar des Bahamas',SN:'franc CFA',AL:'lek',BA:'mark convertible',RS:'dinar serbe',MK:'denar'};
 const TROP=['MX','CV','EG','LK','TH','ID','BR','SN','DO','MQ','GP','RE','MU','SC','MV','BS','OM','JO','MA','TN','CN'];
 const IDP=['US','JP','CN','TH','ID','LK','EG','JO','MX','BR','ZA','OM','CA'];
 function checklist(t){
@@ -272,7 +272,7 @@ function holBadge(dep,ret){const o=holOver(dep,ret);if(!o)return '';if(!o.length
 {const _rr2=renderResults;renderResults=function(){_rr2();const b=holBadge(S.dep,S.ret);if(b&&$('rs'))$('rs').insertAdjacentHTML('beforeend',' '+b)}}
 
 /* ---------- durée conseillée ---------- */
-const DUR={madere:[6,8],jordanie:[7,9],'la-palma':[6,8],andalousie:[7,10],maroc:[6,8],turquie:[7,10],'algarve-lisbonne':[7,9],chypre:[6,8],'grande-canarie':[6,8],malte:[4,6],sicile:[7,10],'naples-amalfi':[6,8],'cracovie-zakopane':[5,7],laponie:[4,6],vosges:[3,5],crete:[7,10],corse:[7,10],sardaigne:[7,10],croatie:[7,10],montenegro:[6,8],dolomites:[5,7],norvege:[7,10],ecosse:[6,8],slovenie:[5,7],acores:[7,9],islande:[7,10],'cap-vert':[7,10],egypte:[7,10],tunisie:[6,8],oman:[7,10],bali:[10,14],thailande:[10,14],'sri-lanka':[10,14],mexique:[10,14],martinique:[7,10],guadeloupe:[7,10],reunion:[10,14]};
+const DUR={'new-york':[5,7],japon:[10,14],vietnam:[12,16],porto:[3,5],barcelone:[3,5],dubai:[5,7],prague:[3,4],madere:[6,8],jordanie:[7,9],'la-palma':[6,8],andalousie:[7,10],maroc:[6,8],turquie:[7,10],'algarve-lisbonne':[7,9],chypre:[6,8],'grande-canarie':[6,8],malte:[4,6],sicile:[7,10],'naples-amalfi':[6,8],'cracovie-zakopane':[5,7],laponie:[4,6],vosges:[3,5],crete:[7,10],corse:[7,10],sardaigne:[7,10],croatie:[7,10],montenegro:[6,8],dolomites:[5,7],norvege:[7,10],ecosse:[6,8],slovenie:[5,7],acores:[7,9],islande:[7,10],'cap-vert':[7,10],egypte:[7,10],tunisie:[6,8],oman:[7,10],bali:[10,14],thailande:[10,14],'sri-lanka':[10,14],mexique:[10,14],martinique:[7,10],guadeloupe:[7,10],reunion:[10,14]};
 function durFor(id,km,ski){if(id&&DUR[id])return DUR[id];if(ski)return [5,7];if(km==null)return null;return km<900?[3,5]:km<3500?[5,7]:km<7000?[8,12]:[10,14]}
 function durBadge(du){if(!du)return '';const n=Math.max(1,days(S.dep,S.ret))+1;const [a,b]=du;
   return `<span class="bd${n<a?' off':''}">⏱ Durée conseillée : ${a} jours minimum, ${b} idéal${n<a?` (vous avez ${n} jours)`:''}</span>`}
@@ -316,3 +316,54 @@ async function priceCal(el,estFn,label){
   if(!$('qB').querySelector('.du'))$('qB').insertAdjacentHTML('beforeend',durBadge(durFor(null,km,!!sr)).replace('class="bd','class="du bd'));
   fxWidget($('qB').parentNode,g&&g.cc);
   priceCal('qCal',async s=>{if(sr){const e=skiEst(sr,s);return {tot:e.tot,ok:e.open||e.P.k==='ete',note:e.P.label}}const i=await quickInfo(h,s);return i&&i.tot?{tot:i.tot,ok:true}:null},curQ.name)}}
+
+/* ---------- « Surprends-nous » : tirage au sort parmi les résultats ---------- */
+$('surprise').addEventListener('click',()=>{
+  const cards=[...document.querySelectorAll('#res a.card')];if(!cards.length){alert('Aucune destination à tirer au sort avec ces critères : élargissez le budget ou les envies.');return}
+  const res=$('res');res.classList.add('spin');let i=0,steps=10+Math.floor(Math.random()*Math.min(cards.length,8));const pick=Math.floor(Math.random()*cards.length);
+  const tick=()=>{cards.forEach(c=>c.classList.remove('hl'));const c=cards[(pick+steps)%cards.length];c.classList.add('hl');c.scrollIntoView({block:'center',behavior:'smooth'});
+    if(steps--<=0){setTimeout(()=>{res.classList.remove('spin');c.classList.remove('hl');location.hash=c.getAttribute('href')},700);return}setTimeout(tick,70+i++*15)};tick();
+});
+
+/* ---------- Ajouter au calendrier (Google Agenda ou fichier .ics) ---------- */
+const icsD=d=>d.replace(/-/g,'');const icsT=s=>String(s||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n');
+function tripIcs(t){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nos voyages//FR','CALSCALE:GREGORIAN'];const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const ev=(uid,dep,ret,sum,desc,alarms)=>{L.push('BEGIN:VEVENT','UID:'+uid+'@nos-voyages','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+icsD(dep),'DTEND;VALUE=DATE:'+icsD(ret),'SUMMARY:'+icsT(sum));if(desc)L.push('DESCRIPTION:'+icsT(desc));
+    (alarms||[]).forEach(a=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsT(sum),'TRIGGER:-P'+a+'D','END:VALARM'));L.push('END:VEVENT')};
+  const url=location.origin+location.pathname+'#t-'+t.id;
+  if(t.dep&&t.ret)ev(t.id,t.dep,addDays(t.ret,1),'✈ '+t.title,`Voyage ${t.title} du ${fmt(t.dep)} au ${fmt(t.ret)}. Détails : ${url}`,[7,1]);
+  (t.items||[]).filter(i=>i.due&&!i.paid).forEach(i=>ev(t.id+'-'+i.id,i.due,addDays(i.due,1),`⏰ À payer ou annuler : ${i.type}${i.name?' · '+i.name:''} (${t.title})`,`${i.price?'Montant : '+i.price+' €. ':''}Échéance du voyage ${t.title}. ${url}`,[3,1]));
+  if(t.rt)t.rt.stops.forEach((s,k)=>ev(t.id+'-s'+k,s.dep,s.ret,`📍 ${s.name} (${t.title})`,`${s.n} nuit(s)`,[]));
+  L.push('END:VCALENDAR');return L.join('\r\n');
+}
+function calMenu(t){
+  const m=$('tCalM');const g=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${E('✈ '+t.title)}&dates=${icsD(t.dep)}/${icsD(addDays(t.ret,1))}&details=${E('Voyage '+t.title+' : '+location.origin+location.pathname+'#t-'+t.id)}`;
+  const dues=(t.items||[]).filter(i=>i.due&&!i.paid).length;
+  m.innerHTML=`<a href="${g}" target="_blank" rel="noopener">Google Agenda<small>Ajoute les dates du voyage</small></a><button type="button" id="tIcs">iPhone, Outlook, autre agenda<small>Le voyage${dues?` + ${dues} échéance${dues>1?'s':''} à payer`:''}${t.rt?' + les étapes':''}, avec rappels</small></button>`;
+  $('tIcs').onclick=()=>{const ics=tripIcs(t);const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);a.download=(t.title||'voyage').replace(/[^\w\- ]+/g,'')+'.ics';document.body.appendChild(a);a.click();a.remove();m.hidden=true};
+}
+document.addEventListener('click',e=>{const m=$('tCalM');if(!m)return;if(e.target.closest('#tCal')){const t=trips[location.hash.slice(3)];if(!t||!t.dep||!t.ret){alert('Indiquez d\'abord les dates du voyage.');return}calMenu(t);m.hidden=!m.hidden}else if(!e.target.closest('#tCalM'))m.hidden=true});
+
+/* ---------- Mode « aujourd'hui » pendant le voyage ---------- */
+let todayFor='';
+async function renderToday(t){
+  const today=todayStr(),box=$('tTodayBox');const on=!!(t.dep&&t.ret&&today>=t.dep&&today<=t.ret);
+  if(box.hidden===on)box.hidden=!on;if(!on)return;
+  const key=t.id+today+(t.acts||[]).map(a=>a.on?1:0).join('');if(todayFor===key)return;todayFor=key;
+  if(store.get('todaySeen','')!==t.id+today){store.set('todaySeen',t.id+today);store.set('sec:tSecs',"Aujourd'hui");setupSecs()}
+  const n=days(t.dep,t.ret)+1,k=days(t.dep,today)+1,d=D.find(x=>x.id===t.dest);
+  let plan='',place=d?d.city:t.place,acts=[];
+  if(d){const P=programme(d,{dep:t.dep,ret:t.ret});const it=P.list.find(x=>x.day===today);if(it){const a=it.a;plan=a?`<b>${esc(a[0])}</b><br><span class="mut">${esc(a[1])}</span>`:`<b>${esc(it.t)}</b><br><span class="mut">${esc(it.s)}</span>`;if(a)acts=[a[0]]}}
+  if(t.rt){const s=t.rt.stops.find(x=>today>=x.dep&&today<x.ret)||t.rt.stops[t.rt.stops.length-1];place=s.name;const nx=t.rt.stops.find(x=>x.dep===today&&x!==t.rt.stops[0]);plan=nx?`<b>Route vers ${esc(nx.name)}</b><br>${A(`https://www.google.com/maps/dir/?api=1&destination=${E(nx.name)}&travelmode=driving`,'Lancer l\'itinéraire')}`:`<b>Étape : ${esc(s.name)}</b>`}
+  const todo=(t.acts||[]).filter(a=>a.on).map(a=>a.t.replace(/^Découvrir /,''));if(!acts.length)acts=todo.slice(0,3);
+  const route=acts.length?`https://www.google.com/maps/dir/?api=1&destination=${E(acts[acts.length-1]+' '+place)}${acts.length>1?'&waypoints='+E(acts.slice(0,-1).map(a=>a+' '+place).join('|')):''}`:'';
+  $('tTodayH').textContent=`Aujourd'hui · jour ${k} sur ${n}`;
+  $('tToday').innerHTML=`<div class="today"><div class="tdwx" id="tdWx"><span class="mut">Météo du jour…</span></div>
+   <div><h3 class="ckg" style="margin-top:0">Au programme</h3>${plan||'<span class="mut">Rien de prévu : profitez !</span>'}</div>
+   ${todo.length?`<div><h3 class="ckg">Vos activités cochées</h3><ul class="vl">${todo.map(a=>`<li><b>${esc(a)}</b><span class="lk">${A(`https://www.google.com/maps/dir/?api=1&destination=${E(a+' '+place)}`,'Y aller')}${A(L.map(a+' '+place),'Horaires')}</span></li>`).join('')}</ul></div>`:''}
+   <div class="lk">${route?A(route,'🧭 Itinéraire de la journée'):''}${A('https://www.google.com/maps/search/restaurants/','🍽 Restos autour de moi')}${A('https://www.google.com/maps/search/pharmacie/','💊 Pharmacie')}${A('https://www.google.com/maps/search/distributeur+de+billets/','🏧 Distributeur')}</div></div>`;
+  try{const g=t.rt?(t.rt.stops.find(x=>x.name===place)||t.rt.stops[0]):await LIVE.geo(place,t.cc||(d&&d.cc));const f=(await LIVE.forecast(g.lat,g.lon,today,today))[0];
+    $('tdWx').innerHTML=`<b>${WMO(f.c)}</b><span>${Math.round(f.mx)}° / ${Math.round(f.mn)}°</span><span class="mut">Pluie ${f.p??0} %</span><span class="mut">à ${esc(place)}</span>`}catch(e){$('tdWx').innerHTML='<span class="mut">Météo indisponible.</span>'}
+}
+{const _pt=plusTrip;plusTrip=function(t){_pt(t);if(t)renderToday(t).catch(()=>{})}}

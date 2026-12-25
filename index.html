@@ -114,7 +114,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
   </div></section>
   <div class="wrap">
     <div class="resbar"><div><h2 id="rt">…</h2><div class="mut" id="rs"></div></div>
-      <label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
+      <button type="button" class="btn" id="surprise" style="align-self:end">🎲 Surprends-nous</button><label class="f" style="width:220px">Trier par<select id="sort"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div>
     <div class="grid" id="res"></div>
   </div>
 </main>
@@ -216,6 +216,10 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .sug2{min-width:260px}
 .rtl{display:grid!important;gap:8px}
 .mhide{display:none!important}
+.calm2{position:relative}.calmenu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:240px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid}
+.calmenu a,.calmenu button{display:block;text-align:left;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;background:none;border:0;font:inherit;cursor:pointer}.calmenu a:hover,.calmenu button:hover{background:var(--sea2)}.calmenu small{display:block;color:var(--mut)}
+.today{display:grid;gap:12px}.today .big{font-size:22px;font-weight:800}.tdwx{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--sea2);border-radius:12px;padding:12px}.tdwx b{font-size:20px}
+.spin a.card{transition:transform .15s,box-shadow .15s}.spin a.card.hl{transform:scale(1.03);box-shadow:0 0 0 3px var(--sea)}
 body.pollmode header.top{display:none!important}body.pollmode header.top nav,body.pollmode header.top form,body.pollmode footer.f,body.pollmode #cmpBar{display:none!important}
 .pgrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.pgrp summary{cursor:pointer;display:flex;gap:8px;align-items:center}.pgrp summary small{color:var(--mut)}.pgrp summary .lnk{margin-left:auto;font-size:13px}.pgrp .chk{margin-top:6px}
 .pd{display:flex;gap:8px;align-items:center;margin-bottom:8px}.pd input{flex:1;min-width:0}.pd .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer}
@@ -415,9 +419,10 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <label class="f">Budget (€)<input type="number" id="tBud" min="0" step="50"></label>
       <label class="f">Statut<select id="tStat"><option value="choisi">Choisi, en préparation</option><option value="reserve">Réservé</option><option value="fini">Terminé</option></select></label>
     </div>
-    <div class="tstrip box tc"><div><span class="mut">Départ dans</span> <b class="cd" id="tCd"></b></div><div id="tDestLink"></div><button class="btn sm" id="delTrip" style="color:var(--coral)">Supprimer ce voyage</button></div>
+    <div class="tstrip box tc"><div><span class="mut">Départ dans</span> <b class="cd" id="tCd"></b></div><div id="tDestLink"></div><div class="calm2"><button type="button" class="btn sm" id="tCal">📅 Ajouter au calendrier</button><div class="calmenu" id="tCalM" hidden></div></div><button class="btn sm" id="delTrip" style="color:var(--coral)">Supprimer ce voyage</button></div>
     <nav class="secnav" data-secs="tSecs"></nav>
     <div class="secs" id="tSecs">
+      <div class="box" id="tTodayBox" hidden data-sec="Aujourd'hui"><h2 id="tTodayH">Aujourd'hui</h2><div id="tToday"></div></div>
       <div class="box" data-sec="Réservations"><div class="hd" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Réservations</h2><button class="btn sm dark" id="addItem">+ Ajouter</button></div>
         <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
         <div class="sum" id="tSum"></div>
@@ -449,13 +454,13 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798031300"></script>
-<script src="live.js?v=1798031300"></script>
-<script src="app.js?v=1798031300"></script>
-<script src="extra.js?v=1798031300"></script>
-<script src="ski.js?v=1798031300"></script>
-<script src="world.js?v=1798031300"></script>
-<script src="plus.js?v=1798033000"></script>
-<script src="poll.js?v=1798032600"></script>
+<script src="config.js?v=1798120000"></script>
+<script src="live.js?v=1798120000"></script>
+<script src="app.js?v=1798120000"></script>
+<script src="extra.js?v=1798120000"></script>
+<script src="ski.js?v=1798120000"></script>
+<script src="world.js?v=1798120000"></script>
+<script src="plus.js?v=1798120100"></script>
+<script src="poll.js?v=1798120000"></script>
 </body>
 </html>

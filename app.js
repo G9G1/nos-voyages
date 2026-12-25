@@ -48,7 +48,7 @@ const AIRX={LUX:{acc:0,eu:1,far:1},FRA:{acc:50,eu:.95,far:.85,how:'2 h 30 en voi
   BRU:{acc:45,eu:.9,far:.88,how:'2 h 30 en train'},CRL:{acc:45,eu:.7,far:1,how:'2 h en voiture, vols low cost'},CDG:{acc:70,eu:.95,far:.82,how:'1 h 50 en TGV'},ORY:{acc:75,eu:.92,far:.88,how:'2 h 30 en TGV + transport'},BVA:{acc:80,eu:.7,far:1,how:'3 h 30, vols low cost'},
   SXB:{acc:35,eu:1,far:1,how:'2 h en train'},BSL:{acc:50,eu:.85,far:1,how:'3 h en voiture ou train'},CGN:{acc:45,eu:.85,far:.95,how:'2 h 30 en voiture'},DUS:{acc:55,eu:.9,far:.88,how:'3 h en voiture'},AMS:{acc:70,eu:.92,far:.85,how:'4 h en voiture ou train'}};
 /* Destinations accessibles en train ou en voiture depuis la Lorraine */
-const LAND={vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77]};
+const LAND={prague:[50.08,14.43],barcelone:[41.39,2.17],vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77]};
 const landKm=d=>Math.round(kmBetween(49.36,6.17,LAND[d.id][0],LAND[d.id][1])*1.25);
 const hhm=h=>Math.floor(h)+' h'+(h%1>.25?' '+String(Math.round(h%1*60)).padStart(2,'0'):'');
 /* Niveau adapté au budget : si le budget est large, on passe en 5★ et sorties haut de gamme */
@@ -172,7 +172,7 @@ function renderSki(){
 /* ---------- blocs réutilisés ---------- */
 function actHTML(d,a,s,withBadge=true){
   const [t,sub,q,tk,vid,pg]=a;const [k,lab]=rv(a);
-  const links=[vid?A(vid,'▶ Vidéo TikTok','tt'):'',A(pg?'https://www.tiktok.com/'+pg:L.tt(tk||d.fb),vid?'Plus de vidéos':'Vidéos TikTok','tt'),A(L.yt(q+' vlog'),'YouTube','yt')];
+  const links=[vid?A(vid,'▶ Vidéo TikTok','tt'):'',pg?A('https://www.tiktok.com/'+pg,vid?'Plus de vidéos':'Vidéos TikTok','tt'):'',A(L.yt(q+' vlog'),'YouTube','yt')];
   if(k!=='free')links.push(A(L.vi(q),'Réserver'));
   links.push(A(L.map(q+' '+d.city),'Horaires'));
   return {t,sub,lab,k,links:links.join('')};
@@ -455,6 +455,6 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798024300').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798120000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
