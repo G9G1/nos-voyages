@@ -81,7 +81,7 @@ const FICHE=(()=>{
     const nights=Math.max(1,days(s.dep,s.ret));
     const seen=new Set();const pool=[];
     const add=x=>{const k=norm(x.n);if(!k||seen.has(k))return;seen.add(k);pool.push(x)};
-    const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société|university|human settlement|bataille|guerre|pandémie|épidémie|marée noire|colonie|catastrophe|élection|cyclone|naufrage|accident|attentat|battle|war|pandemic|disaster|event|événement|organisation|parti|diocèse|circonscription)\b/i;
+    const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société|university|human settlement|bataille|guerre|pandémie|épidémie|marée noire|colonie|catastrophe|élection|cyclone|naufrage|accident|attentat|battle|war|pandemic|disaster|event|événement|organisation|parti|diocèse|circonscription|administrative|division|bibliothèque|library|archives|ministère|ambassade|tribunal|prison)\b/i;
     (sg||[]).filter(x=>!ADM.test(x.d||'')).forEach(x=>add({n:x.n,d:x.d,lat:x.lat,lon:x.lon}));
     (vy&&vy.items||[]).filter(x=>x.type==='voir'||x.type==='faire').sort((a,b)=>(b.lat!=null)-(a.lat!=null)).slice(0,25).forEach(x=>add({n:x.name,d:x.desc,lat:x.lat,lon:x.lon,price:x.price,hours:x.hours}));
     (wd||[]).filter(x=>!ADM.test(x.d||'')&&norm(x.n)!==norm(city)&&!/île|ile|island|océan|mer |archipel|aéroport|airport/i.test(x.d+' ')).forEach(x=>add(x));
