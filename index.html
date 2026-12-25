@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nos voyages</title>
+<title>Ailleurs · où partir avec votre budget</title>
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Planificateur de voyages interactif aux couleurs chaudes (terracotta et orange coucher de soleil) : on choisit les dates, le nombre de voyageurs et un budget maximum, et la page liste les destinations qui rentrent dans le budget avec météo, vols, hôtels 4 et 5 étoiles, Airbnb, location de voiture et activités avec vidéos TikTok et vlogs YouTube. Un espace Réservé garde les voyages réservés avec échéances de paiement et activités à cocher. Style magazine de voyage bleu océan et corail.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,9 +45,9 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 @media(max-width:900px){header.top{position:static}}
 </style>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30">Nos voyages</a>
+  <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30"><span>Ailleurs</span></a>
   <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Chercher une destination (ex. Martinique)" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
-  <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
+  <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="out" id="gear" hidden title="Paramètres" aria-label="Paramètres"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
 </div></header>
 
 <!-- ============ RECHERCHE ============ -->
@@ -88,6 +88,50 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .meter i.over{background:#d23c3c}
 .card p{margin:0;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+/* ---- photos des fiches ---- */
+.dh{position:relative;overflow:hidden;isolation:isolate}.dh>.wrap{position:relative;z-index:1}
+.slides{position:absolute;inset:0;z-index:0;pointer-events:none}
+.slides i{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease;will-change:transform,opacity}
+.slides i.on{opacity:1}.slides i.kb1{animation:kb1 14s ease-out forwards}.slides i.kb2{animation:kb2 14s ease-out forwards}
+@keyframes kb1{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}@keyframes kb2{from{transform:scale(1.14) translate(2%,1%)}to{transform:scale(1.03) translate(0,0)}}
+.dh.hasph::after{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(14,10,12,.82) 0%,rgba(14,10,12,.55) 45%,rgba(14,10,12,.15) 100%),linear-gradient(0deg,rgba(14,10,12,.6),transparent 45%)}
+.dh.hasph{min-height:430px;display:flex;align-items:flex-end}.dh.hasph>.wrap{width:100%}
+.dh.hasph .qh img{display:none}.dh.hasph .qh{grid-template-columns:minmax(0,1fr)}
+.dh.hasph .bd{background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dh.hasph .tbar{background:rgba(18,14,16,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1)}
+.dh h1{letter-spacing:-.02em}
+@media(prefers-reduced-motion:reduce){.slides i{animation:none!important}}
+.holn{flex-basis:100%;margin-top:2px}.holn .bd{background:#d23c3c!important;color:#fff!important;font-size:13px}
+/* photos des cartes */
+.card .cimg{margin:-18px -18px 2px;height:150px;border-radius:16px 16px 0 0;background:linear-gradient(135deg,#3a2a24,#5a3524);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.card .cimg::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.25),transparent 60%)}
+.card .cimg.ok{animation:fadeIn .5s ease}@keyframes fadeIn{from{opacity:.3}to{opacity:1}}
+.card .cact{top:12px;right:12px}.card .cact button{background:rgba(255,255,255,.92);backdrop-filter:blur(4px)}
+.card{overflow:hidden}
+/* formulaire */
+.frow:has(.holnote:empty){display:none}.optrow{grid-column:1/-1;position:relative}.optrow .reset{position:absolute;right:0;top:2px;z-index:1}.optrow details.more summary{margin-right:130px}
+.frow{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:-2px}
+.holnote .bd{background:#d23c3c;color:#fff;font-size:13px;padding:5px 10px}
+.reset{margin-left:auto;background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer;min-height:32px}
+.reset:hover{color:var(--ink);border-color:var(--mut)}
+details.more summary{color:var(--ink)!important;background:rgba(224,122,60,.12);border:1px solid rgba(224,122,60,.35);border-radius:12px;padding:8px 14px;width:fit-content;max-width:100%;flex-wrap:wrap}
+details.more summary:hover{background:rgba(224,122,60,.2)}
+details.more summary em{font-style:normal;font-weight:500;font-size:13px;color:var(--mut)}details.more[open] summary em{display:none}
+details.more{border-top:0!important;padding-top:0!important}
+.moreIn .tog{font-size:13px!important;font-weight:500!important;gap:8px;min-height:28px}.moreIn .tog input{width:16px!important;height:16px!important;accent-color:#e07a3c}
+.moreIn select{max-width:320px;min-height:42px;padding:8px 12px;font-size:15px}.moreIn .f{font-size:13px}
+/* paramètres */
+.acct>div{max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:0!important}
+.ahd{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 6px}.ax{background:none;border:0;font-size:28px;color:var(--mut);cursor:pointer;line-height:1}
+.atabs{display:flex;gap:4px;padding:6px 22px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.atabs button{flex:none;min-width:auto;background:none;border:0;padding:10px 10px!important;font-size:14px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}.atabs button[aria-selected=true]{color:var(--ink);border-color:#e07a3c}
+.acct section{padding:16px 22px 22px}.acct h3{font-size:16px;margin:16px 0 8px}
+.arow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.arow span{color:var(--mut)}
+.aform{display:grid;gap:10px}.abtn{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.amsg{font-size:14px;margin:6px 0 0;color:var(--coral)}.amsg.ok{color:#2f9a5b}.amsg:empty{display:none}
+.aok{color:#2f9a5b;font-weight:700}.aok small{display:block;font-weight:500;color:var(--mut)}.ano{color:var(--mut);font-weight:600}
+.mfas ol{padding-left:18px;font-size:14px}.qrw{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}#aQr{background:#fff;padding:8px;border-radius:10px}#aQr img,#aQr canvas{display:block}.qrw code{font-size:14px;word-break:break-all;max-width:240px}
+header.top .logo span{background:linear-gradient(90deg,#fff,#ffd2a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.01em}
 /* ---- nouvelle accueil ---- */
 .search{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#5a2a1c 0%,#2a1a1f 45%,#16131a 100%)!important}
 #heroMap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -144,14 +188,15 @@ header.top .qs input{background:rgba(255,255,255,.1)!important;color:#fff!import
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Comment partir ?</div><div class="chips" id="trm"><button type="button" class="chip" data-t="avion">✈ Avion</button><button type="button" class="chip" data-t="train">🚆 Train</button><button type="button" class="chip" data-t="car">🚗 Voiture</button></div></div>
       <label class="f m-sol"><span id="fromL">Gare de départ</span><input id="from" autocomplete="off" placeholder="Thionville"></label>
       <label class="f m-sol"><span id="backL">Gare de retour</span><input id="back" autocomplete="off" placeholder="Thionville"></label>
-      <details class="more" id="moreOpt"><summary><span>Plus d'options</span><small id="moreSum"></small></summary><div class="moreIn">
+      <div class="frow" id="holRow"><div id="holNote" class="holnote"></div></div>
+      <div class="optrow"><button type="button" class="reset" id="reset">↺ Réinitialiser</button><details class="more" id="moreOpt"><summary><span>⚙ Plus d'options</span><small id="moreSum"></small><em>Aéroport, vols directs, hors saison…</em></summary><div class="moreIn">
       <label class="f m-air">Aéroport de départ<select id="air"></select></label>
       <div style="display:grid;gap:10px;align-content:end">
         <label class="tog m-air"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
         <label class="tog m-ski"><input type="checkbox" id="skiRent"> Ski : louer le matériel (décochez si vous avez le vôtre)</label>
         <label class="tog"><input type="checkbox" id="cheap"> Montrer aussi les voyages bien moins chers que mon budget</label>
-      </div></div></details>
+      </div></div></details></div>
     </form>
   </div></section>
   <div class="wrap">
@@ -503,21 +548,37 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg .acts2{justify-content:flex-end}
 </style>
 <footer class="f"><div class="wrap">Prix estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
-<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Nos voyages</h2><p style="color:var(--mut)">Connectez-vous pour voir et modifier vos voyages.</p>
+<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)">Connectez-vous pour voir et modifier vos voyages.</p>
 <form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label>
-<p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
+<div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
+<div class="dlg acct" id="acct" hidden><div role="dialog" aria-modal="true" aria-labelledby="acctH">
+<div class="ahd"><h2 id="acctH">Paramètres</h2><button type="button" class="ax" data-close aria-label="Fermer">×</button></div>
+<div class="atabs" role="tablist"><button type="button" data-t="compte" aria-selected="true">Mon compte</button><button type="button" data-t="secu" aria-selected="false">Sécurité</button><button type="button" data-t="pref" aria-selected="false">Préférences</button><button type="button" data-t="data" aria-selected="false">Données</button></div>
+<section data-p="compte"><div class="arow"><span>Email</span><b id="aEmail"></b></div><div class="arow"><span>Dernière connexion</span><b id="aLast"></b></div>
+<h3>Changer le mot de passe</h3><form id="aPwF" class="aform"><input type="email" autocomplete="username" hidden><label class="f">Mot de passe actuel<input id="aPw0" type="password" autocomplete="current-password" required></label><label class="f">Nouveau mot de passe<input id="aPw1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Confirmer le nouveau<input id="aPw2" type="password" autocomplete="new-password" minlength="8" required></label><div class="abtn"><button class="btn pri" type="submit">Changer le mot de passe</button><button class="lnk" type="button" id="aPwMail">Recevoir plutôt un lien par email</button></div><p class="amsg" id="aPwMsg"></p></form>
+<button type="button" class="btn" id="aOut" style="margin-top:8px">Se déconnecter</button></section>
+<section data-p="secu" hidden><h3>Double authentification (MFA)</h3><p class="pn">En plus du mot de passe, un code à 6 chiffres affiché par une application (Google Authenticator, Microsoft Authenticator, 1Password…) est demandé à chaque connexion.</p>
+<div id="aMfaOn" hidden><p class="aok">✓ Activée <small id="aMfaList"></small></p><button type="button" class="btn" id="aMfaDel">Désactiver</button></div>
+<div id="aMfaOff"><p class="ano">Non activée</p><div class="aform"><label class="f">Mot de passe actuel<input id="aMfaPw" type="password" autocomplete="current-password"></label><div class="abtn"><button type="button" class="btn pri" id="aMfaStart">Activer la double authentification</button></div></div></div>
+<div id="aMfaSetup" hidden class="mfas"><ol><li>Ouvrez votre application d'authentification et scannez ce QR code (ou tapez la clé).</li><li>Tapez le code à 6 chiffres qu'elle affiche.</li></ol><div class="qrw"><div id="aQr"></div><code id="aKey"></code></div><div class="aform"><label class="f">Code à 6 chiffres<input id="aMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label><div class="abtn"><button type="button" class="btn pri" id="aMfaOk">Valider</button></div></div></div>
+<p class="amsg" id="aMfaMsg"></p></section>
+<section data-p="pref" hidden><h3>Recherche par défaut</h3><form id="aPrefF" class="aform"><label class="f">Aéroport de départ<select id="pAir"></select></label><label class="f">Gare ou ville de départ<input id="pFrom" autocomplete="off"></label><label class="f">Voyageurs<input id="pPax" type="number" min="1" max="12"></label><label class="f">Moyen de transport<select id="pTr"><option value="avion">Avion</option><option value="train">Train</option><option value="car">Voiture</option></select></label><div class="abtn"><button class="btn pri" type="submit">Enregistrer</button></div><p class="amsg" id="aPrefMsg"></p></form></section>
+<section data-p="data" hidden><h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>Enregistrés en ligne, partagés à deux</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
+</div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <script src="config.js?v=1798121000"></script>
-<script src="live.js?v=1798122100"></script>
-<script src="app.js?v=1798121000"></script>
-<script src="extra.js?v=1798122200"></script>
+<script src="live.js?v=1798123000"></script>
+<script src="app.js?v=1798123000"></script>
+<script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798121000"></script>
-<script src="plus.js?v=1798121000"></script>
-<script src="fiche.js?v=1798122300"></script>
-<script src="globe.js?v=1798122000"></script>
-<script src="hero.js?v=1798122400"></script>
+<script src="plus.js?v=1798123000"></script>
+<script src="fiche.js?v=1798123000"></script>
+<script src="globe.js?v=1798123000"></script>
+<script src="hero.js?v=1798123000"></script>
+<script src="look.js?v=1798123100"></script>
+<script src="account.js?v=1798123100"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>

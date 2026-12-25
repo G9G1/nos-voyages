@@ -328,7 +328,7 @@ $('surprise').addEventListener('click',()=>{
 /* ---------- Ajouter au calendrier (Google Agenda ou fichier .ics) ---------- */
 const icsD=d=>d.replace(/-/g,'');const icsT=s=>String(s||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\n/g,'\\n');
 function tripIcs(t){
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nos voyages//FR','CALSCALE:GREGORIAN'];const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ailleurs//FR','CALSCALE:GREGORIAN'];const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const ev=(uid,dep,ret,sum,desc,alarms)=>{L.push('BEGIN:VEVENT','UID:'+uid+'@nos-voyages','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+icsD(dep),'DTEND;VALUE=DATE:'+icsD(ret),'SUMMARY:'+icsT(sum));if(desc)L.push('DESCRIPTION:'+icsT(desc));
     (alarms||[]).forEach(a=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsT(sum),'TRIGGER:-P'+a+'D','END:VALARM'));L.push('END:VEVENT')};
   const url=location.origin+location.pathname+'#t-'+t.id;

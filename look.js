@@ -1,0 +1,58 @@
+/* Visuel : photos qui défilent en haut des fiches, photos sur les cartes, note vacances près des dates */
+const LOOK=(()=>{
+  const C={get(k){try{const v=JSON.parse(localStorage.getItem(k));if(v&&Date.now()-v.t<30*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
+  const BAD=/\b(map|carte|karte|flag|drapeau|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
+  async function commons(q,cat){
+    const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+' incategory:'+cat)}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1920&format=json&origin=*`;
+    const j=await (await fetch(u)).json();
+    return Object.values(j.query&&j.query.pages||{}).sort((a,b)=>a.index-b.index).filter(p=>{const i=p.imageinfo&&p.imageinfo[0];return i&&i.width>i.height*1.3&&i.width>=1800&&!BAD.test(p.title)&&!/\.(svg|gif|tiff?)$/i.test(p.title)}).map(p=>p.imageinfo[0].thumburl);
+  }
+  async function enName(t){try{const j=await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&titles=${E(t)}&prop=langlinks&lllang=en&redirects=1&format=json&origin=*`)).json();const p=Object.values(j.query.pages)[0];return p.langlinks&&p.langlinks[0]['*']||''}catch(e){return ''}}
+  async function photos(names){
+    const key='ph2:'+names.join('|');const c=C.get(key);if(c)return c;
+    const out=[];const add=l=>{for(const u of l)if(!out.includes(u))out.push(u)};
+    const n0=names[0];
+    try{add(await commons('"'+n0+'"','Quality_images'))}catch(e){}
+    if(out.length<5){const en=await enName(n0);if(en&&en!==n0){try{add(await commons('"'+en.replace(/\s*\(.*\)/,'')+'"','Quality_images'))}catch(e){}}}
+    for(const n of names.slice(1))if(out.length<5){try{add(await commons('"'+n+'"','Quality_images'))}catch(e){}}
+    if(out.length<3){try{add(await commons(n0,'Featured_pictures_on_Wikimedia_Commons'))}catch(e){}}
+    const r=out.slice(0,7);C.set(key,r);return r;
+  }
+  const timers=new Map();
+  async function slides(sec,names){
+    if(!sec)return;const tok=names.join('|');sec.dataset.ph=tok;
+    let box=sec.querySelector('.slides');if(!box){box=document.createElement('div');box.className='slides';box.setAttribute('aria-hidden','true');sec.prepend(box)}
+    clearInterval(timers.get(sec));box.innerHTML='';sec.classList.remove('hasph');
+    let list=[];try{list=await photos(names)}catch(e){}
+    if(sec.dataset.ph!==tok||!list.length)return;
+    let k=0;const show=()=>{const url=list[k%list.length];const im=new Image();im.onload=()=>{if(sec.dataset.ph!==tok)return;const i=document.createElement('i');i.style.backgroundImage=`url("${url}")`;i.className=(k%2?'kb2':'kb1');box.appendChild(i);requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.add('on')));sec.classList.add('hasph');while(box.children.length>2)box.firstChild.remove();k++};im.onerror=()=>{list.splice(k%list.length,1);if(list.length)show()};im.src=url};
+    show();if(list.length>1)timers.set(sec,setInterval(()=>{if(!sec.closest('main').hidden&&!document.hidden)show()},6500));
+  }
+  /* photos sur les cartes de résultats */
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);fillCard(e.target)}),{rootMargin:'200px'}):null;
+  async function fillCard(el){const n=el.dataset.img;if(!n)return;let w=null;try{w=await LIVE.wiki(n)}catch(e){}
+    if(!w||!w.img){const n2=el.dataset.img2;if(n2){try{w=await LIVE.wiki(n2)}catch(e){}}}
+    if(w&&w.img){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
+  function cards(){document.querySelectorAll('#res a.card,#favL a.card').forEach(a=>{if(a.querySelector('.cimg'))return;const h=decodeURIComponent(a.getAttribute('href')||'');let n='',n2='';
+    if(h.startsWith('#d-')){const d=D.find(x=>x.id===h.slice(3));if(d){n=d.n;n2=d.city}}else if(h.startsWith('#q-')){n=h.slice(3).split('~')[0]}else if(h.startsWith('#c-')){n=cName(h.slice(3).toUpperCase())}
+    if(!n)return;const c=document.createElement('div');c.className='cimg';c.dataset.img=n;if(n2)c.dataset.img2=n2;a.prepend(c);io?io.observe(c):fillCard(c)})}
+  return {slides,cards,photos};
+})();
+{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d)LOOK.slides(document.querySelector('#vD .dh'),[d.n,d.city]);return r}}
+{const _rq=renderQuery;renderQuery=async function(q){const p=_rq(q);const n=decodeURIComponent(q).split('~')[0];LOOK.slides(document.querySelector('#vQ .dh'),[n]);return p}}
+{const _rc=renderCountry;renderCountry=async function(cc){const p=_rc(cc);LOOK.slides(document.querySelector('#vC .dh'),[cName(cc.toUpperCase())]);return p}}
+{const _rr=renderResults;renderResults=function(){_rr();LOOK.cards();
+  const b=typeof holBadge==='function'?holBadge(S.dep,S.ret):'';if($('rs'))$('rs').querySelectorAll('.bd').forEach(x=>x.remove());if($('holNote'))$('holNote').innerHTML=b}}
+new MutationObserver(()=>LOOK.cards()).observe(document.body,{childList:true,subtree:true});
+/* note vacances scolaires dans la barre de dates des fiches (au lieu des badges) */
+{const _mb=mountBar;mountBar=function(id){_mb(id);const el=$(id);if(!el)return;const b=typeof holBadge==='function'?holBadge(S.dep,S.ret):'';if(b)el.insertAdjacentHTML('beforeend',`<div class="holn">${b}</div>`)}}
+{const clean=()=>['dB','qB'].forEach(i=>{const e=$(i);if(e)e.querySelectorAll('.bd').forEach(x=>{if(/Vacances|vacances/.test(x.textContent))x.remove()})});
+ new MutationObserver(clean).observe(document.body,{childList:true,subtree:true})}
+/* bouton Réinitialiser */
+$('reset')&&$('reset').addEventListener('click',()=>{
+  const dep=addDays(todayStr(),14+((6-new Date().getDay()+7)%7));
+  Object.assign(S,{dep,ret:addDays(dep,7),pax:2,bud:2000,budIn:2000,budMode:'total',tags:[],tr:'avion',air:'LUX',direct:false,off:false,cheap:false,sort:'price'});store.set('search',S);
+  ['direct','off','cheap'].forEach(i=>{if($(i))$(i).checked=false});if($('air'))$('air').value='LUX';if($('sort'))$('sort').value='price';
+  syncForm();document.querySelectorAll('#tags .chip').forEach(c=>c.setAttribute('aria-pressed','false'));const av=document.querySelector('#trm [data-t=avion]');if(av)av.click();
+  $('sf').dispatchEvent(new Event('change'));renderResults();
+});
