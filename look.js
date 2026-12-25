@@ -1,22 +1,25 @@
 /* Visuel : photos qui défilent en haut des fiches, photos sur les cartes, note vacances près des dates */
 const LOOK=(()=>{
   const C={get(k){try{const v=JSON.parse(localStorage.getItem(k));if(v&&Date.now()-v.t<30*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
-  const BAD=/\b(map|carte|karte|flag|drapeau|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
+  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
   async function commons(q,cat){
-    const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+' incategory:'+cat)}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1920&format=json&origin=*`;
+    const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+(cat?' incategory:'+cat:''))}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1280&format=json&origin=*`;
     const j=await (await fetch(u)).json();
     return Object.values(j.query&&j.query.pages||{}).sort((a,b)=>a.index-b.index).filter(p=>{const i=p.imageinfo&&p.imageinfo[0];return i&&i.width>i.height*1.3&&i.width>=1800&&!BAD.test(p.title)&&!/\.(svg|gif|tiff?)$/i.test(p.title)}).map(p=>p.imageinfo[0].thumburl);
   }
   async function enName(t){try{const j=await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&titles=${E(t)}&prop=langlinks&lllang=en&redirects=1&format=json&origin=*`)).json();const p=Object.values(j.query.pages)[0];return p.langlinks&&p.langlinks[0]['*']||''}catch(e){return ''}}
-  async function photos(names){
-    const key='ph2:'+names.join('|');const c=C.get(key);if(c)return c;
+  const split=ns=>{const o=[];ns.forEach(n=>String(n||'').split(/\s*[+&,]\s*|\s+et\s+/).map(x=>x.replace(/\s*\(.*?\)/,'').trim()).filter(Boolean).forEach(x=>{if(!o.includes(x))o.push(x)}));return o};
+  async function photos(names){names=split(names);
+    const key='ph4:'+names.join('|');const c=C.get(key);if(c)return c;
     const out=[];const add=l=>{for(const u of l)if(!out.includes(u))out.push(u)};
     const n0=names[0];
     try{add(await commons('"'+n0+'"','Quality_images'))}catch(e){}
     if(out.length<5){const en=await enName(n0);if(en&&en!==n0){try{add(await commons('"'+en.replace(/\s*\(.*\)/,'')+'"','Quality_images'))}catch(e){}}}
+    for(const n of names.slice(1))if(out.length<5){const en=await enName(n);if(en&&en!==n){try{add(await commons('"'+en.replace(/\s*\(.*\)/,'')+'"','Quality_images'))}catch(e){}}}
     for(const n of names.slice(1))if(out.length<5){try{add(await commons('"'+n+'"','Quality_images'))}catch(e){}}
     if(out.length<3){try{add(await commons(n0,'Featured_pictures_on_Wikimedia_Commons'))}catch(e){}}
-    const r=out.slice(0,7);C.set(key,r);return r;
+    for(const n of names)if(out.length<3){try{add(await commons(n+' paysage',''))}catch(e){}}
+    const r=out.slice(0,7);if(r.length)C.set(key,r);return r;
   }
   const timers=new Map();
   async function slides(sec,names){
@@ -25,14 +28,20 @@ const LOOK=(()=>{
     clearInterval(timers.get(sec));box.innerHTML='';sec.classList.remove('hasph');
     let list=[];try{list=await photos(names)}catch(e){}
     if(sec.dataset.ph!==tok||!list.length)return;
-    let k=0;const show=()=>{const url=list[k%list.length];const im=new Image();im.onload=()=>{if(sec.dataset.ph!==tok)return;const i=document.createElement('i');i.style.backgroundImage=`url("${url}")`;i.className=(k%2?'kb2':'kb1');box.appendChild(i);requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.add('on')));sec.classList.add('hasph');while(box.children.length>2)box.firstChild.remove();k++};im.onerror=()=>{list.splice(k%list.length,1);if(list.length)show()};im.src=url};
+    const small=u=>u.replace(/\/1280px-/,'/500px-');
+    {const i=document.createElement('i');i.className='lo on';i.style.backgroundImage=`url("${small(list[0])}")`;box.appendChild(i);sec.classList.add('hasph')}
+    let k=0;const show=()=>{const url=list[k%list.length];const im=new Image();im.onload=()=>{if(sec.dataset.ph!==tok)return;const i=document.createElement('i');i.style.backgroundImage=`url("${url}")`;i.className=(k%2?'kb2':'kb1');box.appendChild(i);requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.add('on')));sec.classList.add('hasph');setTimeout(()=>{while(box.children.length>2)box.firstChild.remove()},1700);k++};im.onerror=()=>{list.splice(k%list.length,1);if(list.length)show()};im.src=url};
     show();if(list.length>1)timers.set(sec,setInterval(()=>{if(!sec.closest('main').hidden&&!document.hidden)show()},6500));
   }
   /* photos sur les cartes de résultats */
   const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);fillCard(e.target)}),{rootMargin:'200px'}):null;
-  async function fillCard(el){const n=el.dataset.img;if(!n)return;let w=null;try{w=await LIVE.wiki(n)}catch(e){}
+  const BADW=/flag|drapeau|map|carte|locator|location|orthographic|projection|globe|relief|topograph|blason|coat|arms|svg|logo|emblem/i;
+  async function fillCard(el){const n=el.dataset.img;if(!n)return;
+    let l=[];try{l=await photos([n,el.dataset.img2].filter(Boolean))}catch(e){}
+    if(l.length){const u=l[0].replace(/\/1280px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${l[0]}")`;el.classList.add('ok')};im.src=u;return}
+    let w=null;try{w=await LIVE.wiki(n)}catch(e){}
     if(!w||!w.img){const n2=el.dataset.img2;if(n2){try{w=await LIVE.wiki(n2)}catch(e){}}}
-    if(w&&w.img){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
+    if(w&&w.img&&!BADW.test(w.img)){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
   function cards(){document.querySelectorAll('#res a.card,#favL a.card').forEach(a=>{if(a.querySelector('.cimg'))return;const h=decodeURIComponent(a.getAttribute('href')||'');let n='',n2='';
     if(h.startsWith('#d-')){const d=D.find(x=>x.id===h.slice(3));if(d){n=d.n;n2=d.city}}else if(h.startsWith('#q-')){n=h.slice(3).split('~')[0]}else if(h.startsWith('#c-')){n=cName(h.slice(3).toUpperCase())}
     if(!n)return;const c=document.createElement('div');c.className='cimg';c.dataset.img=n;if(n2)c.dataset.img2=n2;a.prepend(c);io?io.observe(c):fillCard(c)})}
