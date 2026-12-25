@@ -40,10 +40,10 @@ const FICHE=(()=>{
     C.set(k,d);return d;
   }
   /* ---- spécialités culinaires du pays ---- */
-  const FT='wd:Q746549 wd:Q2095 wd:Q19861951 wd:Q41415 wd:Q182940 wd:Q477248 wd:Q10943 wd:Q131419 wd:Q7802 wd:Q1778821 wd:Q3314483 wd:Q178359 wd:Q28803 wd:Q9266 wd:Q1251019 wd:Q2920963 wd:Q81799 wd:Q134768 wd:Q1640824 wd:Q12059814 wd:Q11004 wd:Q20136 wd:Q192874 wd:Q234868 wd:Q651931 wd:Q13360264 wd:Q3243034 wd:Q207123 wd:Q1323352 wd:Q40050';
+  const FT='wd:Q746549 wd:Q2095 wd:Q19861951 wd:Q182940 wd:Q41415 wd:Q10943';
   async function dishes(cc){
-    const k='fd1:'+cc;const c=C.get(k,60);if(c)return c;
-    const rows=await SP(`SELECT ?d ?dL ?ds ?sl WHERE{ ?c wdt:P297 "${cc}". FILTER NOT EXISTS{?c wdt:P31 wd:Q3024240} ?d wdt:P495 ?c. VALUES ?t {${FT}} ?d wdt:P31|wdt:P279 ?t. ?d wikibase:sitelinks ?sl. ?d rdfs:label ?dL FILTER(lang(?dL)="fr") OPTIONAL{?d schema:description ?ds FILTER(lang(?ds)="fr")} } ORDER BY DESC(?sl) LIMIT 60`);
+    const k='fd2:'+cc;const c=C.get(k,60);if(c)return c;
+    const rows=await SP(`SELECT ?d ?dL ?ds ?sl WHERE{ ?c wdt:P297 "${cc}". ?d wdt:P495 ?c. VALUES ?t {${FT}} ?d wdt:P31|wdt:P279 ?t. ?d wikibase:sitelinks ?sl. ?d rdfs:label ?dL FILTER(lang(?dL)="fr") OPTIONAL{?d schema:description ?ds FILTER(lang(?ds)="fr")} } ORDER BY DESC(?sl) LIMIT 60`);
     const seen=new Set(),out=[];
     for(const r of rows){const n=V(r,'dL');const nn=norm(n);if(!n||seen.has(nn)||/^Q\d+$/.test(n)||/cuisine|gastronomie|liste/i.test(n))continue;seen.add(nn);out.push({n:n[0].toUpperCase()+n.slice(1),d:V(r,'ds')||''});if(out.length>=10)break}
     C.set(k,out);return out;
@@ -74,7 +74,8 @@ const FICHE=(()=>{
     const nights=Math.max(1,days(s.dep,s.ret));
     const seen=new Set();const pool=[];
     const add=x=>{const k=norm(x.n);if(!k||seen.has(k))return;seen.add(k);pool.push(x)};
-    (sg||[]).forEach(x=>add({n:x.n,d:x.d,lat:x.lat,lon:x.lon}));
+    const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société)\b/i;
+    (sg||[]).filter(x=>!ADM.test(x.d||'')).forEach(x=>add({n:x.n,d:x.d,lat:x.lat,lon:x.lon}));
     (vy&&vy.items||[]).filter(x=>x.type==='voir'||x.type==='faire').sort((a,b)=>(b.lat!=null)-(a.lat!=null)).slice(0,25).forEach(x=>add({n:x.name,d:x.desc,lat:x.lat,lon:x.lon,price:x.price,hours:x.hours}));
     // ordre de visite : les plus connus d'abord, regroupés par quartier
     const geo=pool.filter(x=>x.lat!=null&&g&&km(g,x)<40),nog=pool.filter(x=>!(x.lat!=null&&g&&km(g,x)<40));
