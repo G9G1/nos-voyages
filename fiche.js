@@ -70,8 +70,8 @@ const FICHE=(()=>{
 
   /* ---- lieux à visiter dans un large rayon (îles, régions, pays) ---- */
   async function wide(lat,lon,r){
-    const k='fw1:'+lat.toFixed(1)+','+lon.toFixed(1)+':'+r;const c=C.get(k,30);if(c)return c;
-    const rows=await SP(`SELECT ?item ?itemLabel ?itemDescription ?sl ?loc WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "${r}". } ?item wikibase:sitelinks ?sl. FILTER(?sl>4) SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } } ORDER BY DESC(?sl) LIMIT 160`);
+    const k='fw2:'+lat.toFixed(1)+','+lon.toFixed(1)+':'+r;const c=C.get(k,30);if(c)return c;
+    const rows=await SP(`SELECT ?item ?itemLabel ?itemDescription ?sl ?loc WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc. bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "${r}". } ?item wikibase:sitelinks ?sl. FILTER(?sl>4) FILTER NOT EXISTS{?item wdt:P585 ?pt} FILTER NOT EXISTS{?item wdt:P580 ?st} FILTER NOT EXISTS{?item wdt:P576 ?ds} FILTER NOT EXISTS{?item wdt:P31 wd:Q5} SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". } } ORDER BY DESC(?sl) LIMIT 160`);
     const out=rows.map(b=>{const m=V(b,'loc')&&V(b,'loc').match(/Point\(([-\d.]+) ([-\d.]+)\)/);return {n:V(b,'itemLabel'),d:V(b,'itemDescription')||'',lat:m?+m[2]:null,lon:m?+m[1]:null}}).filter(x=>x.n&&!/^Q\d+$/.test(x.n)&&!/\b(1[5-9]|20)\d\d\b/.test(x.n));
     C.set(k,out);return out;
   }
@@ -81,7 +81,7 @@ const FICHE=(()=>{
     const nights=Math.max(1,days(s.dep,s.ret));
     const seen=new Set();const pool=[];
     const add=x=>{const k=norm(x.n);if(!k||seen.has(k))return;seen.add(k);pool.push(x)};
-    const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société)\b/i;
+    const ADM=/\b(ville|commune|préfecture|province|région|district|arrondissement|municipalit|comté|canton|état|pays|capitale|subdivision|agglomération|city|town|prefecture|county|village|gare|station|aéroport|université|école|lycée|hôpital|stade|club|équipe|entreprise|société|university|human settlement|bataille|guerre|pandémie|épidémie|marée noire|colonie|catastrophe|élection|cyclone|naufrage|accident|attentat|battle|war|pandemic|disaster|event|événement|organisation|parti|diocèse|circonscription)\b/i;
     (sg||[]).filter(x=>!ADM.test(x.d||'')).forEach(x=>add({n:x.n,d:x.d,lat:x.lat,lon:x.lon}));
     (vy&&vy.items||[]).filter(x=>x.type==='voir'||x.type==='faire').sort((a,b)=>(b.lat!=null)-(a.lat!=null)).slice(0,25).forEach(x=>add({n:x.name,d:x.desc,lat:x.lat,lon:x.lon,price:x.price,hours:x.hours}));
     (wd||[]).filter(x=>!ADM.test(x.d||'')&&norm(x.n)!==norm(city)&&!/île|ile|island|océan|mer |archipel|aéroport|airport/i.test(x.d+' ')).forEach(x=>add(x));
