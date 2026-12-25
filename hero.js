@@ -6,7 +6,7 @@
   const size=()=>{const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};
   const onHome=()=>!$('vS').hidden&&!document.hidden;
   function draw(t){
-    raf=requestAnimationFrame(draw);if(!geo||!onHome())return;
+    raf=requestAnimationFrame(draw);if(!geo||!onHome())return;if(cv.clientWidth!==Math.round(W)||cv.clientHeight!==Math.round(H)||!cv.width)size();
     if(t-last<33)return;const dt=Math.min(100,t-last);last=t;
     if(!reduce)lam+=dt*0.0035;
     const sc=Math.max(W/(2*Math.PI),H/Math.PI*1.15);
@@ -35,8 +35,8 @@
       if(!img){busy=false;return next()}
       let price='';if(d&&typeof estFor==='function'){try{price=`≈ ${eur(estFor(d,S).tot)} pour ${S.pax}`}catch(e){}}
       const country=(typeof cName==='function'&&cName(cc)!==cc)?cName(cc):'';
-      const html=`<img src="${esc(img.replace(/\/\d+px-/,'/320px-'))}" alt=""><span><small>Idée de voyage</small><b>${esc(name)}</b><small>${esc(d?d.tag||country:country)}</small>${price?`<span class="pr">${esc(price)}</span>`:'<span class="pr">Voir la fiche →</span>'}</span>`;
-      const im=new Image();im.src=img.replace(/\/\d+px-/,'/320px-');await new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,3000)});
+      const html=`<img src="${esc(img)}" alt=""><span><small>Idée de voyage</small><b>${esc(name)}</b><small>${esc(d?d.tag||country:country)}</small>${price?`<span class="pr">${esc(price)}</span>`:'<span class="pr">Voir la fiche →</span>'}</span>`;
+      const im=new Image();im.src=img;await new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,3000)});
       if(!pop.hidden){pop.classList.add('out');await new Promise(r=>setTimeout(r,430))}
       pop.classList.remove('out');pop.innerHTML=html;pop.href=id?'#d-'+id:'#q-'+E(name)+'~'+cc;pop.hidden=false;
       pop.style.animation='none';void pop.offsetWidth;pop.style.animation='';
