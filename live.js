@@ -6,7 +6,7 @@ const LIVE=(()=>{
   async function geo(name,cc){
     const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json${cc?'&countryCode='+cc:''}`,'geo:'+name.toLowerCase()+(cc||''));
     const r=(d.results||[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
-    return r?{name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0}:null;
+    return r?{name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''}:null;
   }
 
   /* Climat : 5 dernières années complètes, statistiques par mois et sur les dates choisies */

@@ -216,6 +216,11 @@ a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inheri
 .sug2{min-width:260px}
 .rtl{display:grid!important;gap:8px}
 .mhide{display:none!important}
+#globeOv{position:fixed;inset:0;z-index:100;background:rgba(10,8,12,.82);display:grid;place-items:center;padding:16px}#globeOv[hidden]{display:none}
+.gbox{position:relative;background:var(--card);border-radius:20px;padding:22px;display:grid;justify-items:center;gap:14px;max-width:520px;width:100%}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.info>div{display:grid;grid-template-columns:28px 1fr;column-gap:8px;background:var(--bg2,rgba(0,0,0,.03));border-radius:12px;padding:10px 12px}.info span{grid-row:span 2;font-size:20px}.info small{color:var(--mut);font-size:14px}
+.pa{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.pa li{display:block;border-left:3px solid var(--acc,#c9512c);padding-left:10px}.pa small{display:block;color:var(--mut)}.pa .lk{margin-top:4px}hr.sep{border:0;border-top:1px solid var(--line,#e5ddd3);margin:14px 0}
+.gx{position:absolute;top:8px;right:12px;background:none;border:0;font-size:28px;color:var(--mut);cursor:pointer}.gres{text-align:center;min-height:90px}.gtxt{font-size:20px;margin:0 0 12px}.gbtn{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .calm2{position:relative}.calmenu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:240px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid}
 .calmenu a,.calmenu button{display:block;text-align:left;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;background:none;border:0;font:inherit;cursor:pointer}.calmenu a:hover,.calmenu button:hover{background:var(--sea2)}.calmenu small{display:block;color:var(--mut)}
 .today{display:grid;gap:12px}.today .big{font-size:22px;font-weight:800}.tdwx{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--sea2);border-radius:12px;padding:12px}.tdwx b{font-size:20px}
@@ -297,6 +302,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
       <div class="box" data-sec="Restos et bars"><h2>Restaurants et bars</h2><div id="dF"></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="dCal"></div></div>
       <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
+      <div class="box" data-sec="Infos pratiques"><h2>Infos pratiques</h2><div id="dI"></div></div>
       <div class="box" data-sec="Vidéos"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
     </div>
   </div>
@@ -316,6 +322,8 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
       <div class="cfil"><input id="cF" placeholder="Chercher ou ajouter une ville, un site (ex. Tulum)" aria-label="Chercher une destination dans ce pays" autocomplete="off"><select id="cReg" aria-label="Région"><option value="">Toutes les régions</option></select></div>
       <div class="tabs" id="cK" style="margin-bottom:12px"></div>
       <div class="pcs" id="cG"></div><div id="cMore"></div></div>
+    <div class="box"><h2>Infos pratiques</h2><div id="cI"></div></div>
+    <div class="box" id="cFoodBox" hidden><h2>Spécialités à goûter</h2><div id="cFood"></div></div>
     <div class="box" id="cCM" hidden><h2>Club Med dans ce pays</h2><div class="cml" id="cCMl"></div></div>
   </div>
 </main>
@@ -335,12 +343,16 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     </div>
     <nav class="secnav" data-secs="qSecs"></nav>
     <div class="secs" id="qSecs">
+      <div class="box" data-sec="Programme"><h2 id="qPH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Construit à partir des lieux les plus connus, regroupés par quartier, à vos dates.</p><ol class="prog" id="qP"></ol></div>
       <div class="box" data-sec="Incontournables"><h2>Incontournables</h2><div id="qS"></div></div>
       <div class="box" data-sec="À voir et à faire"><h2>À voir et à faire</h2><div id="qV"><p class="mut">Recherche des adresses…</p></div></div>
-      <div class="box" data-sec="Restos et bars"><h2>Où manger et boire</h2><div id="qVF"><p class="mut">Recherche des adresses…</p></div></div>
+      <div class="box" data-sec="Hôtels"><h2>Hôtels et logements</h2><div id="qH"></div></div>
+      <div class="box" data-sec="Restos et bars"><h2>Où manger et boire</h2><div id="qFood"></div><div id="qVF"><p class="mut">Recherche des adresses…</p></div></div>
       <div class="box" id="qSkiBox" hidden data-sec="Ski"><h2>Ski</h2><div id="qSki"></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="qCal"></div></div>
       <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="qW"><p class="mut">Chargement de l'historique météo…</p></div></div>
+      <div class="box" data-sec="Infos pratiques"><h2>Infos pratiques</h2><div id="qI"></div></div>
+      <div class="box" data-sec="Vidéos"><h2>Vlogs et vidéos</h2><div class="acts2" id="qVid"></div></div>
     </div>
   </div>
 </main>
@@ -454,13 +466,15 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798120000"></script>
-<script src="live.js?v=1798120000"></script>
-<script src="app.js?v=1798120000"></script>
-<script src="extra.js?v=1798120000"></script>
-<script src="ski.js?v=1798120000"></script>
-<script src="world.js?v=1798120000"></script>
-<script src="plus.js?v=1798120100"></script>
-<script src="poll.js?v=1798120000"></script>
+<script src="config.js?v=1798121000"></script>
+<script src="live.js?v=1798121000"></script>
+<script src="app.js?v=1798121000"></script>
+<script src="extra.js?v=1798121000"></script>
+<script src="ski.js?v=1798121000"></script>
+<script src="world.js?v=1798121000"></script>
+<script src="plus.js?v=1798121000"></script>
+<script src="fiche.js?v=1798121000"></script>
+<script src="globe.js?v=1798121000"></script>
+<script src="poll.js?v=1798121000"></script>
 </body>
 </html>

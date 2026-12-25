@@ -355,6 +355,7 @@ async function renderToday(t){
   const n=days(t.dep,t.ret)+1,k=days(t.dep,today)+1,d=D.find(x=>x.id===t.dest);
   let plan='',place=d?d.city:t.place,acts=[];
   if(d){const P=programme(d,{dep:t.dep,ret:t.ret});const it=P.list.find(x=>x.day===today);if(it){const a=it.a;plan=a?`<b>${esc(a[0])}</b><br><span class="mut">${esc(a[1])}</span>`:`<b>${esc(it.t)}</b><br><span class="mut">${esc(it.s)}</span>`;if(a)acts=[a[0]]}}
+  else if(t.prog){const it=t.prog.find(x=>x.day===today);if(it){plan=`<b>${esc(it.acts.length?it.acts.join(' · '):it.t)}</b>${it.s?`<br><span class="mut">${esc(it.s)}</span>`:''}`;acts=it.acts.slice()}}
   if(t.rt){const s=t.rt.stops.find(x=>today>=x.dep&&today<x.ret)||t.rt.stops[t.rt.stops.length-1];place=s.name;const nx=t.rt.stops.find(x=>x.dep===today&&x!==t.rt.stops[0]);plan=nx?`<b>Route vers ${esc(nx.name)}</b><br>${A(`https://www.google.com/maps/dir/?api=1&destination=${E(nx.name)}&travelmode=driving`,'Lancer l\'itinéraire')}`:`<b>Étape : ${esc(s.name)}</b>`}
   const todo=(t.acts||[]).filter(a=>a.on).map(a=>a.t.replace(/^Découvrir /,''));if(!acts.length)acts=todo.slice(0,3);
   const route=acts.length?`https://www.google.com/maps/dir/?api=1&destination=${E(acts[acts.length-1]+' '+place)}${acts.length>1?'&waypoints='+E(acts.slice(0,-1).map(a=>a+' '+place).join('|')):''}`:'';

@@ -433,7 +433,7 @@ function bindTrip(){
   $('dlgN').addEventListener('click',()=>{$('dlg').hidden=true});
   $('newTrip').addEventListener('click',()=>newTrip(null));
   $('addTrip').addEventListener('click',()=>curD&&newTrip(curD));
-  $('qAdd').addEventListener('click',()=>{if(!curQ)return;if(fb&&!user){$('login').hidden=false;return}const n=Math.max(1,days(S.dep,S.ret)),cm=cmApply('q-'+norm(curQ.name),n,S.pax,0,0);const t={id:uid(),status:'choisi',title:curQ.name,dest:'',place:curQ.name,cc:curQ.cc||'',dep:S.dep,ret:S.ret,pax:S.pax,bud:Math.round(curQ.est),items:[{id:uid(),type:'Vol',name:'',price:'',due:'',paid:false,ref:''},{id:uid(),type:'Hôtel',name:'',price:'',due:'',paid:false,ref:''}].concat(cm?[{id:uid(),type:'Hôtel',name:`Club Med ${cm.r.n} · ${cm.k} nuit${cm.k>1?'s':''} (${cm.r.url})`,price:'',due:'',paid:false,ref:''}]:[]),acts:(curQ.sights||[]).map(x=>({t:x.n,on:true})),notes:'',updated:Date.now()};save(t,true);location.hash='#t-'+t.id});
+  $('qAdd').addEventListener('click',()=>{if(!curQ)return;if(fb&&!user){$('login').hidden=false;return}const n=Math.max(1,days(S.dep,S.ret)),cm=cmApply('q-'+norm(curQ.name),n,S.pax,0,0);const t={id:uid(),status:'choisi',title:curQ.name,dest:'',place:curQ.name,prog:curQ.prog||null,cc:curQ.cc||'',dep:S.dep,ret:S.ret,pax:S.pax,bud:Math.round(curQ.est),items:[{id:uid(),type:'Vol',name:'',price:'',due:'',paid:false,ref:''},{id:uid(),type:'Hôtel',name:'',price:'',due:'',paid:false,ref:''}].concat(cm?[{id:uid(),type:'Hôtel',name:`Club Med ${cm.r.n} · ${cm.k} nuit${cm.k>1?'s':''} (${cm.r.url})`,price:'',due:'',paid:false,ref:''}]:[]),acts:(curQ.sights||[]).map(x=>({t:x.n,on:true})),notes:'',updated:Date.now()};save(t,true);location.hash='#t-'+t.id});
 }
 
 /* ---------- navigation ---------- */
