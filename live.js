@@ -6,7 +6,13 @@ const LIVE=(()=>{
   async function geo(name,cc){
     const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json${cc?'&countryCode='+cc:''}`,'geo:'+name.toLowerCase()+(cc||''));
     const r=(d.results||[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
-    return r?{name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''}:null;
+    if(r)return {name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''};
+    // îles, parcs, sites naturels… : nom simplifié, puis coordonnées de l'article Wikipédia
+    const short=name.replace(/^(îles?|ile?s?|archipel|parc national|parc|chutes|lac|mont|côte|fjords?|désert|salar)\s+(de la |des |du |de |d'|d’)?/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim();
+    if(short&&short!==name){const g2=await geo(short,cc).catch(()=>null);if(g2)return Object.assign(g2,{name})}
+    try{const w=await J(`https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`,'wpc:'+name);if(w&&w.coordinates){let tz='';try{const f=await J(`https://api.open-meteo.com/v1/forecast?latitude=${w.coordinates.lat}&longitude=${w.coordinates.lon}&timezone=auto&forecast_days=1&daily=temperature_2m_max`,'tz:'+w.coordinates.lat.toFixed(1)+','+w.coordinates.lon.toFixed(1));tz=f.timezone||''}catch(e){}
+      return {name,lat:w.coordinates.lat,lon:w.coordinates.lon,country:'',cc:cc||'',region:'',pop:0,tz}}}catch(e){}
+    return null;
   }
 
   /* Climat : 5 dernières années complètes, statistiques par mois et sur les dates choisies */
