@@ -1,7 +1,7 @@
 /* Visuel : photos qui défilent en haut des fiches, photos sur les cartes, note vacances près des dates */
 const LOOK=(()=>{
   const C={get(k){try{const v=JSON.parse(localStorage.getItem(k));if(v&&Date.now()-v.t<30*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
-  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|protest|demonstration|manifestation|rally|riot|police|military|soldier|bratwurst|kiosk|snack|imbiss|sign|poster|advert|parking|car park|traffic|bus|truck|construction|scaffold|crowd|queue|toilet|shop|store|menu|ticket|selfie|wedding|funeral|accident|fire|flood|damage|ruined car|fish|poisson|eel|moray|lizard|snake|spider|frog|flower|fleur|mushroom|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
+  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|inside|indoor|elevator|lift|screen|display|exhibit|exhibition|showcase|lobby|vitrine|room|chambre|bedroom|restaurant interior|protest|demonstration|manifestation|rally|riot|police|military|soldier|bratwurst|kiosk|snack|imbiss|sign|poster|advert|parking|car park|traffic|bus|truck|construction|scaffold|crowd|queue|toilet|shop|store|menu|ticket|selfie|wedding|funeral|accident|fire|flood|damage|ruined car|fish|poisson|eel|moray|lizard|snake|spider|frog|flower|fleur|mushroom|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
   async function commons(q,cat){
     const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+(cat?' incategory:'+cat:''))}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1280&format=json&origin=*`;
     const j=await (await fetch(u)).json();
@@ -23,7 +23,7 @@ const LOOK=(()=>{
   /* photos mythiques : une photo par lieu emblématique */
   const STOP=new Set(['the','and','de','du','des','la','le','les','et','of','at','in','a','au','aux','sur','top','view','tour','visit']);
   async function iconic(queries){
-    queries=queries.filter(Boolean).slice(0,6);const key='ic3:'+queries.join('|');const c=C.get(key);if(c)return c;
+    queries=queries.filter(Boolean).map(q=>q.replace(/\b(at the top|tickets?|tour|vlog|night|by night)\b/gi,'').replace(/\s+/g,' ').trim()).slice(0,6);const key='ic4:'+queries.join('|');const c=C.get(key);if(c)return c;
     const pick=async q=>{const words=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOP.has(w));
       const ok=t=>{const n=norm(t);return words.length?words.filter(w=>n.includes(w)).length>=Math.min(2,words.length):true};
       for(const [qq,cat] of [[q,'Quality_images'],[q,'Featured_pictures_on_Wikimedia_Commons'],[q,'']]){
