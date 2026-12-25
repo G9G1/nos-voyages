@@ -22,14 +22,18 @@ const LOOK=(()=>{
   }
   /* photos mythiques : une photo par lieu emblématique */
   const STOP=new Set(['the','and','de','du','des','la','le','les','et','of','at','in','a','au','aux','sur','top','view','tour','visit']);
-  async function iconic(queries){
-    queries=queries.filter(Boolean).map(q=>q.replace(/\b(at the top|tickets?|tour|vlog|night|by night)\b/gi,'').replace(/\s+/g,' ').trim()).slice(0,6);const key='ic4:'+queries.join('|');const c=C.get(key);if(c)return c;
-    const pick=async q=>{const words=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOP.has(w));
-      const ok=t=>{const n=norm(t);return words.length?words.filter(w=>n.includes(w)).length>=Math.min(2,words.length):true};
-      for(const [qq,cat] of [[q,'Quality_images'],[q,'Featured_pictures_on_Wikimedia_Commons'],[q,'']]){
-        let l=[];try{l=await commons(qq,cat)}catch(e){}
+  async function iconic(queries,ctx){
+    const clean=q=>String(q||'').replace(/\b(at the top|tickets?|tour|vlog|night|by night)\b/gi,'').replace(/\s+/g,' ').trim();
+    queries=queries.filter(Boolean).map(q=>(Array.isArray(q)?q:[q]).map(clean).filter(Boolean)).filter(x=>x.length).slice(0,6);
+    const cw=norm((ctx||[]).join(' ')).split(/[^a-z0-9]+/).filter(w=>w.length>3);
+    const key='ic5:'+queries.map(x=>x[0]).join('|');const c=C.get(key);if(c)return c;
+    const pick1=async q=>{const words=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOP.has(w));if(!words.length)return null;
+      const ok=t=>{const n=norm(t);const m=words.filter(w=>n.includes(w)).length;return m>=Math.min(2,words.length)&&(words.length>=2||cw.some(w=>n.includes(w)))};
+      for(const cat of ['Quality_images','Featured_pictures_on_Wikimedia_Commons','']){
+        let l=[];try{l=await commons(q,cat)}catch(e){}
         const h=l.find(x=>ok(x.t)&&!/\([A-Z][a-z]+ [a-z]+\)/.test(x.t));if(h)return h.u}
       return null};
+    const pick=async alts=>{for(const q of alts){const u=await pick1(q);if(u)return u}return null};
     const r=[...new Set((await Promise.all(queries.map(pick))).filter(Boolean))];if(r.length)C.set(key,r);return r;
   }
   const timers=new Map();
@@ -37,7 +41,7 @@ const LOOK=(()=>{
     if(!sec)return;const tok=names.join('|');sec.dataset.ph=tok;
     let box=sec.querySelector('.slides');if(!box){box=document.createElement('div');box.className='slides';box.setAttribute('aria-hidden','true');sec.prepend(box)}
     clearInterval(timers.get(sec));box.innerHTML='';sec.classList.remove('hasph');
-    let list=[];try{const q=typeof queries==='function'?await queries():queries;if(q&&q.length)list=await iconic(q);if(list.length<3){const more=await photos(names);list=[...list,...more.filter(u=>!list.includes(u))]}}catch(e){}
+    let list=[];try{const q=typeof queries==='function'?await queries():queries;if(q&&q.length)list=await iconic(q,names);if(list.length<3){const more=await photos(names);list=[...list,...more.filter(u=>!list.includes(u))]}}catch(e){}
     if(sec.dataset.ph!==tok||!list.length)return;
     const small=u=>u.replace(/\/1280px-/,'/500px-');
     {const i=document.createElement('i');i.className='lo on';i.style.backgroundImage=`url("${small(list[0])}")`;box.appendChild(i);sec.classList.add('hasph')}
@@ -48,17 +52,17 @@ const LOOK=(()=>{
   const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);fillCard(e.target)}),{rootMargin:'200px'}):null;
   const BADW=/flag|drapeau|map|carte|locator|location|orthographic|projection|globe|relief|topograph|blason|coat|arms|svg|logo|emblem/i;
   async function fillCard(el){const n=el.dataset.img;if(!n)return;
-    let l=[];try{if(el.dataset.q)l=await iconic([el.dataset.q]);if(!l.length)l=await photos([n,el.dataset.img2].filter(Boolean))}catch(e){}
+    let l=[];try{if(el.dataset.q)l=await iconic([JSON.parse(el.dataset.q)],[n,el.dataset.img2]);if(!l.length)l=await photos([n,el.dataset.img2].filter(Boolean))}catch(e){}
     if(l.length){const u=l[0].replace(/\/1280px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${l[0]}")`;el.classList.add('ok')};im.src=u;return}
     let w=null;try{w=await LIVE.wiki(n)}catch(e){}
     if(!w||!w.img){const n2=el.dataset.img2;if(n2){try{w=await LIVE.wiki(n2)}catch(e){}}}
     if(w&&w.img&&!BADW.test(w.img)){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
   function cards(){document.querySelectorAll('#res a.card,#favL a.card').forEach(a=>{if(a.querySelector('.cimg'))return;const h=decodeURIComponent(a.getAttribute('href')||'');let n='',n2='';
-    let q='';if(h.startsWith('#d-')){const d=D.find(x=>x.id===h.slice(3));if(d){n=d.n;n2=d.city;q=d.a[0]&&d.a[0][2]}}else if(h.startsWith('#q-')){n=h.slice(3).split('~')[0]}else if(h.startsWith('#c-')){n=cName(h.slice(3).toUpperCase())}
+    let q='';if(h.startsWith('#d-')){const d=D.find(x=>x.id===h.slice(3));if(d){n=d.n;n2=d.city;q=d.a[0]?JSON.stringify([d.a[0][0].split(/[,:]/)[0],d.a[0][2]]):''}}else if(h.startsWith('#q-')){n=h.slice(3).split('~')[0]}else if(h.startsWith('#c-')){n=cName(h.slice(3).toUpperCase())}
     if(!n)return;const c=document.createElement('div');c.className='cimg';c.dataset.img=n;if(n2)c.dataset.img2=n2;if(q)c.dataset.q=q;a.prepend(c);io?io.observe(c):fillCard(c)})}
   return {slides,cards,photos,iconic};
 })();
-{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d)LOOK.slides(document.querySelector('#vD .dh'),[d.n,d.city],d.a.map(a=>a[2]));return r}}
+{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d)LOOK.slides(document.querySelector('#vD .dh'),[d.n,d.city],d.a.map(a=>[a[0].split(/[,:]/)[0],a[2]]));return r}}
 {const _rq=renderQuery;renderQuery=async function(q){const p=_rq(q);const n=decodeURIComponent(q).split('~')[0];LOOK.slides(document.querySelector('#vQ .dh'),[n],async()=>{try{const g=await LIVE.geo(n.split('~')[0]);if(!g)return [];const l=await sights(g.lat,g.lon,n);return l.slice(0,6).map(x=>x.n)}catch(e){return []}});return p}}
 {const _rc=renderCountry;renderCountry=async function(cc){const p=_rc(cc);LOOK.slides(document.querySelector('#vC .dh'),[cName(cc.toUpperCase())],async()=>{try{const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+E(`SELECT ?l (MAX(?s) AS ?sl) WHERE{?c wdt:P297 "${cc.toUpperCase()}". ?i wdt:P17 ?c; wdt:P1435 wd:Q9259; wikibase:sitelinks ?s. ?i rdfs:label ?l FILTER(lang(?l)="en")} GROUP BY ?l ORDER BY DESC(?sl) LIMIT 6`));const j=await r.json();return j.results.bindings.map(b=>b.l.value)}catch(e){return []}});return p}}
 {const _rr=renderResults;renderResults=function(){_rr();LOOK.cards();
