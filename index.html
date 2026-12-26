@@ -8,7 +8,7 @@
 <title>Ailleurs · où partir avec votre budget</title>
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Planificateur de voyages interactif aux couleurs chaudes (terracotta et orange coucher de soleil) : on choisit les dates, le nombre de voyageurs et un budget maximum, et la page liste les destinations qui rentrent dans le budget avec météo, vols, hôtels 4 et 5 étoiles, Airbnb, location de voiture et activités avec vidéos TikTok et vlogs YouTube. Un espace Réservé garde les voyages réservés avec échéances de paiement et activités à cocher. Style magazine de voyage bleu océan et corail.">
-<link rel="preload" href="dest.json?v=1798130000" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="dest.json?v=1798132000" as="fetch" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
@@ -51,6 +51,12 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 @media(max-width:760px){.kchead{display:none}.kcrow{grid-template-columns:1fr;gap:8px}.kcw::before{content:'✍ Fiche écrite';display:block;font-weight:800;font-size:12px;color:#2f9a5b;margin-bottom:2px}.kca::before{content:'✨ Fiche automatique';display:block;font-weight:800;font-size:12px;color:#e07a3c;margin-bottom:2px}#kcOv>.kcbox{padding:20px 16px}}
 .dlg{z-index:150!important}
 #lVerify:not([hidden]){display:grid;gap:10px;margin-top:8px}#lVerify .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:6px}
+.gh{margin:16px 0 8px;font-size:17px}.gh:first-child{margin-top:0}
+.gems{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gems li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px;align-content:start;background:var(--card)}
+.gems li>div{display:flex;justify-content:space-between;gap:8px;align-items:start}.gems b{font-size:15px}.gp{font-size:12px;font-weight:700;color:#e07a3c;white-space:nowrap}
+.gz{color:var(--mut);font-size:12.5px}.gems p{margin:2px 0;font-size:14px;line-height:1.45}.gems a{font-size:13px;font-weight:700;color:#e07a3c}
+.pv{padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45;margin:0}
 /* ---- animations et micro-interactions ---- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 .btn,.chip,.secnav button,.grpnav button,.hbtn,.ksw a,.ksw button,.dcr,.osl,.card{transition:transform .18s var(--ease),box-shadow .25s var(--ease),background-color .25s,border-color .25s,color .25s,opacity .25s}
@@ -517,6 +523,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
       <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="dCal"></div></div>
       <div class="box" data-sec="Météo"><h2>Météo et meilleure période</h2><div id="dW"><p class="mut">Chargement de l'historique météo…</p></div></div>
       <div class="box" data-sec="Infos pratiques"><h2>Infos pratiques</h2><div id="dI"></div></div>
+      <div class="box" data-sec="Pépites"><h2>Les pépites des voyageurs</h2><div id="dGem"></div></div>
       <div class="box" data-sec="Santé"><h2>Santé</h2><div id="hD"></div></div>
       <div class="box" data-sec="À réserver"><h2>À réserver à l'avance</h2><div id="dBk"></div></div>
       <div class="box" data-sec="Vidéos"><h2>Vlogs et vidéos</h2><div class="acts2" id="dV"></div><div class="tip" id="dTip"></div></div>
@@ -732,7 +739,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=091a9d9e17"></script>
+<script src="bundle.js?v=a67d9dbf47"></script>
 <!--/js-->
 </body>
 </html>
