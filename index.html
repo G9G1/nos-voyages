@@ -8,8 +8,9 @@
 <title>Ailleurs · où partir avec votre budget</title>
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Planificateur de voyages interactif aux couleurs chaudes (terracotta et orange coucher de soleil) : on choisit les dates, le nombre de voyageurs et un budget maximum, et la page liste les destinations qui rentrent dans le budget avec météo, vols, hôtels 4 et 5 étoiles, Airbnb, location de voiture et activités avec vidéos TikTok et vlogs YouTube. Un espace Réservé garde les voyages réservés avec échéances de paiement et activités à cocher. Style magazine de voyage bleu océan et corail.">
+<link rel="preload" href="dest.json?v=1798130000" as="fetch" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f8f4ee,#141215);--ink:light-dark(#1d1a22,#f3efe9);--mut:light-dark(#6a6158,#b3aba2);--sea:light-dark(#c9512c,#d4603a);--sea2:light-dark(#f7e6dc,#2a201c);--coral:light-dark(#1d1a22,#ffc451);--coralInk:light-dark(#fff,#1d1a22);--sand:light-dark(#f1e4cf,#332b22);--card:light-dark(#fff,#1d1b20);--line:light-dark(#e8dfd4,#2f2b31);--ok:light-dark(#2f7d4f,#6fd49b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -400,6 +401,8 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
  .rti{grid-template-columns:auto minmax(0,1fr) auto}.rti label{grid-column:2}
  .box{padding:16px}
 }
+.grpnav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.grpnav button{font:700 14px Inter,system-ui;padding:10px 6px;border:0;border-radius:10px;background:none;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}.grpnav button[aria-selected=true]{background:#e07a3c;color:#fff}.grpnav small{font-size:11px;opacity:.75;background:rgba(127,127,127,.2);border-radius:99px;padding:1px 6px}
+@media(max-width:420px){.grpnav button{font-size:12.5px;flex-direction:column;gap:2px}}
 .secnav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:0 0 12px;background:var(--bg);scrollbar-width:none}
 .secnav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;padding:10px 16px;border-radius:999px;cursor:pointer}
 .secnav button[aria-selected=true]{background:var(--sea);border-color:var(--sea);color:#fff}
@@ -609,11 +612,11 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <div class="box" data-sec="Santé"><h2>Santé</h2><div id="hT"></div></div>
       <div class="box" data-sec="Carte hors ligne"><h2>Carte hors ligne</h2><p class="pn" id="tMapS"></p><div id="tMapC" class="tmap" hidden></div><div class="abtn" style="margin-top:10px"><button type="button" class="btn pri" id="tMapB">⬇ Télécharger la carte hors ligne</button><button type="button" class="btn" id="tMapX" hidden>Supprimer de cet appareil</button></div></div>
       <div class="box" data-sec="Billets"><h2>Billets et documents</h2><div id="tDocs"></div></div>
-      <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
+      <div class="box" id="tBookBox" hidden data-sec="Vols, hôtels, voiture"><h2>Réserver</h2><div id="tBook"></div></div>
       <div class="box" id="tRtBox" hidden data-sec="Parcours"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
       <div class="box" data-sec="Activités"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
         <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form><div id="lVerify" hidden style="display:grid;gap:10px"><p id="lVTxt"></p><span id="lVEm" hidden></span><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="btn pri" type="button" id="lVDone">J'ai validé mon email</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div>
-      <div class="box" id="tMapBox" hidden data-sec="Carte"><h2>Carte du voyage</h2><div id="tMap" style="height:420px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
+      <div class="box" id="tMapBox" hidden data-sec="Carte des activités"><h2>Carte du voyage</h2><div id="tMap" style="height:420px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
       <div class="box" data-sec="Checklist"><h2>Checklist avant départ</h2><div id="tChk"></div></div>
       <div class="box" id="tWxBox" hidden data-sec="Météo"><h2>Météo</h2><div id="tWx"></div></div>
       <div class="box" id="tSkiBox" hidden data-sec="Ski"><h2>Ski</h2><div id="tSki"></div></div>
@@ -669,24 +672,8 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <p class="amsg" id="gMsg"></p><button type="button" class="lnk" id="gOut">Se déconnecter</button></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
-<script src="config.js?v=1798121000"></script>
-<script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798130200"></script>
-<script src="extra.js?v=1798131500"></script>
-<script src="ski.js?v=1798121000"></script>
-<script src="world.js?v=1798128100"></script>
-<script src="plus.js?v=1798130000"></script>
-<script src="fiche.js?v=1798131300"></script>
-<script src="globe.js?v=1798130000"></script>
-<script src="hero.js?v=1798123000"></script>
-<script src="look.js?v=1798129000"></script>
-<script src="account.js?v=1798129000"></script>
-<script src="share.js?v=1798129000"></script>
-<script src="extras.js?v=1798131700"></script>
-<script src="plus2.js?v=1798131500"></script>
-<script src="plus3.js?v=1798131600"></script>
-<script src="plus4.js?v=1798131700"></script>
-<script src="plus5.js?v=1798131900"></script>
-<script src="poll.js?v=1798121000"></script>
+<!--js-->
+<script src="bundle.js?v=b24fd90a97"></script>
+<!--/js-->
 </body>
 </html>

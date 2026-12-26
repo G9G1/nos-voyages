@@ -247,12 +247,24 @@ favRefresh();cmpBar();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 
 /* ---------- fiches rangées en onglets ---------- */
+const SEC_GROUPS={tSecs:[['prep','🧳 Préparer',['Réservations','À réserver','Vols, hôtels, voiture','Activités','Parcours','Checklist','Notes']],['place','📍 Sur place',["Aujourd'hui",'Mon vol','Carte hors ligne','Carte des activités','Météo','Restos et bars','Ski']],['docs','📄 Infos',['Billets','Infos pratiques','Santé']]]};
+function defGroup(id){if(id!=='tSecs')return '';const t=typeof trips!=='undefined'&&trips[location.hash.slice(3)];if(t&&t.dep){const td=todayStr();if(td>=addDays(t.dep,-1)&&td<=(t.ret||t.dep))return 'place'}return 'prep'}
 function setupSecs(){
   document.querySelectorAll('.secnav').forEach(nav=>{
-    const wrap=$(nav.dataset.secs);const boxes=[...wrap.querySelectorAll(':scope > [data-sec]')].filter(b=>!b.hidden);
-    const key='sec:'+nav.dataset.secs;let cur=store.get(key,'');if(!boxes.some(b=>b.dataset.sec===cur))cur=boxes[0]&&boxes[0].dataset.sec;
+    const id=nav.dataset.secs,wrap=$(id);let boxes=[...wrap.querySelectorAll(':scope > [data-sec]')].filter(b=>!b.hidden);const G=SEC_GROUPS[id];
+    let gnav=nav.previousElementSibling&&nav.previousElementSibling.classList.contains('grpnav')?nav.previousElementSibling:null;
+    let all=boxes,grp='';
+    if(G){const tid=location.hash.slice(3);const gk='grp:'+id+':'+tid;grp=store.get(gk,'')||defGroup(id);if(!G.some(g=>g[0]===grp))grp=G[0][0];
+      const inG=g=>boxes.filter(b=>g[2].includes(b.dataset.sec)||(g===G[0]&&!G.some(x=>x[2].includes(b.dataset.sec))));
+      if(!inG(G.find(g=>g[0]===grp)).length)grp=(G.find(g=>inG(g).length)||G[0])[0];
+      if(!gnav){gnav=document.createElement('div');gnav.className='grpnav';gnav.setAttribute('role','tablist');nav.parentNode.insertBefore(gnav,nav)}
+      gnav.innerHTML=G.filter(g=>inG(g).length).map(g=>`<button type="button" role="tab" data-g="${g[0]}" aria-selected="${g[0]===grp}">${g[1]}<small>${inG(g).length}</small></button>`).join('');
+      gnav.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;store.set(gk,b.dataset.g);setupSecs();const r=gnav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)gnav.scrollIntoView({behavior:'smooth'})};
+      boxes=inG(G.find(g=>g[0]===grp));
+    }else if(gnav)gnav.remove();
+    const key='sec:'+id+(grp?':'+grp:'');let cur=store.get(key,'');if(!boxes.some(b=>b.dataset.sec===cur))cur=boxes[0]&&boxes[0].dataset.sec;
     nav.innerHTML=boxes.map(b=>`<button type="button" role="tab" aria-selected="${b.dataset.sec===cur}">${esc(b.dataset.sec)}</button>`).join('');
-    boxes.forEach(b=>b.classList.toggle('off',b.dataset.sec!==cur));wrap.querySelectorAll(':scope > [data-sec][hidden]').forEach(b=>b.classList.add('off'));
+    all.forEach(b=>b.classList.toggle('off',b.dataset.sec!==cur));wrap.querySelectorAll(':scope > [data-sec][hidden]').forEach(b=>b.classList.add('off'));
     nav.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;store.set(key,btn.textContent);setupSecs();const r=nav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)nav.scrollIntoView({behavior:'smooth'})};
   });
 }
@@ -357,7 +369,7 @@ async function renderToday(t){
   const today=todayStr(),box=$('tTodayBox');const on=!!(t.dep&&t.ret&&today>=t.dep&&today<=t.ret);
   if(box.hidden===on)box.hidden=!on;if(!on)return;
   const key=t.id+today+(t.acts||[]).map(a=>a.on?1:0).join('');if(todayFor===key)return;todayFor=key;
-  if(store.get('todaySeen','')!==t.id+today){store.set('todaySeen',t.id+today);store.set('sec:tSecs',"Aujourd'hui");setupSecs()}
+  if(store.get('todaySeen','')!==t.id+today){store.set('todaySeen',t.id+today);store.set('grp:tSecs:'+t.id,'place');store.set('sec:tSecs:place',"Aujourd'hui");setupSecs()}
   const n=days(t.dep,t.ret)+1,k=days(t.dep,today)+1,d=D.find(x=>x.id===t.dest);
   let plan='',place=d?d.city:t.place,acts=[];
   if(d){const P=programme(d,{dep:t.dep,ret:t.ret});const it=P.list.find(x=>x.day===today);if(it&&it.slots&&it.slots.length){plan=`<b>${esc(it.t)}</b><br>`+it.slots.map(z=>`<span class="mut">${z.l} :</span> ${esc(z.t)}`).join('<br>')+(it.note?`<br><small class="mut">ⓘ ${esc(it.note)}</small>`:'');acts=it.slots.filter(z=>z.i>=0).map(z=>d.a[z.i][0])}else if(it){const a=it.a;plan=a?`<b>${esc(a[0])}</b><br><span class="mut">${esc(a[1])}</span>`:`<b>${esc(it.t)}</b><br><span class="mut">${esc(it.s)}</span>`;if(a)acts=[a[0]]}}

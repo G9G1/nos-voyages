@@ -5,7 +5,7 @@
 const AIRS=[['LUX','Luxembourg'],['FRA','Francfort'],['HHN','Francfort-Hahn'],['SCN','Sarrebruck'],['ETZ','Metz-Nancy'],['BRU','Bruxelles'],['CRL','Bruxelles-Charleroi'],['CDG','Paris Charles-de-Gaulle'],['ORY','Paris Orly'],['BVA','Paris Beauvais'],['SXB','Strasbourg'],['BSL','Bâle-Mulhouse'],['CGN','Cologne-Bonn'],['DUS','Düsseldorf'],['AMS','Amsterdam']];
 if(!S.air)S.air='LUX';
 const airName=c=>(AIRS.find(a=>a[0]===c)||[c,c])[1];
-let AP=[];fetch('airports.json?v=1798131500').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});
+let AP=[];{const go=()=>fetch('airports.json?v=1798131500').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});if(document.readyState==='complete')setTimeout(go,800);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(go,{timeout:2500}))}
 const kmBetween=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2))};
 function nearAirport(lat,lon){
   if(!AP.length||lat==null)return null;let best=null,bd=1e9,bl=null,bld=1e9;
