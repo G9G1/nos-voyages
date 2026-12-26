@@ -137,6 +137,16 @@ details.more{border-top:0!important;padding-top:0!important}
 .mfas ol{padding-left:18px;font-size:14px}.qrw{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}#aQr{background:#fff;padding:8px;border-radius:10px}#aQr img,#aQr canvas{display:block}.qrw code{font-size:14px;word-break:break-all;max-width:240px}
 header.top .logo span{background:linear-gradient(90deg,#fff,#ffd2a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.01em}
 /* ---- comptes et partage ---- */
+.ksw{display:inline-flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px;margin-right:8px;vertical-align:middle}
+.ksw a,.ksw button{color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;border:0;background:none;cursor:pointer}.ksw a.on{background:#fff;color:#1d1a22}.ksw a.off{opacity:.75}.ksw .kcmp{background:rgba(224,122,60,.85)}
+.kcbox,.osbox{background:var(--card);border-radius:18px;padding:22px;max-width:980px;width:100%;max-height:90vh;overflow:auto;position:relative}.kcbox .ax,.osbox .ax{position:absolute;top:10px;right:14px}
+.kcg{display:grid;grid-template-columns:1fr 1fr;gap:16px}.kcc{border:1px solid var(--line);border-radius:14px;padding:14px}.kcc h3{margin:0 0 8px}.kcc ol{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}.kcc small{display:block;color:var(--mut)}
+.kcn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}.kcn small{display:block;color:var(--mut);font-size:13px}
+.dcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.dcr{display:grid;gap:3px;text-align:left;background:var(--bg2,rgba(255,255,255,.03));border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;color:var(--ink)}.dcr.cur{border-color:#e07a3c}.dcr.best{box-shadow:0 0 0 2px #2f9a5b inset}.dcr small{color:var(--mut);font-size:12px}.dcr .dp{font:800 20px Archivo}.dcr .dd{font-size:13px;font-weight:700}.dd.dn{color:#3fbf73}.dd.up{color:#e0664a}
+.osem{display:block;background:#c0392b;color:#fff;border-radius:12px;padding:12px 14px;text-decoration:none;margin:10px 0;font-size:16px}
+.osg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.osl{display:grid;justify-items:center;gap:4px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink)}.osl span{font-size:24px}.osl b{font-size:13px}
+.osp{list-style:none;padding:0;margin:0;display:grid;gap:6px}.osp li{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.osp small{color:var(--mut)}
+@media(max-width:700px){.kcg,.kcn{grid-template-columns:1fr}.osg{grid-template-columns:repeat(2,1fr)}.osp li{grid-template-columns:1fr}}
 .docs{list-style:none;padding:0;margin:0 0 12px}.docs li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.docs .di{font-size:22px}.docs .dn{flex:1;min-width:150px}.docs small{display:block;color:var(--mut)}.upl{cursor:pointer;margin-right:8px}
 #alertBar{display:grid;gap:6px;margin:0 0 16px}#alertBar a{display:block;background:rgba(224,122,60,.12);border:1px solid rgba(224,122,60,.4);border-radius:12px;padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}#alertBar small{color:var(--mut)}
 .pdrop{display:grid;gap:6px;background:rgba(47,154,91,.1);border:1px solid rgba(47,154,91,.45);border-radius:14px;padding:12px 16px;margin-bottom:16px}.pdrop a{color:#3fbf73;font-weight:700;text-decoration:none}.pdrop small{color:var(--mut)}
@@ -421,6 +431,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     </div>
     <nav class="secnav" data-secs="dSecs"></nav>
     <div class="secs" id="dSecs">
+      <div class="box" data-sec="Meilleures dates"><h2>Comparer les dates</h2><div id="dDates"></div></div>
       <div class="box" data-sec="Programme"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Matin, après-midi et soir, adapté à la durée choisie, avec ce qu'il faut réserver à l'avance.</p><ol class="prog" id="dP"></ol></div>
       <div class="box" data-sec="À faire"><h2>À faire sur place</h2><ul class="al" id="dA"></ul></div>
       <div class="box" data-sec="Incontournables"><h2>Autres lieux incontournables</h2><div id="dS"></div></div>
@@ -649,6 +660,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="account.js?v=1798129000"></script>
 <script src="share.js?v=1798129000"></script>
 <script src="extras.js?v=1798129000"></script>
+<script src="plus2.js?v=1798131100"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>
