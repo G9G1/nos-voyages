@@ -52,7 +52,7 @@ function decorateCards(){
 }
 function heroButtons(id,nameEl,subEl){
   const el=$(id);if(!el)return;const h=location.hash,n=$(nameEl).textContent,s=$(subEl).textContent;
-  el.innerHTML=`${heartHTML(h,n,s,true)}<button type="button" class="hbtn${CMP.some(x=>x.h===h)?' on':''}" data-cmp="${esc(h)}" data-n="${esc(n)}">⇄ Comparer</button>`;
+  el.innerHTML=`${heartHTML(h,n,s,true)}<button type="button" class="hbtn${CMP.some(x=>x.h===h)?' on':''}" data-cmp="${esc(h)}" data-n="${esc(n)}" title="Ajouter au comparateur de destinations (prix, météo, durée de vol côte à côte)">⇄ Comparer</button>`;
 }
 {const _rr=renderResults;renderResults=function(){_rr();decorateCards()}}
 {const _rd=renderDest;renderDest=function(id){_rd(id);heroButtons('dFav','dN','dC')}}

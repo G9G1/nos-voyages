@@ -57,6 +57,24 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .gems li>div{display:flex;justify-content:space-between;gap:8px;align-items:start}.gems b{font-size:15px}.gp{font-size:12px;font-weight:700;color:#e07a3c;white-space:nowrap}
 .gz{color:var(--mut);font-size:12.5px}.gems p{margin:2px 0;font-size:14px;line-height:1.45}.gems a{font-size:13px;font-weight:700;color:#e07a3c}
 .pv{padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45;margin:0}
+.ksw{position:relative}.hacts .ksw{padding-right:40px}
+.itip{position:absolute;top:calc(50% - 13px);right:6px;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:italic 800 14px Georgia,serif;cursor:help;display:grid;place-items:center;padding:0;z-index:5}
+.itip:hover,.itip.open{background:#fff;color:#1d1a22}.itip .tipb{display:none}
+#tipPortal{position:fixed;z-index:300;background:#fff;color:#1d1a22;border-radius:12px;padding:12px 14px;font:400 13.5px/1.5 Inter,system-ui;box-shadow:0 18px 40px -12px rgba(0,0,0,.55);opacity:0;transform:translateY(6px);transition:opacity .18s,transform .25s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#tipPortal.on{opacity:1;transform:none;pointer-events:auto}#tipPortal b{font-weight:700}
+#tipPortal::before{content:'';position:absolute;top:-6px;left:var(--ax,20px);width:12px;height:12px;background:#fff;transform:rotate(45deg)}#tipPortal.up::before{top:auto;bottom:-6px}
+@media(min-width:760px){
+ #acct>div{max-width:none!important;width:min(940px,94vw);height:min(660px,88vh);display:grid!important;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;overflow:hidden!important}
+ #acct .ahd{grid-column:1/-1;border-bottom:1px solid var(--line)}
+ #acct .atabs{flex-direction:column;border-bottom:0;border-right:1px solid var(--line);padding:14px 12px;gap:4px;overflow:auto}
+ #acct .atabs button{text-align:left;border:0!important;border-radius:10px;padding:11px 14px!important;font-size:15px;color:var(--mut)}
+ #acct .atabs button[aria-selected=true]{background:rgba(224,122,60,.14);color:var(--ink);box-shadow:inset 3px 0 0 #e07a3c}
+ #acct .atabs button:hover:not([aria-selected=true]){background:rgba(127,127,127,.08);color:var(--ink)}
+ #acct section{overflow:auto;padding:24px 32px 32px}
+ #acct section .aform,#acct section form{max-width:460px}
+}
+#acct .atabs button::before{margin-right:8px}
+#acct .atabs [data-t=compte]::before{content:'👤'}#acct .atabs [data-t=secu]::before{content:'🔒'}#acct .atabs [data-t=partage]::before{content:'👥'}#acct .atabs [data-t=pref]::before{content:'⚙️'}#acct .atabs [data-t=data]::before{content:'💾'}
 /* ---- animations et micro-interactions ---- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 .btn,.chip,.secnav button,.grpnav button,.hbtn,.ksw a,.ksw button,.dcr,.osl,.card{transition:transform .18s var(--ease),box-shadow .25s var(--ease),background-color .25s,border-color .25s,color .25s,opacity .25s}
@@ -739,7 +757,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=a67d9dbf47"></script>
+<script src="bundle.js?v=5c3f7b31a8"></script>
 <!--/js-->
 </body>
 </html>

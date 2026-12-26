@@ -8,7 +8,8 @@ function kindSwitch(id,cur,d,name,cc){
   const h=`<div class="ksw" role="group" aria-label="Type de fiche">
     <a href="${d?'#d-'+d.id:'#'}" class="${cur==='w'?'on':''}${!d?' off':''}" data-kw="${d?'':'ask'}">✍ Fiche écrite${d?'':' (à demander)'}</a>
     <a href="${auto}" class="${cur==='a'?'on':''}">✨ Fiche automatique</a>
-    ${d?`<button type="button" class="kcmp" data-kc="${esc(d.id)}">⇄ Comparer les deux</button>`:''}</div>`;
+    ${d?`<button type="button" class="kcmp" data-kc="${esc(d.id)}">⇄ Comparer les deux</button>`:''}
+    <button type="button" class="itip" aria-label="Que veulent dire ces boutons ?" aria-expanded="false">i<span class="tipb" role="tooltip"><b>✍ Fiche écrite</b> : programme rédigé et vérifié à la main, jour par jour, avec les vraies durées, les réservations à faire et des hôtels choisis.${d?'':' Pas encore disponible pour ce lieu : cliquez pour la demander, elle sera ajoutée lors d\'une prochaine mise à jour.'}<br><b>✨ Fiche automatique</b> : construite automatiquement à partir des lieux les plus connus et des activités du coin. Plus d'idées, mais moins précise.${d?'<br><b>⇄ Comparer les deux</b> : affiche les deux programmes côte à côte, jour par jour, pour choisir.':''}</span></button></div>`;
   el.insertAdjacentHTML('afterbegin',h);
 }
 document.addEventListener('click',async e=>{
@@ -104,3 +105,17 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-onsite]'))onsit
 {const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){setTimeout(()=>kindSwitch('dFav','w',d),0);const b=$('dDates');if(b)b.innerHTML=datesHTML(d)}return r}}
 {const _rq=renderQuery;renderQuery=async function(q){const r=await _rq(q);if(curQ){const d=findWritten(curQ.name,curQ.cc);kindSwitch('qFav','a',d,curQ.name,curQ.cc)}return r}}
 {const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const t=trips[id],el=$('tInfo');if(t&&el){const d=D.find(x=>x.id===t.dest);const cc=t.cc||(d&&d.cc)||'';if(cc&&el.dataset.cc!==cc+t.dep){el.dataset.cc=cc+t.dep;el.innerHTML='<p class="mut">Chargement…</p>';FICHE.infoHTML(cc,'',t.dep||todayStr()).then(x=>{if(el.dataset.cc===cc+t.dep)el.innerHTML=x}).catch(()=>el.innerHTML='')}else if(!cc)el.closest('.box').hidden=true}const s=$('vT').querySelector('.tstrip');if(s&&!s.querySelector('[data-onsite]'))s.insertAdjacentHTML('beforeend','<button type="button" class="btn sm" data-onsite>📍 Je suis sur place</button>');return r}}
+
+/* ---------- bulles d'information (i) ---------- */
+let tipEl=null,tipFor=null;
+function tipShow(t){if(!tipEl){tipEl=document.createElement('div');tipEl.id='tipPortal';tipEl.setAttribute('role','tooltip');document.body.appendChild(tipEl)}
+  tipEl.innerHTML=t.querySelector('.tipb').innerHTML;tipFor=t;const r=t.getBoundingClientRect(),w=Math.min(330,innerWidth-24);tipEl.style.width=w+'px';
+  let l=Math.max(12,Math.min(r.left+r.width/2-w/2,innerWidth-w-12));let top=r.bottom+10;tipEl.classList.remove('up');
+  tipEl.style.left=l+'px';tipEl.style.top=top+'px';tipEl.style.setProperty('--ax',(r.left+r.width/2-l-6)+'px');
+  requestAnimationFrame(()=>{const h=tipEl.offsetHeight;if(top+h>innerHeight-8&&r.top-h-10>8){tipEl.style.top=(r.top-h-10)+'px';tipEl.classList.add('up')}tipEl.classList.add('on')});
+  t.classList.add('open');t.setAttribute('aria-expanded','true')}
+function tipHide(){if(tipEl)tipEl.classList.remove('on');if(tipFor){tipFor.classList.remove('open');tipFor.setAttribute('aria-expanded','false')}tipFor=null}
+document.addEventListener('click',e=>{const t=e.target.closest('.itip');if(t){e.preventDefault();e.stopPropagation();if(tipFor===t&&!matchMedia('(hover:hover)').matches)tipHide();else tipShow(t);return}if(!e.target.closest('#tipPortal'))tipHide()},true);
+document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover)').matches)return;const t=e.target.closest('.itip');if(t&&t!==tipFor)tipShow(t)});
+document.addEventListener('mouseout',e=>{if(!matchMedia('(hover:hover)').matches)return;const t=e.target.closest('.itip');if(t&&!t.contains(e.relatedTarget))tipHide()});
+addEventListener('scroll',tipHide,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')tipHide()});
