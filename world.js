@@ -173,6 +173,8 @@ async function suggestRT(){
   if(cand.length>2){const med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
     const c={lat:med(cand.map(p=>p.g.lat)),lon:med(cand.map(p=>p.g.lon))};const d=cand.map(p=>kmBetween(c.lat,c.lon,p.g.lat,p.g.lon));const md=med(d);
     cand=cand.filter((p,i)=>d[i]<=Math.max(700,md*2.5))}
+  // parcours faisable en voiture : on reste autour de la première grande étape
+  if(cand.length){const seed=cand.find(p=>p.kind!=='site')||cand[0];const R=Math.max(400,150*n);const near=cand.filter(p=>kmBetween(seed.g.lat,seed.g.lon,p.g.lat,p.g.lon)<=R);if(near.length>=Math.min(k,cand.length))cand=near}
   const cities=cand.filter(p=>p.kind!=='site'),sites=cand.filter(p=>p.kind==='site');
   const pick=[];let i=0,j=0,guard=0;while(pick.length<k&&(i<cities.length||j<sites.length)&&guard++<100){const wantSite=pick.length%2===1&&j<sites.length;if(wantSite||i>=cities.length)pick.push(sites[j++]);else pick.push(cities[i++])}
   curC.picked=pick.map(pkey);curC.nights={};curC.opt=true;renderPlaces();rtPanel();
