@@ -7,7 +7,7 @@ Utilise esbuild s'il est disponible (npx esbuild, ou variable ESBUILD), sinon co
 import hashlib, os, re, shutil, subprocess, sys
 
 ORDER = ['config.js', 'live.js', 'app.js', 'extra.js', 'ski.js', 'world.js', 'plus.js', 'fiche.js', 'globe.js',
-         'hero.js', 'look.js', 'account.js', 'share.js', 'extras.js', 'plus2.js', 'plus3.js', 'plus4.js', 'plus5.js', 'poll.js']
+         'hero.js', 'look.js', 'account.js', 'share.js', 'extras.js', 'plus2.js', 'plus3.js', 'plus4.js', 'plus5.js', 'poll.js', 'anim.js']
 here = os.path.dirname(os.path.abspath(__file__))
 src = '\n;\n'.join(f'/* {f} */\n' + open(os.path.join(here, f), encoding='utf-8').read() for f in ORDER)
 
