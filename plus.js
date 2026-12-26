@@ -304,7 +304,7 @@ const nf=(x,c)=>x.toLocaleString('fr-FR',{maximumFractionDigits:x<10?2:0});
 async function fxWidget(el,cc){
   const code=CURC[(cc||'').toUpperCase()];if(!el)return;el.querySelectorAll('.fx').forEach(x=>x.remove());if(!code)return;
   let r;try{r=(await fxRates())[code]}catch(e){return}if(!r)return;const name=(typeof CUR!=='undefined'&&CUR[cc])||code;
-  el.insertAdjacentHTML('beforeend',`<details class="fx"><summary>💱 100 € ≈ ${nf(100*r)} ${code} (${esc(name)})</summary><div><label>€ <input type="number" inputmode="decimal" value="100" data-fx="eur"></label><span>=</span><label>${code} <input type="number" inputmode="decimal" value="${Math.round(100*r)}" data-fx="loc"></label><small style="opacity:.85">Taux du jour, hors frais de change</small></div></details>`);
+  el.insertAdjacentHTML('beforeend',`<details class="fx"><summary title="Ouvrir le convertisseur de devises">💱 100 € ≈ ${nf(100*r)} ${code} (${esc(name)})<span class="fxcta">Convertir</span></summary><div><label>€ <input type="number" inputmode="decimal" value="100" data-fx="eur"></label><span>=</span><label>${code} <input type="number" inputmode="decimal" value="${Math.round(100*r)}" data-fx="loc"></label><small style="opacity:.85">Taux du jour, hors frais de change</small></div></details>`);
   const d=el.querySelector('.fx');d.oninput=e=>{const v=parseFloat(e.target.value)||0;if(e.target.dataset.fx==='eur')d.querySelector('[data-fx=loc]').value=Math.round(v*r*100)/100;else d.querySelector('[data-fx=eur]').value=Math.round(v/r*100)/100};
 }
 
