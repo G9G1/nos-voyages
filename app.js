@@ -405,14 +405,14 @@ function renderTrip(id){
   const t=trips[id];if(!t){$('tTitle').value=fb&&!user?'Connectez-vous':'Voyage introuvable';$('tItems').innerHTML='';$('tActs').innerHTML='';$('tFood').innerHTML='';return}
   const d=D.find(x=>x.id===t.dest);
   $('tTitle').value=t.title||'';$('tDep').value=t.dep||'';$('tRet').value=t.ret||'';$('tPax').value=t.pax||1;$('tBud').value=t.bud||'';$('tNotes').value=t.notes||'';$('tStat').value=t.status||'choisi';
-  $('tItems').innerHTML=(t.items||[]).map(it=>`<tr data-i="${esc(it.id)}">
-    <td><select data-f="type" aria-label="Type">${TYPES.map(x=>`<option${x===it.type?' selected':''}>${x}</option>`).join('')}</select></td>
-    <td class="n"><input data-f="name" value="${esc(it.name)}" placeholder="Ex. vol Luxair, nom de l'hôtel" aria-label="Nom"></td>
-    <td><input data-f="price" type="number" inputmode="decimal" value="${esc(it.price)}" aria-label="Prix"></td>
-    <td><input data-f="due" type="date" value="${esc(it.due)}" aria-label="Échéance"></td>
-    <td><input data-f="paid" type="checkbox" ${it.paid?'checked':''} aria-label="Payé" style="width:22px;height:22px;min-height:0"></td>
-    <td><input data-f="ref" value="${esc(it.ref)}" placeholder="Référence ou lien" aria-label="Référence"></td>
-    <td><button class="x" data-del="${esc(it.id)}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('');
+  $('tItems').innerHTML=(t.items||[]).map(it=>`<tr data-i="${esc(it.id)}" class="${it.paid?'paid':''}">
+    <td data-l="Type"><select data-f="type" aria-label="Type">${TYPES.map(x=>`<option${x===it.type?' selected':''}>${x}</option>`).join('')}</select></td>
+    <td class="n" data-l="Nom ou détail"><input data-f="name" value="${esc(it.name)}" placeholder="Ex. vol Luxair LG123, Hôtel Le Lagon" aria-label="Nom"></td>
+    <td data-l="Prix total (€)"><input data-f="price" type="number" inputmode="decimal" value="${esc(it.price)}" placeholder="0" aria-label="Prix"></td>
+    <td data-l="À payer avant le"><input data-f="due" type="date" value="${esc(it.due)}" aria-label="Échéance"></td>
+    <td class="pd" data-l="Payé"><label class="paidl"><input data-f="paid" type="checkbox" ${it.paid?'checked':''} aria-label="Payé"><span>${it.paid?'Payé':'Pas encore payé'}</span></label></td>
+    <td class="rf" data-l="Référence ou lien"><input data-f="ref" value="${esc(it.ref)}" placeholder="N° de réservation ou lien" aria-label="Référence"></td>
+    <td class="dl"><button class="x" data-del="${esc(it.id)}" aria-label="Supprimer la ligne"><span class="xi">×</span><span class="xt">Supprimer</span></button></td></tr>`).join('')||'<tr><td colspan="7" class="mut" style="padding:12px 0">Aucune réservation pour l\'instant. Ajoutez votre vol, votre logement…</td></tr>';
   const s={dep:t.dep||S.dep,ret:t.ret||S.ret,pax:t.pax||S.pax,bud:t.bud||S.bud};
   $('tActs').innerHTML=(t.acts||[]).map((a,i)=>{const da=d&&a.i!==undefined?d.a[a.i]:null;const h=da?actHTML(d,da,s):null;
     return `<li class="${a.on?'':'done'}"><input type="checkbox" data-a="${i}" ${a.on?'checked':''} aria-label="${esc(a.t)}"><span>${esc(a.t)}${h?`<br><span class="rv ${h.k}">${h.lab}</span>`:''}</span>${h?`<div class="lk">${h.links}</div>`:''}<button class="x" data-ad="${i}" aria-label="Retirer" style="background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer">×</button></li>`}).join('')||'<li style="color:var(--mut)">Aucune activité pour l\'instant.</li>';
@@ -442,7 +442,7 @@ function bindTrip(){
   $('tRen').addEventListener('click',()=>{const i=$('tTitle');if(i.readOnly){i.readOnly=false;i.focus();i.select();$('tRen').textContent='OK'}else{i.readOnly=true;$('tRen').textContent='Renommer'}});
   $('tTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){$('tTitle').readOnly=true;$('tRen').textContent='Renommer';$('tTitle').blur()}});f('tDep','dep');f('tRet','ret');f('tPax','pax',1);f('tBud','bud',1);f('tNotes','notes');
   $('tStat').addEventListener('change',e=>{const t=cur();if(!t)return;t.status=e.target.value;save(t,true)});
-  $('tItems').addEventListener('input',e=>{const tr=e.target.closest('tr');const t=cur();if(!tr||!t)return;const it=t.items.find(x=>x.id===tr.dataset.i);if(!it)return;const k=e.target.dataset.f;if(!k||k==='type')return;it[k]=k==='paid'?e.target.checked:e.target.value;save(t,k==='paid');tripSums(t)});
+  $('tItems').addEventListener('input',e=>{const tr=e.target.closest('tr');const t=cur();if(!tr||!t)return;const it=t.items.find(x=>x.id===tr.dataset.i);if(!it)return;const k=e.target.dataset.f;if(!k||k==='type')return;it[k]=k==='paid'?e.target.checked:e.target.value;if(k==='paid'){tr.classList.toggle('paid',it.paid);const sp=tr.querySelector('.paidl span');if(sp)sp.textContent=it.paid?'Payé':'Pas encore payé'}save(t,k==='paid');tripSums(t)});
   $('tItems').addEventListener('change',e=>{if(e.target.dataset.f!=='type')return;const tr=e.target.closest('tr');const t=cur();const it=t&&t.items.find(x=>x.id===tr.dataset.i);if(it){it.type=e.target.value;save(t,true)}});
   $('tItems').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const t=cur();t.items=t.items.filter(x=>x.id!==b.dataset.del);save(t,true);renderTrip(t.id)});
   $('addItem').addEventListener('click',()=>{const t=cur();if(!t)return;t.items=t.items||[];t.items.push({id:uid(),type:'Autre',name:'',price:'',due:'',paid:false,ref:''});save(t,true);renderTrip(t.id);const ins=$('tItems').querySelectorAll('input[data-f=name]');ins[ins.length-1]?.focus()});

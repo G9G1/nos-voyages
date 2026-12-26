@@ -525,7 +525,14 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
 .chk li span{flex:1}.chk li .lk{flex:none}.chk li{flex-wrap:wrap}
 .sum{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:12px;font-weight:600}
 .sum b{font-family:Archivo;font-size:22px;display:block}
-@media(max-width:700px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.items td{border:0;padding:0}.items td.n{grid-column:1/-1}}
+.paidl{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;white-space:nowrap}.paidl input{width:22px;height:22px;min-height:0;flex:none;accent-color:#2f9a5b}.items tr.paid .paidl span{color:#2f9a5b;font-weight:700}.items .xt{display:none}
+@media(min-width:701px){.paidl span{display:none}}
+@media(max-width:700px){.items thead{display:none}.items,.items tbody{display:block}
+.items tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 10px;padding:14px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
+.items tr.paid{border-color:rgba(47,154,91,.5)}
+.items td{border:0!important;padding:0!important;display:block;min-width:0}.items td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+.items tr{grid-template-areas:'ty pd' 'nm nm' 'pr du' 'rf rf' 'dl dl'}.items td[data-l=Type]{grid-area:ty}.items td.pd{grid-area:pd;display:flex!important;align-items:flex-end;padding-bottom:10px!important}.items td.n{grid-area:nm}.items td[data-l^=Prix]{grid-area:pr}.items td[data-l^='À payer']{grid-area:du}.items td.rf{grid-area:rf}.items td.pd::before{display:none!important}
+.items td.dl{grid-area:dl;text-align:right;line-height:1}.items td.dl .x{width:auto;height:auto;min-height:0;margin:0;padding:2px 4px;font-size:13px;color:var(--coral);background:none;border:0}.items td.dl .xi{display:none}.items td.dl .xt{display:inline}}
 </style>
 <main id="vT" hidden>
   <section class="th dh"><div class="wrap">
@@ -546,7 +553,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
     <div class="secs" id="tSecs">
       <div class="box" id="tTodayBox" hidden data-sec="Aujourd'hui"><h2 id="tTodayH">Aujourd'hui</h2><div id="tToday"></div></div>
       <div class="box" data-sec="Réservations"><div class="hd" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>Réservations</h2><button class="btn sm dark" id="addItem">+ Ajouter</button></div>
-        <div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
+        <p class="pn" style="margin:-4px 0 10px">Une ligne par réservation (vol, logement, voiture, activité) : son prix, la date limite pour la payer, puis cochez « Payé » une fois réglée. Les totaux se calculent en dessous.</p><div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
         <div class="sum" id="tSum"></div>
       </div>
       <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
@@ -570,7 +577,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg p{margin:0 0 16px}
 .dlg .acts2{justify-content:flex-end}
 </style>
-<footer class="f"><div class="wrap">Prix estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
+<footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
 <div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)">Connectez-vous pour voir et modifier vos voyages.</p>
 <form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label>
 <div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
@@ -592,12 +599,12 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 
 <script src="config.js?v=1798121000"></script>
 <script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798124000"></script>
+<script src="app.js?v=1798126000"></script>
 <script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798121000"></script>
-<script src="plus.js?v=1798124000"></script>
-<script src="fiche.js?v=1798124000"></script>
+<script src="plus.js?v=1798126000"></script>
+<script src="fiche.js?v=1798126000"></script>
 <script src="globe.js?v=1798123000"></script>
 <script src="hero.js?v=1798123000"></script>
 <script src="look.js?v=1798125000"></script>
