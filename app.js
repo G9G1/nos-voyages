@@ -375,7 +375,10 @@ async function initStorage(){
   }catch(e){setSync('Connexion à la base impossible, enregistré sur cet appareil.');fb=null}
 }
 function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
-function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').hidden=false;$('lVEm').textContent=u.email;setSync('Validez votre email pour continuer.')}
+function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').hidden=false;$('lVEm').textContent=u.email;setSync('Validez votre email pour continuer.');
+  const old=u.metadata&&Date.now()-new Date(u.metadata.creationTime).getTime()>10*60*1000;
+  $('lVTxt').innerHTML=old?'Nouveauté sécurité : chaque compte doit maintenant valider son adresse email. Cliquez sur « Envoyer l\'email de validation », puis sur le lien reçu à <b>'+esc(u.email)+'</b>.':'Un email de validation a été envoyé à <b>'+esc(u.email)+'</b>. Cliquez sur le lien qu\'il contient, puis revenez ici.';
+  $('lResend').textContent=old?'Envoyer l\'email de validation':'Renvoyer l\'email';$('lResend').className=old?'btn pri':'btn';}
 const timers={};
 function save(t,now){
   t.updated=Date.now();trips[t.id]=t;updCount();

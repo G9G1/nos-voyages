@@ -568,7 +568,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
       <div class="box" id="tRtBox" hidden data-sec="Parcours"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
       <div class="box" data-sec="Activités"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
-        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form><div id="lVerify" hidden style="display:grid;gap:10px"><p>Un email de validation a été envoyé à <b id="lVEm"></b>. Cliquez sur le lien qu'il contient, puis revenez ici.</p><button class="btn pri" type="button" id="lVDone">J'ai validé mon email</button><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div>
+        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form><div id="lVerify" hidden style="display:grid;gap:10px"><p id="lVTxt"></p><span id="lVEm" hidden></span><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="btn pri" type="button" id="lVDone">J'ai validé mon email</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div>
       <div class="box" id="tMapBox" hidden data-sec="Carte"><h2>Carte du voyage</h2><div id="tMap" style="height:420px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
       <div class="box" data-sec="Checklist"><h2>Checklist avant départ</h2><div id="tChk"></div></div>
       <div class="box" id="tWxBox" hidden data-sec="Météo"><h2>Météo</h2><div id="tWx"></div></div>
@@ -623,7 +623,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 
 <script src="config.js?v=1798121000"></script>
 <script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798127100"></script>
+<script src="app.js?v=1798127200"></script>
 <script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798127100"></script>
