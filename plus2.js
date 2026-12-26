@@ -3,14 +3,14 @@
 /* ---------- fiche écrite / fiche automatique ---------- */
 const findWritten=(name,cc)=>{const n=norm(String(name||'').split('~')[0]);return D.find(x=>norm(x.city)===n||norm(x.n)===n||norm(x.n.split(/\s*[+–-]\s*/)[0])===n)};
 function kindSwitch(id,cur,d,name,cc){
-  const el=$(id);if(!el)return;el.querySelectorAll('.ksw').forEach(x=>x.remove());
+  const el=$(id);if(!el)return;el.parentNode.querySelectorAll('.ksw').forEach(x=>x.remove());
   const auto='#q-'+E(d?d.city:name)+'~'+(d?d.cc:cc);
   const h=`<div class="ksw" role="group" aria-label="Type de fiche">
     <a href="${d?'#d-'+d.id:'#'}" class="${cur==='w'?'on':''}${!d?' off':''}" data-kw="${d?'':'ask'}">✍ Fiche écrite${d?'':' (à demander)'}</a>
     <a href="${auto}" class="${cur==='a'?'on':''}">✨ Fiche automatique</a>
     ${d?`<button type="button" class="kcmp" data-kc="${esc(d.id)}">⇄ Comparer les deux</button>`:''}
     <button type="button" class="itip" aria-label="Que veulent dire ces boutons ?" aria-expanded="false">i<span class="tipb" role="tooltip"><b>✍ Fiche écrite</b> : programme rédigé et vérifié à la main, jour par jour, avec les vraies durées, les réservations à faire et des hôtels choisis.${d?'':' Pas encore disponible pour ce lieu : cliquez pour la demander, elle sera ajoutée lors d\'une prochaine mise à jour.'}<br><b>✨ Fiche automatique</b> : construite automatiquement à partir des lieux les plus connus et des activités du coin. Plus d'idées, mais moins précise.${d?'<br><b>⇄ Comparer les deux</b> : affiche les deux programmes côte à côte, jour par jour, pour choisir.':''}</span></button></div>`;
-  el.insertAdjacentHTML('afterbegin',h);
+  el.insertAdjacentHTML('beforebegin',h);
 }
 document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-kw=ask]');

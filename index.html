@@ -75,6 +75,9 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 }
 #acct .atabs button::before{margin-right:8px}
 #acct .atabs [data-t=compte]::before{content:'👤'}#acct .atabs [data-t=secu]::before{content:'🔒'}#acct .atabs [data-t=partage]::before{content:'👥'}#acct .atabs [data-t=pref]::before{content:'⚙️'}#acct .atabs [data-t=data]::before{content:'💾'}
+.dh .wrap{position:relative}
+.dh .ksw{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:12px 0 0;border-radius:14px;max-width:520px;padding-right:40px}.dh .ksw a{text-align:center;border-radius:10px;padding:9px 8px}.dh .ksw .kcmp{grid-column:1/-1;border-radius:10px;padding:9px}
+@media(min-width:760px){.dh .hacts{position:absolute;top:0;right:16px;margin:0;justify-content:flex-end;max-width:52%}.dh .hacts>*{box-shadow:0 6px 18px -10px rgba(0,0,0,.6)}}
 /* ---- animations et micro-interactions ---- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 .btn,.chip,.secnav button,.grpnav button,.hbtn,.ksw a,.ksw button,.dcr,.osl,.card{transition:transform .18s var(--ease),box-shadow .25s var(--ease),background-color .25s,border-color .25s,color .25s,opacity .25s}
@@ -757,7 +760,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=5c3f7b31a8"></script>
+<script src="bundle.js?v=3f87796384"></script>
 <!--/js-->
 </body>
 </html>
