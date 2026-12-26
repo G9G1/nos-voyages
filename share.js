@@ -51,6 +51,7 @@ const SHARE=(()=>{
     const q=await getDocs(query(collection(DB(),'trips'),where('viewers','array-contains',me.uid)));
     const jobs=[];q.forEach(d=>{if(d.data().owner===me.uid)jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors,ownerName:prof.name}))});
     jobs.push(setDoc(doc(DB(),'favs',me.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true}));
+    try{const dq=await getDocs(query(collection(DB(),'docs'),where('owner','==',me.uid)));dq.forEach(d=>jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors})))}catch(e){}
     await Promise.all(jobs);
   }
   async function resolve(who){

@@ -137,6 +137,10 @@ details.more{border-top:0!important;padding-top:0!important}
 .mfas ol{padding-left:18px;font-size:14px}.qrw{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}#aQr{background:#fff;padding:8px;border-radius:10px}#aQr img,#aQr canvas{display:block}.qrw code{font-size:14px;word-break:break-all;max-width:240px}
 header.top .logo span{background:linear-gradient(90deg,#fff,#ffd2a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.01em}
 /* ---- comptes et partage ---- */
+.docs{list-style:none;padding:0;margin:0 0 12px}.docs li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.docs .di{font-size:22px}.docs .dn{flex:1;min-width:150px}.docs small{display:block;color:var(--mut)}.upl{cursor:pointer;margin-right:8px}
+#alertBar{display:grid;gap:6px;margin:0 0 16px}#alertBar a{display:block;background:rgba(224,122,60,.12);border:1px solid rgba(224,122,60,.4);border-radius:12px;padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}#alertBar small{color:var(--mut)}
+.pdrop{display:grid;gap:6px;background:rgba(47,154,91,.1);border:1px solid rgba(47,154,91,.45);border-radius:14px;padding:12px 16px;margin-bottom:16px}.pdrop a{color:#3fbf73;font-weight:700;text-decoration:none}.pdrop small{color:var(--mut)}
+.bkr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.bkr span{flex:1}
 .rtmap{height:340px;border-radius:14px;margin:12px 0 16px;overflow:hidden;background:#1d1a22}.rtpin span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#c9512c;color:#fff;font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}.rth{margin-top:6px;font-size:13px;line-height:1.6}.rth a{color:inherit}.rthl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#e8873f;margin-right:4px}
 @media(max-width:640px){.rtmap{height:260px}}
 .rtq{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:#e8873f;text-decoration:none}.hacts .rtb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
@@ -511,6 +515,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     <p>Les destinations choisies et réservées, les dates limites de paiement ou d'annulation, et les activités à cocher. <span id="syncTxt"></span></p>
   </div></section>
   <div class="wrap" style="padding-bottom:50px">
+    <div id="alertBar" hidden></div>
     <div class="resbar"><h2>Prochaines échéances</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#sondage" id="pollBtn" hidden>+ Sondage entre potes</a><button class="btn dark" id="newTrip">+ Nouveau voyage</button></div></div>
     <div class="dl" id="dls"></div>
     <div class="resbar"><h2>Voyages</h2></div>
@@ -569,6 +574,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
         <p class="pn" style="margin:-4px 0 10px">Une ligne par réservation (vol, logement, voiture, activité) : son prix, la date limite pour la payer, puis cochez « Payé » une fois réglée. Les totaux se calculent en dessous.</p><div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
         <div class="sum" id="tSum"></div>
       </div>
+      <div class="box" data-sec="Billets"><h2>Billets et documents</h2><div id="tDocs"></div></div>
       <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
       <div class="box" id="tRtBox" hidden data-sec="Parcours"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
       <div class="box" data-sec="Activités"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
@@ -617,7 +623,11 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <h3>Partagés avec moi</h3><div id="aWithMe"></div>
 </section>
 <section data-p="pref" hidden><h3>Recherche par défaut</h3><form id="aPrefF" class="aform"><label class="f">Aéroport de départ<select id="pAir"></select></label><label class="f">Gare ou ville de départ<input id="pFrom" autocomplete="off"></label><label class="f">Voyageurs<input id="pPax" type="number" min="1" max="12"></label><label class="f">Moyen de transport<select id="pTr"><option value="avion">Avion</option><option value="train">Train</option><option value="car">Voiture</option></select></label><div class="abtn"><button class="btn pri" type="submit">Enregistrer</button></div><p class="amsg" id="aPrefMsg"></p></form></section>
-<section data-p="data" hidden><h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>Enregistrés en ligne, partagés à deux</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
+<section data-p="data" hidden><h3>Sauvegardes</h3><p class="pn">Une sauvegarde de vos voyages est faite automatiquement chaque semaine (les 8 dernières sont gardées). Vous pouvez aussi télécharger un fichier.</p>
+<div class="abtn" style="margin:8px 0"><button type="button" class="btn pri" id="aExp">Exporter mes voyages (fichier)</button><label class="btn">Importer un fichier<input type="file" id="aImp" accept="application/json" hidden></label><button type="button" class="btn" id="aBkNow">Sauvegarder maintenant</button></div>
+<div id="aBk"></div><p class="amsg" id="aBkMsg"></p>
+<h3>Notifications</h3><p class="pn">Recevez une notification sur cet appareil quand une date de paiement approche ou que le départ est dans moins de 7 jours (à l'ouverture du site).</p><button type="button" class="btn" id="aNotif">Activer les notifications</button><p class="amsg" id="aNotifMsg"></p>
+<h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>Enregistrés en ligne, partagés à deux</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
 </div></div>
 <div class="dlg" id="mfaGate" hidden><div><h2>Sécurisez votre compte</h2><p class="pn">La double authentification est obligatoire sur Ailleurs : en plus du mot de passe, un code à 6 chiffres d'une application (Google Authenticator, Microsoft Authenticator…) sera demandé à chaque connexion.</p>
 <div id="gStep1" class="aform"><label class="f">Votre mot de passe<input id="gPw" type="password" autocomplete="current-password"></label><button type="button" class="btn pri" id="gStart">Continuer</button></div>
@@ -627,17 +637,18 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 
 <script src="config.js?v=1798121000"></script>
 <script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798127200"></script>
+<script src="app.js?v=1798129000"></script>
 <script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
 <script src="world.js?v=1798128100"></script>
-<script src="plus.js?v=1798127100"></script>
+<script src="plus.js?v=1798129000"></script>
 <script src="fiche.js?v=1798126000"></script>
 <script src="globe.js?v=1798123000"></script>
 <script src="hero.js?v=1798123000"></script>
-<script src="look.js?v=1798127100"></script>
-<script src="account.js?v=1798127100"></script>
-<script src="share.js?v=1798127100"></script>
+<script src="look.js?v=1798129000"></script>
+<script src="account.js?v=1798129000"></script>
+<script src="share.js?v=1798129000"></script>
+<script src="extras.js?v=1798129000"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>

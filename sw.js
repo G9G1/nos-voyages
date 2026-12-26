@@ -1,5 +1,5 @@
 /* Nos voyages : fonctionne hors ligne (pages, scripts, données déjà consultées, tuiles de carte) */
-const C='nv-v7';
+const C='nv-v8';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -15,3 +15,5 @@ self.addEventListener('fetch',e=>{
   if((same&&/\?v=/.test(r.url))||/cdnjs|gstatic\.com\/firebasejs|tile\.openstreetmap/.test(r.url))return e.respondWith(cacheFirst());
   e.respondWith(netFirst());
 });
+
+self.addEventListener('notificationclick',e=>{e.notification.close();const h=(e.notification.data&&e.notification.data.h)||'';e.waitUntil(clients.matchAll({type:'window'}).then(cs=>{for(const c of cs){if(c.url.includes('/nos-voyages/')){c.focus();c.navigate&&c.navigate('./'+h);return}}return clients.openWindow('./'+h)}))});

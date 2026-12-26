@@ -98,3 +98,14 @@
   $('gOk').addEventListener('click',async()=>{try{await fb.au.multiFactor(fb.auth.currentUser).enroll(fb.au.TotpMultiFactorGenerator.assertionForEnrollment(secret,$('gCode').value.replace(/\D/g,'')),'Application d\'authentification');m('Double authentification activée.',true);setTimeout(()=>{g.hidden=true},900)}catch(x){m(x&&x.code==='auth/invalid-verification-code'?'Code incorrect, réessayez avec le code affiché maintenant.':'Erreur ('+((x&&x.code)||'')+').')}});
   $('gOut').addEventListener('click',()=>{g.hidden=true;fb.au.signOut(fb.auth)});
 })();
+/* ---- Sauvegardes, export, notifications ---- */
+(()=>{
+  const m=(t,ok)=>{const e=$('aBkMsg');e.textContent=t;e.className='amsg'+(ok?' ok':'')};
+  async function list(){if(!window.EXTRA||!user)return;try{const L=await EXTRA.listBackups();$('aBk').innerHTML=L.length?L.map(b=>`<div class="bkr"><span>${new Date(b.t).toLocaleDateString('fr-FR',{dateStyle:'long'})} · ${b.n} voyage${b.n>1?'s':''}</span><button type="button" class="btn sm" data-restore="${esc(b.id)}">Restaurer</button></div>`).join(''):'<p class="pn">Première sauvegarde automatique à votre prochaine visite.</p>'}catch(e){$('aBk').innerHTML='<p class="pn">Sauvegardes indisponibles pour le moment.</p>'}}
+  document.querySelector('#acct .atabs').addEventListener('click',e=>{if(e.target.closest('[data-t=data]'))list()});
+  $('aExp').addEventListener('click',()=>EXTRA.exportFile());
+  $('aImp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const n=await EXTRA.importFile(f);m(`${n} voyage${n>1?'s':''} importé${n>1?'s':''}.`,true)}catch(x){m('Fichier non reconnu : utilisez un export du site.')}e.target.value=''});
+  $('aBkNow').addEventListener('click',async()=>{m('Sauvegarde…');try{await EXTRA.autoBackup(true);m('Sauvegarde faite.',true);list()}catch(x){m('Sauvegarde impossible ('+((x&&x.code)||'erreur')+').')}});
+  $('aBk').addEventListener('click',async e=>{const b=e.target.closest('[data-restore]');if(!b)return;if(!confirm('Restaurer cette sauvegarde ? Les voyages supprimés depuis seront recréés (rien n\'est effacé).'))return;try{const n=await EXTRA.restore(b.dataset.restore);m(n?`${n} voyage${n>1?'s':''} recréé${n>1?'s':''}.`:'Aucun voyage manquant : tout est déjà là.',true)}catch(x){m('Restauration impossible.')}});
+  $('aNotif').addEventListener('click',async()=>{const r=await EXTRA.askNotif();$('aNotifMsg').textContent=r==='granted'?'Notifications activées sur cet appareil.':r==='non'?'Ce navigateur ne gère pas les notifications. Sur iPhone : ajoutez le site à l\'écran d\'accueil, puis réessayez depuis l\'icône.':'Notifications refusées : autorisez-les dans les réglages du navigateur.';$('aNotifMsg').className='amsg'+(r==='granted'?' ok':'')});
+})();
