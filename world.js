@@ -266,6 +266,7 @@ function rtSheetHTML(t){
 async function enrichRT(stops,mode){
   const tok=curRT;
   stops.forEach((s,i)=>{if(typeof sights!=='function')return;sights(s.g.lat,s.g.lon,s.p.name).then(l=>{if(curRT!==tok)return;const el=document.querySelector(`[data-hl="${i}"]`);if(!el||!l||!l.length)return;
+    l=l.filter(x=>norm(x.n)!==norm(s.p.name)&&norm(x.n)!==norm(curC.name)&&!/langue|language|cours d'eau|rivière|fleuve|river|ville|commune|city|municipalit|province|région|pays/i.test(x.d||''));if(!l.length)return;
     el.innerHTML=`<span class="rthl">À ne pas manquer</span> ${l.slice(0,4).map(x=>A(L.map(x.n+' '+s.p.name),esc(x.n))).join(' · ')}`}).catch(()=>{})});
   try{await leaflet()}catch(e){return}
   if(curRT!==tok||!$('rtMap'))return;const Lf=window.L;
