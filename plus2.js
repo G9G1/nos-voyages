@@ -84,7 +84,7 @@ async function onsite(){
   ov.hidden=false;$('osB').innerHTML='<p class="mut">Localisation… autorisez l\'accès à votre position.</p>';
   let pos=null;try{pos=await new Promise((ok,ko)=>navigator.geolocation.getCurrentPosition(p=>ok(p.coords),ko,{enableHighAccuracy:true,timeout:12000,maximumAge:120000}))}catch(e){}
   const t=trips[location.hash.slice(3)];let cc=t&&(t.cc||(D.find(x=>x.id===t.dest)||{}).cc)||'';
-  let here=null;if(pos){try{const r=await (await fetch(`https://photon.komoot.io/reverse?lat=${pos.latitude}&lon=${pos.longitude}&lang=fr`)).json();const p=r.features&&r.features[0]&&r.features[0].properties;if(p){here=[p.name,p.city||p.town||p.village].filter(Boolean).join(', ');if(p.countrycode)cc=p.countrycode.toUpperCase()}}catch(e){}}
+  let here=null;if(pos){try{const r=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=fr&lat=${pos.latitude}&lon=${pos.longitude}`)).json();const a=r&&r.address;if(a){here=[a.road,a.city||a.town||a.village].filter(Boolean).join(', ');if(a.country_code)cc=a.country_code.toUpperCase()}}catch(e){}}
   const ll=pos?`${pos.latitude},${pos.longitude}`:'';
   const near=(q,ic,l)=>`<a class="osl" href="${pos?`https://www.google.com/maps/search/${E(q)}/@${ll},15z`:L.map(q)}" target="_blank" rel="noopener"><span>${ic}</span><b>${l}</b></a>`;
   let em='';try{if(cc){const f=await FICHE.infoHTML(cc,'',todayStr());const m=f.match(/Urgences<\/b><small>([^<]+)/);if(m)em=m[1]}}catch(e){}

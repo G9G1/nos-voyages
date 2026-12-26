@@ -28,9 +28,11 @@ async function pointsFor(t){
   (t.acts||[]).forEach(a=>{if(a.t)q.push({n:a.t.replace(/\s*\(.*?\)\s*/g,' ').split(/ [–-] | : /)[0].trim(),k:'a'})});
   if(t.rt&&t.rt.stops)t.rt.stops.forEach(s=>q.push({n:typeof s==='string'?s:(s.n||s.name||''),k:'s'}));
   const seen=new Set();
-  for(const x of q.slice(0,30)){if(!x.n||seen.has(x.n))continue;seen.add(x.n);
-    try{const r=await (await fetch(`https://photon.komoot.io/api/?q=${E(x.n+' '+place)}&lat=${g.lat}&lon=${g.lon}&limit=1&lang=fr`)).json();const f=r.features&&r.features[0];
-      if(f){const [lon,lat]=f.geometry.coordinates;if(kmd(g.lat,g.lon,lat,lon)<(t.rt?900:60))P.push({n:x.n,k:x.k,lat,lon})}}catch(e){}}
+  const NM='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr';
+  for(const x of q.slice(0,15)){if(!x.n||seen.has(x.n))continue;seen.add(x.n);
+    const vb=t.rt?'':`&viewbox=${g.lon-.9},${g.lat+.9},${g.lon+.9},${g.lat-.9}&bounded=1`;
+    for(const qq of [x.n,x.n+' '+place]){try{const r=await (await fetch(`${NM}&q=${E(qq)}${vb}`)).json();await new Promise(z=>setTimeout(z,1100));
+      if(r&&r[0]){const lat=+r[0].lat,lon=+r[0].lon;if(kmd(g.lat,g.lon,lat,lon)<(t.rt?900:100)){P.push({n:x.n,k:x.k,lat,lon});break}}}catch(e){}}}
   return {P,g};
 }
 async function downloadMap(id,btn){
@@ -80,7 +82,7 @@ document.addEventListener('click',async e=>{
 /* ---------- indemnisation vol retardé, annulé ou refus d'embarquement (règlement CE 261/2004) ---------- */
 const EU261='FR DE AT NL BE LU ES PT IT GR IE DK SE FI EE LV LT PL CZ SK HU SI HR RO BG MT CY IS NO CH LI RE MQ GP GF YT MF'.split(' ');
 const apFind=q=>{q=String(q||'').trim();if(!q||!AP.length)return null;const u=q.toUpperCase();return AP.find(a=>a[0]===u)||AP.find(a=>norm(a[4])===norm(q))||AP.find(a=>norm(a[4]).startsWith(norm(q)))||null};
-const apCC={};async function ccOf(a){if(apCC[a[0]])return apCC[a[0]];try{const r=await (await fetch(`https://photon.komoot.io/reverse?lat=${a[1]}&lon=${a[2]}&lang=fr`)).json();const c=r.features&&r.features[0]&&r.features[0].properties.countrycode;if(c)return apCC[a[0]]=c.toUpperCase()}catch(e){}return ''}
+async function ccOf(a){if(a[5])return a[5];try{const r=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&lat=${a[1]}&lon=${a[2]}`)).json();if(r&&r.address&&r.address.country_code)return r.address.country_code.toUpperCase()}catch(e){}return ''}
 function indemOpen(tid){
   let ov=$('inOv');if(!ov){ov=document.createElement('div');ov.id='inOv';ov.className='dlg';ov.innerHTML=`<div class="osbox"><button type="button" class="ax" aria-label="Fermer">×</button><h2>✈ Vol retardé ou annulé : combien la compagnie vous doit</h2>
   <form id="inF" class="inf">
