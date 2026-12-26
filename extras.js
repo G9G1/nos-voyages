@@ -91,6 +91,7 @@ const EXTRA=(()=>{
       if(t.dep){const n=days(td,t.dep);if(n>=0&&n<=7)A.push({k:'dep'+t.id+t.dep,txt:n===0?`Départ aujourd'hui : ${t.title}`:`Départ dans ${n} jour${n>1?'s':''} : ${t.title}`,h:'#t-'+t.id})}
       for(const it of t.items||[])if(it.due&&!it.paid){const n=days(td,it.due);if(n>=0&&n<=7)A.push({k:'due'+t.id+it.id+it.due,txt:`${it.type}${it.name?' '+it.name:''} à payer ${n===0?"aujourd'hui":'dans '+n+' jour'+(n>1?'s':'')} (${t.title})`,h:'#t-'+t.id})}
     }
+    for(const f of window.ALERT_HOOKS||[]){try{A.push(...f(td))}catch(e){}}
     return A;
   }
   let shown=new Set();
