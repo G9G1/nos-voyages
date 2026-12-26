@@ -92,12 +92,14 @@ async function onsite(){
   $('osB').innerHTML=`${pos?`<p class="pn">Vous êtes vers ${esc(here||'votre position')} · <a href="https://www.google.com/maps/@${ll},16z" target="_blank" rel="noopener">voir sur la carte</a></p>`:'<p class="warn">Position non disponible : les recherches se font sans localisation.</p>'}
     ${em?`<a class="osem" href="tel:${esc(em.split(' ')[0].replace(/[^0-9+]/g,''))}">🚑 Urgences : <b>${esc(em)}</b></a>`:'<a class="osem" href="tel:112">🚑 Urgences : <b>112</b> (Europe)</a>'}
     <div class="osg">${near('pharmacie','💊','Pharmacie')}${near('distributeur de billets','🏧','Distributeur')}${near('restaurant','🍽','Restos')}${near('café','☕','Café')}${near('supermarché','🛒','Supermarché')}${near('hôpital','🏥','Hôpital')}${near('toilettes publiques','🚻','Toilettes')}${near('station-service','⛽','Essence')}</div>
+    ${cc?`<h3>Infos pratiques</h3><div id="osI"></div>`:''}
     ${ph?`<h3>Phrases utiles</h3><ul class="osp">${PHFR.map((f,i)=>`<li><small>${esc(f)}</small><b>${esc(ph[i])}</b></li>`).join('')}</ul>`:''}
     <p class="pn">Les adresses s'ouvrent dans Google Maps avec les horaires et notes à jour.</p>`;
+  if(cc&&$('osI'))FICHE.infoHTML(cc,'',todayStr()).then(x=>{if($('osI'))$('osI').innerHTML=x.replace(/<p class="pn"[\s\S]*$/,'')}).catch(()=>{});
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-onsite]'))onsite()});
 
 /* ---------- branchements ---------- */
 {const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){setTimeout(()=>kindSwitch('dFav','w',d),0);const b=$('dDates');if(b)b.innerHTML=datesHTML(d)}return r}}
 {const _rq=renderQuery;renderQuery=async function(q){const r=await _rq(q);if(curQ){const d=findWritten(curQ.name,curQ.cc);kindSwitch('qFav','a',d,curQ.name,curQ.cc)}return r}}
-{const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const s=$('vT').querySelector('.tstrip');if(s&&!s.querySelector('[data-onsite]'))s.insertAdjacentHTML('beforeend','<button type="button" class="btn sm" data-onsite>📍 Je suis sur place</button>');return r}}
+{const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const t=trips[id],el=$('tInfo');if(t&&el){const d=D.find(x=>x.id===t.dest);const cc=t.cc||(d&&d.cc)||'';if(cc&&el.dataset.cc!==cc+t.dep){el.dataset.cc=cc+t.dep;el.innerHTML='<p class="mut">Chargement…</p>';FICHE.infoHTML(cc,'',t.dep||todayStr()).then(x=>{if(el.dataset.cc===cc+t.dep)el.innerHTML=x}).catch(()=>el.innerHTML='')}else if(!cc)el.closest('.box').hidden=true}const s=$('vT').querySelector('.tstrip');if(s&&!s.querySelector('[data-onsite]'))s.insertAdjacentHTML('beforeend','<button type="button" class="btn sm" data-onsite>📍 Je suis sur place</button>');return r}}
