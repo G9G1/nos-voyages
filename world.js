@@ -164,8 +164,9 @@ function rtPanel(){
 /* itinéraire conseillé : les incontournables du pays (fiches, puis grandes villes et sites mis en avant par Wikivoyage), répartis selon la durée */
 function suggestRT(){
   const n=Math.max(1,days(S.dep,S.ret));const k=Math.min(8,Math.max(2,Math.round(n/2.5)));
-  const P=curC.places.filter(p=>p.kind!=='cm');
-  const top=[...P.filter(p=>p.kind==='fiche'),...P.filter(p=>p.kind!=='fiche'&&!p.region)];
+  const JUNK=/patrimoine|liste|list of|world heritage|unesco|région|region|province|district|archipel|archipelago|\bîles?\b|\bisland|islands|madère|madeira|açores|azores|canaries|canary|baléares|balearic/i;
+  const P=curC.places.filter(p=>p.kind!=='cm'&&p.kind!=='fiche'&&!JUNK.test(p.name)&&!/\b(île|island|archipel)\b/i.test(p.desc||''));
+  const top=P.filter(p=>!p.region);
   const cities=top.filter(p=>p.kind!=='site'),sites=top.filter(p=>p.kind==='site');
   const pick=[];let i=0,j=0;while(pick.length<k&&(i<cities.length||j<sites.length)){if(i<cities.length)pick.push(cities[i++]);if(pick.length<k&&j<sites.length&&pick.length%2===1)pick.push(sites[j++])}
   // si la liste nationale est courte, compléter avec une ville par région
