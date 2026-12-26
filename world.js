@@ -229,12 +229,12 @@ async function buildRT(picked,nights,opt,mode){
   $('cRes').innerHTML=`<div class="box"><h2>Votre parcours : ${stops.length} étapes, ${totalN} nuits</h2>
   ${miss.length?`<div class="warn">Étapes non localisées, retirées : ${esc(miss.join(', '))}</div>`:''}
   ${end!==S.ret?`<p class="pn">Avec ces nuits, le retour tombe le ${fmt(end)} (au lieu du ${fmt(S.ret)}).</p>`:''}
-  <div class="rt">${rows.map(r=>`<div class="${r.stop?'stop':'leg'}">${r.stop?`<div class="sn">${r.stop}</div>`:`<span class="lt">${r.ic}</span>`}<div><b>${esc(r.t)}</b><small>${esc(r.s)}</small>${r.href?`<a class="rtq" href="${r.href}">Que faire à ${esc(r.t)} →</a>`:''}</div><div class="v">${r.v?'≈ '+eur(r.v):'—'}</div></div>`).join('')}</div>
+  <div id="rtMap" class="rtmap"></div><div class="rt">${rows.map(r=>`<div class="${r.stop?'stop':'leg'}">${r.stop?`<div class="sn">${r.stop}</div>`:`<span class="lt">${r.ic}</span>`}<div><b>${esc(r.t)}</b><small>${esc(r.s)}</small>${r.stop?`<div class="rth" data-hl="${r.stop-1}"></div>`:''}${r.href?`<a class="rtq" href="${r.href}">Que faire à ${esc(r.t)} →</a>`:''}</div><div class="v">${r.v?'≈ '+eur(r.v):'—'}</div></div>`).join('')}</div>
   <div class="tot"><span>Total <span class="estb">estimation</span></span><span>≈ ${eur(tot)}</span></div>
   <p class="pn" style="margin:8px 0 12px">Estimation pour ${pax} voyageur${pax>1?'s':''}, jamais exacte à l'euro près. Votre budget : ${eur(S.bud)}${tot<=S.bud?' ✓':' — dépassé'}. ${A(gm,'Voir tout le trajet sur Google Maps')}</p>
   <button class="btn pri" id="rtSave" style="width:100%">Choisir ce road trip</button>
   <p class="pn" style="margin-top:8px">Les liens pour réserver chaque étape (vols, hôtels, ${van?'van, aires de nuit, ':'voiture, '}activités) sont dans la fiche du road trip, dans « Mes voyages ».</p></div>`;
-  $('cRes').scrollIntoView({behavior:'smooth'});
+  $('cRes').scrollIntoView({behavior:'smooth'});enrichRT(stops,mode);
   $('rtSave').onclick=()=>{if(fb&&!user){$('login').hidden=false;return}const R=curRT;
     const items=[];R.legs.filter(l=>l.type!=='drive').forEach(l=>items.push(l.type==='fly'?`Vol ${l.from} → ${l.to} / retour depuis ${l.back}`:`Vol ${l.from} → ${l.to} · ${fmt(l.dep)}`));
     R.stops.forEach(s=>items.push((s.p.kind==='cm'?'':van?'Aire ou camping · ':'Hôtel · ')+s.p.name+' · '+fmt(s.dep)+' → '+fmt(s.ret)));if(R.rent)items.push((R.rent.kind==='van'?'Van ':'Voiture ')+R.rent.from+' → '+R.rent.to);
@@ -260,4 +260,18 @@ function rtSheetHTML(t){
         :`<div class="leg"><span class="lt">${van?'🚐':'🚗'}</span><div><b>Route ${esc(s.name)} → ${esc(nx.name)}</b><small>le ${fmt(s.ret)}</small><div class="lk">${A(`https://www.google.com/maps/dir/?api=1&origin=${E(s.name)}&destination=${E(nx.name)}&travelmode=driving`,'Itinéraire')}</div></div></div>`}
   });
   return h+'</div>';
+}
+
+/* road trip : carte du parcours et incontournables de chaque étape */
+async function enrichRT(stops,mode){
+  const tok=curRT;
+  stops.forEach((s,i)=>{if(typeof sights!=='function')return;sights(s.g.lat,s.g.lon,s.p.name).then(l=>{if(curRT!==tok)return;const el=document.querySelector(`[data-hl="${i}"]`);if(!el||!l||!l.length)return;
+    el.innerHTML=`<span class="rthl">À ne pas manquer</span> ${l.slice(0,4).map(x=>A(L.map(x.n+' '+s.p.name),esc(x.n))).join(' · ')}`}).catch(()=>{})});
+  try{await leaflet()}catch(e){return}
+  if(curRT!==tok||!$('rtMap'))return;const Lf=window.L;
+  const m=Lf.map($('rtMap'),{scrollWheelZoom:false});Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(m);
+  const pts=stops.map(s=>[s.g.lat,s.g.lon]);if(curRT.home)pts.unshift([curRT.home.lat,curRT.home.lon]);if(curRT.back)pts.push([curRT.back.lat,curRT.back.lon]);
+  Lf.polyline(pts,{color:'#e07a3c',weight:4,opacity:.85,dashArray:mode==='car'?null:'8 6'}).addTo(m);
+  stops.forEach((s,i)=>Lf.marker([s.g.lat,s.g.lon],{icon:Lf.divIcon({className:'rtpin',html:`<span>${i+1}</span>`,iconSize:[28,28],iconAnchor:[14,14]})}).addTo(m).bindPopup(`<b>${i+1}. ${esc(s.p.name)}</b><br>${s.n} nuit${s.n>1?'s':''}`));
+  m.fitBounds(pts,{padding:[30,30]});
 }
