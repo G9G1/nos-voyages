@@ -165,7 +165,7 @@ function renderResults(){
   </a>`).join('');
 }
 
-const SKIFICHE={'val-thorens':'val-thorens','les-menuires':'val-thorens','tignes':'tignes-val-disere','val-d-isere':'tignes-val-disere','les-arcs':'les-arcs','la-plagne':'les-arcs','courchevel':'courchevel','meribel':'courchevel','chamonix':'chamonix','avoriaz':'avoriaz','zermatt':'zermatt','st-anton':'st-anton','cervinia':'cervinia','grandvalira':'grandvalira'};
+const SKIFICHE={'val-thorens':'val-thorens','tignes':'tignes-val-disere','val-d-isere':'tignes-val-disere','les-arcs':'les-arcs','la-plagne':'les-arcs','courchevel':'courchevel','chamonix':'chamonix','avoriaz':'avoriaz','zermatt':'zermatt','st-anton':'st-anton','cervinia':'cervinia','grandvalira':'grandvalira'};
 function renderSki(){
   let list=SKI.map(r=>({r,e:skiEst(r,S)}));
   if(S.tags.includes('monde'))list=list.filter(x=>!EU.includes(x.r.cc));
