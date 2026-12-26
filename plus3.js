@@ -59,7 +59,7 @@ async function downloadMap(id,btn){
   catch(e){say('<span class="warn">Téléchargement impossible pour le moment. Réessayez en wifi.</span>')}
   btn.disabled=false;
 }
-let tmap=null,tmapK='';
+let tmap=null,tmapK='';try{new ResizeObserver(()=>{if(tmap)tmap.resize()}).observe(document.getElementById('tMapC'))}catch(e){}
 async function showMap(id,force){
   const m=store.get('map:'+id,null),box=$('tMapC'),st=$('tMapS');if(!box)return;
   const K=id+':'+(m?m.t:0);if(!force&&K===tmapK&&(tmap||!m))return;tmapK=K;
