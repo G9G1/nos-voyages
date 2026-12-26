@@ -33,7 +33,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 <body>
 
 <style>
-header.top{background:#1d1a22;color:#fff;position:sticky;top:0;z-index:10}
+header.top{background:#1d1a22;color:#fff;position:sticky;top:0;z-index:60}
 header.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
 header.top .logo{font-family:Archivo;font-weight:800;font-size:22px;color:#fff;text-decoration:none;margin-right:auto}
 header.top nav{display:flex;gap:6px}
@@ -42,7 +42,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .qs{flex:1 1 260px;max-width:420px}.qs input{border:0;min-height:40px;border-radius:999px;padding:8px 16px;background:#fff;color:#1d1a22}
 .out{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px}
 .count{background:#ffc451;color:#1d1a22;border-radius:999px;font-size:12px;padding:1px 7px}
-@media(max-width:900px){header.top{position:static}}
+@media(max-width:900px){header.top{position:relative}}
 </style>
 <header class="top"><div class="wrap">
   <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30"><span>Ailleurs</span></a>
@@ -89,7 +89,8 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .card p{margin:0;font-size:14px;color:var(--mut)}
 .empty{padding:40px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
 /* ---- photos des fiches ---- */
-.dh{position:relative;overflow:hidden;isolation:isolate}#vD .dh,#vQ .dh,#vC .dh{background:radial-gradient(120% 120% at 85% 0%,#3d2620 0%,#1f1719 55%,#141015 100%);min-height:430px;display:flex;align-items:flex-end}#vD .dh>.wrap,#vQ .dh>.wrap,#vC .dh>.wrap{width:100%}
+.dh{position:relative;overflow:hidden;isolation:isolate}#vT .dh{background:radial-gradient(120% 120% at 85% 0%,#3d2620 0%,#1f1719 55%,#141015 100%)!important;min-height:260px;display:flex;align-items:flex-end}#vT .dh>.wrap{width:100%}#vT .dh.hasph::after{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(14,10,12,.85),rgba(14,10,12,.35))}
+#vD .dh,#vQ .dh,#vC .dh{background:radial-gradient(120% 120% at 85% 0%,#3d2620 0%,#1f1719 55%,#141015 100%);min-height:430px;display:flex;align-items:flex-end}#vD .dh>.wrap,#vQ .dh>.wrap,#vC .dh>.wrap{width:100%}
 .slides i.lo{filter:blur(6px);transition:opacity .25s ease}.dh>.wrap{position:relative;z-index:1}
 .slides{position:absolute;inset:0;z-index:0;pointer-events:none}
 .slides i{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease;will-change:transform,opacity}
@@ -173,6 +174,22 @@ header.top .out:hover{background:rgba(255,255,255,.16)}
 header.top .qs input{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important}header.top .qs input::placeholder{color:rgba(255,255,255,.55)}
 @media(max-width:900px){.hhead{flex-direction:column;align-items:stretch;min-height:0}.hpop{width:auto}.hpop img{width:64px;height:64px}.moreIn{grid-template-columns:1fr}.rtools{width:100%}.rtools .surp{flex:1}}
 @media(max-width:640px){header.top .logo{order:0}header.top .out{order:1}header.top .qs{order:2;flex:1 1 100%}header.top .mnav{order:3;flex:1 1 100%;justify-content:space-between}header.top .mnav a{flex:1;justify-content:center}header.top .mnav a{padding:6px 10px;font-size:13px}header.top .mnav a .ic{display:none}header.top .out{width:34px;height:34px}}
+/* ---- téléphone et tablette ---- */
+.lk{flex:0 1 auto;max-width:100%}
+#tActs li{display:grid;grid-template-columns:24px minmax(0,1fr) 34px;gap:8px 12px;align-items:start;padding:12px 0}
+#tActs li>input{margin-top:2px}#tActs li>span{min-width:0}#tActs li .rv{display:inline-block;margin-top:6px;white-space:nowrap}
+#tActs li>.lk{grid-column:2/4;grid-row:2}#tActs li>.x{grid-column:3;grid-row:1;width:34px;height:34px;padding:0;line-height:1}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input,select,textarea{max-width:100%;box-sizing:border-box}
+.grid2>*,.form>*,.tbar>*,.tgrid>*,.rows>*{min-width:0}
+@media(max-width:700px){
+  .lk a,.lk button{font-size:13px;padding:6px 10px;min-height:34px}
+  .secnav{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+  .box{padding:16px}
+  h1{overflow-wrap:anywhere}
+  #vT .ttl input{font-size:28px}
+}
 </style>
 <main id="vS">
   <section class="search"><canvas id="heroMap" aria-hidden="true"></canvas><div class="wrap">
@@ -511,7 +528,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
 @media(max-width:700px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.items td{border:0;padding:0}.items td.n{grid-column:1/-1}}
 </style>
 <main id="vT" hidden>
-  <section class="th"><div class="wrap">
+  <section class="th dh"><div class="wrap">
     <a href="#reserve">← Mes voyages</a>
     <div class="ttl"><input id="tTitle" aria-label="Nom du voyage" readonly><button type="button" class="btn sm" id="tRen">Renommer</button></div>
     <div class="sync" style="color:#fff;opacity:.8;margin-top:6px" id="tSync"></div>
@@ -583,7 +600,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="fiche.js?v=1798124000"></script>
 <script src="globe.js?v=1798123000"></script>
 <script src="hero.js?v=1798123000"></script>
-<script src="look.js?v=1798124500"></script>
+<script src="look.js?v=1798125000"></script>
 <script src="account.js?v=1798123100"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
