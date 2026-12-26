@@ -1,9 +1,9 @@
 /* Nos voyages : fonctionne hors ligne (pages, scripts, données déjà consultées, tuiles de carte) */
-const C='nv-v10';
+const C='nv-v11';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-const SKIP=/firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com\/identity|google-analytics/;
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='nv-docs'&&x!=='nv-map').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+const SKIP=/tiles\.openfreemap|firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com\/identity|google-analytics/;
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET'||SKIP.test(r.url))return;
   const u=new URL(r.url),same=u.origin===location.origin;
@@ -12,7 +12,7 @@ self.addEventListener('fetch',e=>{
   // scripts versionnés, bibliothèques et tuiles : copie enregistrée d'abord
   const cacheFirst=()=>caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}));
   if(r.mode==='navigate'||u.pathname.endsWith('.html'))return e.respondWith(netFirst());
-  if((same&&/\?v=/.test(r.url))||/cdnjs|gstatic\.com\/firebasejs|tile\.openstreetmap/.test(r.url))return e.respondWith(cacheFirst());
+  if((same&&/\?v=/.test(r.url))||/cdnjs|cdn\.jsdelivr\.net\/npm\/maplibre|gstatic\.com\/firebasejs|tile\.openstreetmap/.test(r.url))return e.respondWith(cacheFirst());
   e.respondWith(netFirst());
 });
 
