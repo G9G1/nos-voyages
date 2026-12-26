@@ -42,13 +42,14 @@ function datesHTML(d){
   for(const w of [-14,-7,0,7,14,21]){const dep=addDays(S.dep,w),ret=addDays(dep,n);if(dep<todayStr())continue;
     const s=Object.assign({},S,{dep,ret});let e;try{e=estFor(d,s)}catch(x){continue}
     const o=typeof holOver==='function'?holOver(dep,ret):null;const hol=o&&o.length;const m=pd(dep).getMonth()+1;
-    rows.push({w,dep,ret,tot:Math.round(e.tot),hol,seas:d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'Hors saison',temp:d.t[m-1]})}
+    const sea=d.best.includes(m)?1.08:d.ok.includes(m)?1:.9;const f=(hol?1.22:1)*sea;
+    rows.push({w,dep,ret,tot:Math.round(e.tot*f/10)*10,hol,seas:d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'Hors saison',temp:d.t[m-1]})}
   if(!rows.length)return '';const min=Math.min(...rows.map(r=>r.tot));const cur=rows.find(r=>r.w===0);
   return `<div class="dcmp">${rows.map(r=>`<button type="button" class="dcr${r.w===0?' cur':''}${r.tot===min?' best':''}" data-dd="${r.dep}|${r.ret}">
     <b>${r.w===0?'Vos dates':r.w>0?'+'+r.w/7+' sem.':r.w/7+' sem.'}</b><small>${fmtDay(r.dep)} → ${fmtDay(r.ret)}</small>
     <span class="dp">≈ ${eur(r.tot)}</span>${cur&&r.w!==0?(r.tot===cur.tot?'<span class="dd">Même prix</span>':`<span class="dd ${r.tot<cur.tot?'dn':'up'}">${r.tot<cur.tot?'−':'+'}${eur(Math.abs(r.tot-cur.tot))}</span>`):''}
     <small>${r.hol?'🔴 Vacances scolaires':'🟢 Hors vacances'} · ${r.seas} · ${r.temp} °C</small></button>`).join('')}</div>
-    <p class="pn" style="margin-top:8px">Même durée (${n} nuits), même nombre de voyageurs. Cliquez sur une période pour l'appliquer.</p>`;
+    <p class="pn" style="margin-top:8px">Même durée (${n} nuits), même nombre de voyageurs. Estimation : les vols et hôtels coûtent en moyenne 20 à 25 % de plus pendant les vacances scolaires françaises et environ 10 % de moins hors saison. Cliquez sur une période pour l'appliquer.</p>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(!b)return;const [dep,ret]=b.dataset.dd.split('|');S.dep=dep;S.ret=ret;store.set('search',S);if(typeof syncForm==='function')syncForm();route(true);toast('Dates appliquées : '+fmt(dep)+' → '+fmt(ret))});
 
