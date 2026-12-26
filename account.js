@@ -10,7 +10,7 @@
     ['aPw0','aPw1','aPw2','aMfaPw','aMfaCode'].forEach(i=>$(i).value='');['aPwMsg','aMfaMsg','aPrefMsg','aDataMsg'].forEach(i=>msg(i,''));
     $('aMfaSetup').hidden=true;mfaState();
     $('pAir').innerHTML=$('air').innerHTML;$('pAir').value=S.air||'LUX';$('pFrom').value=S.from||'';$('pPax').value=S.pax;$('pTr').value=S.tr||'avion';
-    dlg.hidden=false;
+    dlg.hidden=false;if(window.shareUI)shareUI();
   }
   function mfaState(){
     const f=fb.au.multiFactor(user).enrolledFactors||[];
@@ -55,4 +55,46 @@
   $('aOut').addEventListener('click',()=>{dlg.hidden=true;fb.au.signOut(fb.auth)});
   // bouton visible seulement une fois connecté
   const sync=()=>{$('gear').hidden=$('logout').hidden};new MutationObserver(sync).observe($('logout'),{attributes:true,attributeFilter:['hidden']});sync();
+})();
+/* ---- Partage ---- */
+(()=>{
+  const msg=(t,ok)=>{const e=$('aInvMsg');e.textContent=t;e.className='amsg'+(ok?' ok':'')};
+  window.shareUI=()=>{
+    if(!window.SHARE||!SHARE.profile)return;const p=SHARE.profile,s=SHARE.shares;
+    $('aCode').textContent=p.code||'…';if(document.activeElement!==$('aName'))$('aName').value=p.name||'';
+    const ppl=Object.entries(s.people||{}).filter(([u])=>u!==SHARE.uid);
+    const pend=Object.entries(s.pending||{});
+    $('aPeople').innerHTML=(ppl.map(([u,x])=>`<div class="pp"><b>${esc(x.name||'Sans nom')}<small>${esc(x.email||'')}</small></b><select data-role="${esc(u)}" aria-label="Droits de ${esc(x.name)}"><option value="view"${x.role!=='edit'?' selected':''}>Voir seulement</option><option value="edit"${x.role==='edit'?' selected':''}>Voir et modifier</option></select><button type="button" class="lnk" data-rev="${esc(u)}">Retirer</button></div>`).join('')+
+      pend.map(([e,r])=>`<div class="pp"><b>${esc(e)}<small>En attente : la personne doit créer son compte et valider son email</small></b><button type="button" class="lnk" data-cancel="${esc(e)}">Annuler</button></div>`).join(''))||'<p class="pn">Personne pour l\'instant.</p>';
+    const w=SHARE.sharedWithMe,hid=store.get('hidden',[]);
+    $('aWithMe').innerHTML=w.length?w.map(x=>`<div class="pp"><b>${esc(x.name)}<small>${x.edit?'Vous pouvez voir et modifier':'Vous pouvez voir'}${hid.includes(x.uid)?' · masqué':''}</small></b><button type="button" class="lnk" data-hide="${esc(x.uid)}">${hid.includes(x.uid)?'Afficher':'Masquer'}</button></div>`).join(''):'<p class="pn">Personne ne vous partage ses voyages pour l\'instant.</p>';
+  };
+  $('aCodeCp').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText(SHARE.profile.code);toast('Code copié : '+SHARE.profile.code)});
+  $('aNameOk').addEventListener('click',async()=>{try{await SHARE.rename($('aName').value);toast('Prénom enregistré');shareUI()}catch(e){toast('Enregistrement impossible')}});
+  $('aInvF').addEventListener('submit',async e=>{e.preventDefault();const v=$('aInv').value.trim();if(!v)return;msg('Recherche…');
+    try{const r=await SHARE.invite(v,$('aInvR').value);$('aInv').value='';msg(r.pending?'Invitation en attente : dès que cette personne aura créé son compte avec cet email et l\'aura validé, elle aura accès (la prochaine fois que vous ouvrez le site).':`${r.name} a maintenant accès à vos voyages et favoris.`,true);shareUI()}
+    catch(x){const m=x&&x.message;msg(m==='code'?'Un code ami fait 6 caractères (ex. K7Q2MX).':m==='introuvable'?'Aucun compte avec ce code.':m==='soi'?'C\'est votre propre compte.':'Invitation impossible ('+((x&&x.code)||m||'erreur')+').')}});
+  $('acct').addEventListener('change',async e=>{const s=e.target.closest('[data-role]');if(!s)return;try{await SHARE.setRole(s.dataset.role,s.value);toast('Droits mis à jour')}catch(x){toast('Modification impossible')}});
+  $('acct').addEventListener('click',async e=>{const r=e.target.closest('[data-rev]'),c=e.target.closest('[data-cancel]'),h=e.target.closest('[data-hide]');
+    if(r){try{await SHARE.revoke(r.dataset.rev);toast('Accès retiré');shareUI()}catch(x){toast('Impossible de retirer l\'accès')}}
+    if(c){await SHARE.cancelPending(c.dataset.cancel);shareUI()}
+    if(h){const L=store.get('hidden',[]);const i=L.indexOf(h.dataset.hide);if(i>=0)L.splice(i,1);else L.push(h.dataset.hide);store.set('hidden',L);toast(i>=0?'Ses voyages sont de nouveau affichés':'Ses voyages sont masqués');setTimeout(()=>location.reload(),800)}});
+  /* voyage partagé en lecture seule */
+  const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const t=trips[id];const ro=!!(window.SHARE&&t&&!SHARE.canEdit(t));$('vT').classList.toggle('ro',ro);
+    let b=$('roBar');if(!b){b=document.createElement('div');b.id='roBar';b.className='robar';const w=$('vT').querySelector('.tstrip');w&&w.parentNode.insertBefore(b,w)}
+    b.hidden=!(t&&window.SHARE&&!SHARE.isMine(t));if(!b.hidden)b.textContent=`👥 Voyage partagé par ${t.ownerName||'un proche'} · ${ro?'lecture seule':'vous pouvez le modifier'}`;return r};
+})();
+
+/* ---- Double authentification obligatoire à la première connexion ---- */
+(()=>{
+  let secret=null;const g=$('mfaGate');if(!g)return;
+  const m=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').className='amsg'+(ok?' ok':'')};
+  window.forceMfa=()=>{g.hidden=false;$('gStep1').hidden=false;$('gStep2').hidden=true;m('')};
+  $('gStart').addEventListener('click',async()=>{try{const u=fb.auth.currentUser;await fb.au.reauthenticateWithCredential(u,fb.au.EmailAuthProvider.credential(u.email,$('gPw').value));$('gPw').value='';
+    const ses=await fb.au.multiFactor(u).getSession();secret=await fb.au.TotpMultiFactorGenerator.generateSecret(ses);
+    if(!window.QRCode)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+    $('gQr').innerHTML='';new QRCode($('gQr'),{text:secret.generateQrCodeUrl(u.email,'Ailleurs'),width:180,height:180});$('gKey').textContent=secret.secretKey.replace(/(.{4})/g,'$1 ').trim();$('gStep1').hidden=true;$('gStep2').hidden=false;m('')}
+    catch(x){const c=(x&&x.code||'').replace('auth/','');if(c==='operation-not-allowed'||c==='admin-restricted-operation'){g.hidden=true;return}m(c==='wrong-password'||c==='invalid-credential'||c==='invalid-login-credentials'?'Mot de passe incorrect.':'Erreur ('+c+').')}});
+  $('gOk').addEventListener('click',async()=>{try{await fb.au.multiFactor(fb.auth.currentUser).enroll(fb.au.TotpMultiFactorGenerator.assertionForEnrollment(secret,$('gCode').value.replace(/\D/g,'')),'Application d\'authentification');m('Double authentification activée.',true);setTimeout(()=>{g.hidden=true},900)}catch(x){m(x&&x.code==='auth/invalid-verification-code'?'Code incorrect, réessayez avec le code affiché maintenant.':'Erreur ('+((x&&x.code)||'')+').')}});
+  $('gOut').addEventListener('click',()=>{g.hidden=true;fb.au.signOut(fb.auth)});
 })();

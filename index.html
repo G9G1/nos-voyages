@@ -134,6 +134,15 @@ details.more{border-top:0!important;padding-top:0!important}
 .aok{color:#2f9a5b;font-weight:700}.aok small{display:block;font-weight:500;color:var(--mut)}.ano{color:var(--mut);font-weight:600}
 .mfas ol{padding-left:18px;font-size:14px}.qrw{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}#aQr{background:#fff;padding:8px;border-radius:10px}#aQr img,#aQr canvas{display:block}.qrw code{font-size:14px;word-break:break-all;max-width:240px}
 header.top .logo span{background:linear-gradient(90deg,#fff,#ffd2a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.01em}
+/* ---- comptes et partage ---- */
+.rtq{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:#e8873f;text-decoration:none}.hacts .rtb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+#lf .su{display:none}#lf.signup .su{display:grid}#lf.signup p.su{display:block}#lf.signup #lForgot{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);background:#1d1a22;color:#fff;border:1px solid rgba(255,255,255,.15);padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:200;max-width:90vw;font-size:14px;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+.mycode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(224,122,60,.1);border:1px solid rgba(224,122,60,.35);border-radius:14px;padding:12px 14px}.mycode span{color:var(--mut);font-size:14px}.mycode b{font:800 22px Archivo;letter-spacing:.12em}
+.pp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.pp b{flex:1;min-width:140px}.pp small{display:block;color:var(--mut);font-weight:500}.pp select{width:auto;min-height:34px;padding:4px 8px}
+.bd.shb{background:rgba(80,140,255,.15)!important;color:#9cc0ff!important}
+#vT.ro .box input,#vT.ro .box select,#vT.ro .box textarea,#vT.ro #addItem,#vT.ro #addAct,#vT.ro .x,#vT.ro #tRen,#vT.ro #tDel{pointer-events:none;opacity:.6}
+.robar{background:rgba(80,140,255,.12);border:1px solid rgba(80,140,255,.35);color:#cfe0ff;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
 /* ---- nouvelle accueil ---- */
 .search{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#5a2a1c 0%,#2a1a1f 45%,#16131a 100%)!important}
 #heroMap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -559,7 +568,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
       <div class="box" id="tBookBox" hidden data-sec="Réserver"><h2>Réserver</h2><div id="tBook"></div></div>
       <div class="box" id="tRtBox" hidden data-sec="Parcours"><h2>Parcours et réservations du road trip</h2><div id="tRt"></div></div>
       <div class="box" data-sec="Activités"><h2>Activités</h2><p style="color:var(--mut);font-size:14px;margin:0 0 8px">Cochez ce que vous voulez faire, décochez sinon. Liens pour réserver, ou vérifier horaires et fermetures sur Google Maps.</p><ul class="chk" id="tActs"></ul>
-        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form></div>
+        <form id="addAct" style="display:flex;gap:8px;margin-top:10px" onsubmit="return false"><input id="newAct" placeholder="Ajouter une activité"><button class="btn sm" type="submit">Ajouter</button></form><div id="lVerify" hidden style="display:grid;gap:10px"><p>Un email de validation a été envoyé à <b id="lVEm"></b>. Cliquez sur le lien qu'il contient, puis revenez ici.</p><button class="btn pri" type="button" id="lVDone">J'ai validé mon email</button><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div>
       <div class="box" id="tMapBox" hidden data-sec="Carte"><h2>Carte du voyage</h2><div id="tMap" style="height:420px;border-radius:12px;overflow:hidden;z-index:0"></div><div id="tMapL"></div></div>
       <div class="box" data-sec="Checklist"><h2>Checklist avant départ</h2><div id="tChk"></div></div>
       <div class="box" id="tWxBox" hidden data-sec="Météo"><h2>Météo</h2><div id="tWx"></div></div>
@@ -578,12 +587,12 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg .acts2{justify-content:flex-end}
 </style>
 <footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
-<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)">Connectez-vous pour voir et modifier vos voyages.</p>
-<form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label>
-<div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit">Se connecter</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
+<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)" id="lIntro">Connectez-vous ou créez un compte pour enregistrer vos voyages et les partager avec vos proches.</p>
+<form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f su">Prénom<input id="lName" autocomplete="given-name" maxlength="30"></label><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label><label class="f su">Confirmer le mot de passe<input id="lPw2" type="password" autocomplete="new-password"></label><p class="pn su" style="margin:0">10 caractères minimum, avec au moins une lettre et un chiffre. Un email de validation vous sera envoyé.</p>
+<div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit" id="lGo">Se connecter</button><button type="button" class="lnk" id="lMode">Pas encore de compte ? En créer un</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
 <div class="dlg acct" id="acct" hidden><div role="dialog" aria-modal="true" aria-labelledby="acctH">
 <div class="ahd"><h2 id="acctH">Paramètres</h2><button type="button" class="ax" data-close aria-label="Fermer">×</button></div>
-<div class="atabs" role="tablist"><button type="button" data-t="compte" aria-selected="true">Mon compte</button><button type="button" data-t="secu" aria-selected="false">Sécurité</button><button type="button" data-t="pref" aria-selected="false">Préférences</button><button type="button" data-t="data" aria-selected="false">Données</button></div>
+<div class="atabs" role="tablist"><button type="button" data-t="compte" aria-selected="true">Mon compte</button><button type="button" data-t="secu" aria-selected="false">Sécurité</button><button type="button" data-t="partage" aria-selected="false">Partage</button><button type="button" data-t="pref" aria-selected="false">Préférences</button><button type="button" data-t="data" aria-selected="false">Données</button></div>
 <section data-p="compte"><div class="arow"><span>Email</span><b id="aEmail"></b></div><div class="arow"><span>Dernière connexion</span><b id="aLast"></b></div>
 <h3>Changer le mot de passe</h3><form id="aPwF" class="aform"><input type="email" autocomplete="username" hidden><label class="f">Mot de passe actuel<input id="aPw0" type="password" autocomplete="current-password" required></label><label class="f">Nouveau mot de passe<input id="aPw1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Confirmer le nouveau<input id="aPw2" type="password" autocomplete="new-password" minlength="8" required></label><div class="abtn"><button class="btn pri" type="submit">Changer le mot de passe</button><button class="lnk" type="button" id="aPwMail">Recevoir plutôt un lien par email</button></div><p class="amsg" id="aPwMsg"></p></form>
 <button type="button" class="btn" id="aOut" style="margin-top:8px">Se déconnecter</button></section>
@@ -592,23 +601,39 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div id="aMfaOff"><p class="ano">Non activée</p><div class="aform"><label class="f">Mot de passe actuel<input id="aMfaPw" type="password" autocomplete="current-password"></label><div class="abtn"><button type="button" class="btn pri" id="aMfaStart">Activer la double authentification</button></div></div></div>
 <div id="aMfaSetup" hidden class="mfas"><ol><li>Ouvrez votre application d'authentification et scannez ce QR code (ou tapez la clé).</li><li>Tapez le code à 6 chiffres qu'elle affiche.</li></ol><div class="qrw"><div id="aQr"></div><code id="aKey"></code></div><div class="aform"><label class="f">Code à 6 chiffres<input id="aMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label><div class="abtn"><button type="button" class="btn pri" id="aMfaOk">Valider</button></div></div></div>
 <p class="amsg" id="aMfaMsg"></p></section>
+<section data-p="partage" hidden>
+<div class="mycode"><span>Mon code ami</span><b id="aCode">…</b><button type="button" class="btn sm" id="aCodeCp">Copier</button></div>
+<p class="pn">Donnez ce code (ou votre email) à un proche qui a un compte : il pourra vous inviter à voir ses voyages.</p>
+<label class="f" style="margin-top:8px">Mon prénom affiché<span style="display:flex;gap:8px"><input id="aName" maxlength="30"><button type="button" class="btn sm" id="aNameOk">OK</button></span></label>
+<h3>Inviter quelqu'un</h3><p class="pn">La personne verra vos voyages et vos favoris. Elle doit avoir un compte (ou en créer un avec l'email que vous indiquez).</p>
+<form id="aInvF" class="aform"><label class="f">Email ou code ami<input id="aInv" placeholder="maman@email.fr ou K7Q2MX" autocomplete="off"></label>
+<label class="f">Droits<select id="aInvR"><option value="view">Voir seulement (invité)</option><option value="edit">Voir et modifier</option></select></label>
+<div class="abtn"><button class="btn pri" type="submit">Inviter</button></div><p class="amsg" id="aInvMsg"></p></form>
+<h3>Ont accès à mes voyages</h3><div id="aPeople"></div>
+<h3>Partagés avec moi</h3><div id="aWithMe"></div>
+</section>
 <section data-p="pref" hidden><h3>Recherche par défaut</h3><form id="aPrefF" class="aform"><label class="f">Aéroport de départ<select id="pAir"></select></label><label class="f">Gare ou ville de départ<input id="pFrom" autocomplete="off"></label><label class="f">Voyageurs<input id="pPax" type="number" min="1" max="12"></label><label class="f">Moyen de transport<select id="pTr"><option value="avion">Avion</option><option value="train">Train</option><option value="car">Voiture</option></select></label><div class="abtn"><button class="btn pri" type="submit">Enregistrer</button></div><p class="amsg" id="aPrefMsg"></p></form></section>
 <section data-p="data" hidden><h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>Enregistrés en ligne, partagés à deux</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
 </div></div>
+<div class="dlg" id="mfaGate" hidden><div><h2>Sécurisez votre compte</h2><p class="pn">La double authentification est obligatoire sur Ailleurs : en plus du mot de passe, un code à 6 chiffres d'une application (Google Authenticator, Microsoft Authenticator…) sera demandé à chaque connexion.</p>
+<div id="gStep1" class="aform"><label class="f">Votre mot de passe<input id="gPw" type="password" autocomplete="current-password"></label><button type="button" class="btn pri" id="gStart">Continuer</button></div>
+<div id="gStep2" hidden class="mfas"><ol><li>Installez une application d'authentification si vous n'en avez pas.</li><li>Scannez ce QR code avec elle (ou tapez la clé).</li><li>Tapez le code à 6 chiffres affiché.</li></ol><div class="qrw"><div id="gQr"></div><code id="gKey"></code></div><div class="aform"><label class="f">Code à 6 chiffres<input id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label><button type="button" class="btn pri" id="gOk">Activer</button></div></div>
+<p class="amsg" id="gMsg"></p><button type="button" class="lnk" id="gOut">Se déconnecter</button></div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <script src="config.js?v=1798121000"></script>
 <script src="live.js?v=1798123000"></script>
-<script src="app.js?v=1798126000"></script>
+<script src="app.js?v=1798127100"></script>
 <script src="extra.js?v=1798123000"></script>
 <script src="ski.js?v=1798121000"></script>
-<script src="world.js?v=1798121000"></script>
-<script src="plus.js?v=1798126000"></script>
+<script src="world.js?v=1798127100"></script>
+<script src="plus.js?v=1798127100"></script>
 <script src="fiche.js?v=1798126000"></script>
 <script src="globe.js?v=1798123000"></script>
 <script src="hero.js?v=1798123000"></script>
-<script src="look.js?v=1798125000"></script>
-<script src="account.js?v=1798123100"></script>
+<script src="look.js?v=1798127100"></script>
+<script src="account.js?v=1798127100"></script>
+<script src="share.js?v=1798127100"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>

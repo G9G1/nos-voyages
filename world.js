@@ -78,9 +78,10 @@ async function countryPlaces(cc){
 let curC=null;
 const KIND={fiche:'Fiche complète',ville:'Ville',site:'Site, nature ou excursion',cm:'Club Med'};
 async function renderCountry(cc){
-  cc=cc.toUpperCase();const name=cName(cc);
+  const wantRT=/~rt$/i.test(cc);cc=cc.replace(/~rt$/i,'').toUpperCase();const name=cName(cc);
   const same=curC&&curC.cc===cc;
   if(!same)curC={cc,name,places:[],picked:[],mode:'list',filter:'',region:'',kind:'',all:false,mt:'car'};
+  if(wantRT)curC.mode='rt';
   $('cN').textContent=name;mountBar('cBar');renderMode();
   if(same&&curC.places.length){renderPlaces();rtPanel();return}
   $('cT').textContent='Recherche des destinations…';$('cImg').hidden=true;$('cG').innerHTML='<p class="mut">Chargement de toutes les villes et sites, région par région…</p>';$('cRT').innerHTML='';$('cRes').innerHTML='';
@@ -153,10 +154,24 @@ function rtPanel(){
   ${picked.length?`<div class="rtl">${picked.map((p,i)=>`<div class="rti"><span class="sn">${i+1}</span><b>${esc(p.name)}</b><label>Nuits <input type="number" min="1" max="60" value="${curC.nights[pkey(p)]||base+(i<extra?1:0)}" data-n="${esc(pkey(p))}"></label><button type="button" class="x" data-rm="${esc(pkey(p))}" aria-label="Retirer ${esc(p.name)}">×</button></div>`).join('')}</div>
   <label class="tog" style="margin:10px 0"><input type="checkbox" id="rtOpt" ${curC.opt===false?'':'checked'}> Optimiser l'ordre des étapes (le trajet le plus court)</label>
   <button class="btn pri" id="rtGo" ${picked.length<2?'disabled':''} style="width:100%">Construire le road trip</button>${picked.length<2?'<p class="pn" style="margin-top:6px">Choisissez au moins 2 étapes dans la liste ci-dessous.</p>':''}`
-  :`<p class="pn" style="margin-top:12px">Cochez vos étapes dans la liste ci-dessous (villes, sites, Club Med). Vos dates : ${fmt(S.dep)} → ${fmt(S.ret)}, ${n} nuits.</p>`}`;
+  :`<p class="pn" style="margin-top:12px">Cochez vos étapes dans la liste ci-dessous (villes, sites, Club Med), ou laissez-nous proposer un parcours. Vos dates : ${fmt(S.dep)} → ${fmt(S.ret)}, ${n} nuits.</p>`}
+  <button type="button" class="btn" id="rtSug" style="width:100%;margin-top:8px" ${curC.places.length?'':'disabled'}>✨ ${picked.length?'Remplacer par un itinéraire conseillé':'Proposer un itinéraire conseillé'} (${Math.min(8,Math.max(2,Math.round(n/2.5)))} étapes)</button>`;
   $('cRT').onchange=e=>{if(e.target.name==='mt'){curC.mt=e.target.value;rtPanel()}else if(e.target.dataset.n){curC.nights[e.target.dataset.n]=Math.max(1,+e.target.value||1)}else if(e.target.id==='rtOpt')curC.opt=e.target.checked};
   $('cRT').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){curC.picked=curC.picked.filter(x=>x!==r.dataset.rm);renderPlaces();rtPanel();return}
+    if(e.target.id==='rtSug'){suggestRT();return}
     if(e.target.id==='rtGo'){$('cRT').querySelectorAll('[data-n]').forEach(x=>curC.nights[x.dataset.n]=Math.max(1,+x.value||1));buildRT(picked,picked.map(p=>curC.nights[pkey(p)]),$('rtOpt').checked,curC.mt)}};
+}
+/* itinéraire conseillé : les incontournables du pays (fiches, puis grandes villes et sites mis en avant par Wikivoyage), répartis selon la durée */
+function suggestRT(){
+  const n=Math.max(1,days(S.dep,S.ret));const k=Math.min(8,Math.max(2,Math.round(n/2.5)));
+  const P=curC.places.filter(p=>p.kind!=='cm');
+  const top=[...P.filter(p=>p.kind==='fiche'),...P.filter(p=>p.kind!=='fiche'&&!p.region)];
+  const cities=top.filter(p=>p.kind!=='site'),sites=top.filter(p=>p.kind==='site');
+  const pick=[];let i=0,j=0;while(pick.length<k&&(i<cities.length||j<sites.length)){if(i<cities.length)pick.push(cities[i++]);if(pick.length<k&&j<sites.length&&pick.length%2===1)pick.push(sites[j++])}
+  // si la liste nationale est courte, compléter avec une ville par région
+  if(pick.length<k){const seen=new Set(pick.map(p=>p.region));for(const p of P){if(pick.length>=k)break;if(!pick.includes(p)&&p.region&&!seen.has(p.region)){pick.push(p);seen.add(p.region)}}}
+  curC.picked=pick.map(pkey);curC.nights={};curC.opt=true;renderPlaces();rtPanel();
+  toast&&toast(`${pick.length} étapes proposées : ajustez les nuits ou cochez d'autres lieux, puis construisez le road trip.`);
 }
 const hav=(a,b)=>kmBetween(a.lat,a.lon,b.lat,b.lon);
 const hm=h=>h<1?Math.round(h*60)+' min':Math.floor(h)+' h '+String(Math.round(h%1*60)).padStart(2,'0');
@@ -189,7 +204,7 @@ async function buildRT(picked,nights,opt,mode){
     else if(van){lodge=Math.round(s.n*25*CI[0]);loc=Math.round(40*CI[1])*pax*s.n;how='Nuits en van sur aires ou campings'}
     else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*.65*(1+.35*(rooms-1))));loc=Math.round(55*CI[1])*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
     tot+=lodge+loc;s.dep=date;s.ret=out;
-    rows.push({stop:i+1,t:s.p.name,s:`${fmt(date)} → ${fmt(out)} · ${s.n} nuit${s.n>1?'s':''} · ${how}`,v:lodge+loc});
+    rows.push({stop:i+1,t:s.p.name,s:`${fmt(date)} → ${fmt(out)} · ${s.n} nuit${s.n>1?'s':''} · ${how}`,v:lodge+loc,href:s.p.kind==='fiche'?'#d-'+s.p.id:s.p.kind==='cm'?'':'#q-'+E(s.p.name)+'~'+cc});
     if(i<stops.length-1){
       const nx=stops[i+1],dk=hav(s.g,nx.g)*1.25,fly=!van&&dk>550||van&&mode==='vanrent'&&dk>1500;
       if(fly){const f=Math.round(90+dk*0.05)*pax;tot+=f;rows.push({ic:'✈',t:`Vol intérieur ${s.p.name} → ${nx.p.name}`,s:`Environ ${Math.round(dk)} km · le ${fmt(out)}`,v:f});legs.push({type:'fly1',from:s.p.name,to:nx.p.name,dep:out})}
@@ -207,7 +222,7 @@ async function buildRT(picked,nights,opt,mode){
   $('cRes').innerHTML=`<div class="box"><h2>Votre parcours : ${stops.length} étapes, ${totalN} nuits</h2>
   ${miss.length?`<div class="warn">Étapes non localisées, retirées : ${esc(miss.join(', '))}</div>`:''}
   ${end!==S.ret?`<p class="pn">Avec ces nuits, le retour tombe le ${fmt(end)} (au lieu du ${fmt(S.ret)}).</p>`:''}
-  <div class="rt">${rows.map(r=>`<div class="${r.stop?'stop':'leg'}">${r.stop?`<div class="sn">${r.stop}</div>`:`<span class="lt">${r.ic}</span>`}<div><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div><div class="v">${r.v?'≈ '+eur(r.v):'—'}</div></div>`).join('')}</div>
+  <div class="rt">${rows.map(r=>`<div class="${r.stop?'stop':'leg'}">${r.stop?`<div class="sn">${r.stop}</div>`:`<span class="lt">${r.ic}</span>`}<div><b>${esc(r.t)}</b><small>${esc(r.s)}</small>${r.href?`<a class="rtq" href="${r.href}">Que faire à ${esc(r.t)} →</a>`:''}</div><div class="v">${r.v?'≈ '+eur(r.v):'—'}</div></div>`).join('')}</div>
   <div class="tot"><span>Total <span class="estb">estimation</span></span><span>≈ ${eur(tot)}</span></div>
   <p class="pn" style="margin:8px 0 12px">Estimation pour ${pax} voyageur${pax>1?'s':''}, jamais exacte à l'euro près. Votre budget : ${eur(S.bud)}${tot<=S.bud?' ✓':' — dépassé'}. ${A(gm,'Voir tout le trajet sur Google Maps')}</p>
   <button class="btn pri" id="rtSave" style="width:100%">Choisir ce road trip</button>

@@ -92,3 +92,8 @@ $('reset')&&$('reset').addEventListener('click',()=>{
   syncForm();document.querySelectorAll('#tags .chip').forEach(c=>c.setAttribute('aria-pressed','false'));const av=document.querySelector('#trm [data-t=avion]');if(av)av.click();
   $('sf').dispatchEvent(new Event('change'));renderResults();
 });
+
+/* bouton road trip sur chaque fiche */
+function rtBtn(id,cc){const el=$(id);if(!el||!cc)return;el.querySelectorAll('.rtb').forEach(x=>x.remove());if(['MC','AD','SM','VA','MT','SG','MV','BH','LI'].includes(cc))return;el.insertAdjacentHTML('beforeend',`<a class="btn sm rtb" href="#c-${cc.toLowerCase()}~rt">🚗 Road trip en ${esc(cName(cc))}</a>`)}
+{const _rd2=renderDest;renderDest=function(id){const r=_rd2(id);const d=D.find(x=>x.id===id);if(d)setTimeout(()=>rtBtn('dFav',d.cc),0);return r}}
+{const _rq2=renderQuery;renderQuery=async function(q){const r=await _rq2(q);if(curQ&&curQ.cc)rtBtn('qFav',curQ.cc);return r}}

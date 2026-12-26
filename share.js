@@ -1,0 +1,87 @@
+/* Comptes pour tous : profil, code ami, partage des voyages et favoris (lecture seule ou modification) */
+const SHARE=(()=>{
+  let me=null,prof=null,sh={viewers:[],editors:[],people:{},pending:{}},withMe=[],unsubs=[];
+  const F=()=>fb.fs,DB=()=>fb.db;
+  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const newCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>ABC[x%ABC.length]).join('')};
+  const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const normEmail=s=>String(s||'').trim().toLowerCase();
+  async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  const ADMIN_H='88729811c099f57629e3801df394f344ad10dd22d4cfe7302b69fa87b6c0afea';
+
+  async function start(u){
+    stop();me=u;
+    const {doc,getDoc,setDoc}=F();
+    // profil + code ami
+    const uref=doc(DB(),'users',u.uid);let s=await getDoc(uref);prof=s.exists()?s.data():null;
+    if(!prof||!prof.code){
+      let code='';for(let k=0;k<5;k++){const c=newCode();const cs=await getDoc(doc(DB(),'codes',c)).catch(()=>null);if(cs&&!cs.exists()){code=c;break}}
+      const name=(prof&&prof.name)||(u.displayName)||u.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase()).slice(0,30);
+      prof=Object.assign({},prof||{},{name,code,created:Date.now()});
+      await setDoc(doc(DB(),'codes',code),{uid:u.uid,name});await setDoc(uref,prof,{merge:true});
+    }
+    if(u.emailVerified)await setDoc(doc(DB(),'emails',normEmail(u.email)),{uid:u.uid,name:prof.name}).catch(()=>{});
+    // mes partages
+    const sref=doc(DB(),'shares',u.uid);s=await getDoc(sref).catch(()=>null);
+    sh=s&&s.exists()?Object.assign({viewers:[],editors:[],people:{},pending:{}},s.data()):{viewers:[],editors:[],people:{},pending:{}};
+    if(!sh.viewers.includes(u.uid)){sh.viewers.unshift(u.uid);sh.editors.unshift(u.uid);await setDoc(sref,sh)}
+    await setDoc(doc(DB(),'favs',u.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true});
+    await migrate(u).catch(e=>console.warn('migration',e));
+    await finishPending().catch(()=>{});
+    unsubs.push(F().onSnapshot(F().query(F().collection(DB(),'shares'),F().where('viewers','array-contains',u.uid)),q=>{withMe=[];q.forEach(d=>{if(d.id!==u.uid)withMe.push({uid:d.id,name:(d.data().people||{})[d.id]&&d.data().people[d.id].name||d.data().ownerName||'Quelqu\'un',edit:(d.data().editors||[]).includes(u.uid)})});if(window.shareUI)shareUI()},()=>{}));
+    if(window.shareUI)shareUI();
+  }
+  function stop(){unsubs.forEach(f=>f());unsubs=[];me=null;prof=null;withMe=[]}
+
+  /* reprise des anciens voyages (avant les comptes) : seul le compte principal les récupère */
+  async function migrate(u){
+    if(await sha(normEmail(u.email))!==ADMIN_H||store.get('migr2:'+u.uid))return;
+    const {collection,getDocs,doc,setDoc,getDoc,query,where}=F();
+    let snap=null;try{snap=await getDocs(collection(DB(),'trips'))}catch(e){snap=null}
+    if(snap){const jobs=[];snap.forEach(d=>{const v=d.data();if(!v.owner)jobs.push(setDoc(doc(DB(),'trips',d.id),Object.assign({},v,{owner:u.uid,ownerName:prof.name,viewers:sh.viewers,editors:sh.editors})))});await Promise.all(jobs)}
+    try{const f=await getDoc(doc(DB(),'shared','favs'));if(f.exists()&&f.data().items){const it=f.data().items,out={};for(const k in it){const by=it[k].by||{};const keep=Object.keys(by).filter(x=>x===u.uid);if(keep.length)out[k]=Object.assign({},it[k],{by:{[u.uid]:by[u.uid]}})}
+      if(Object.keys(out).length)await setDoc(doc(DB(),'favs',u.uid),{items:out},{merge:true})}}catch(e){}
+    store.set('migr2:'+u.uid,1);
+  }
+
+  /* applique la liste de partage à tous mes voyages et à mes favoris */
+  async function apply(){
+    const {doc,setDoc,updateDoc,getDocs,query,where,collection}=F();
+    await setDoc(doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}));
+    const q=await getDocs(query(collection(DB(),'trips'),where('viewers','array-contains',me.uid)));
+    const jobs=[];q.forEach(d=>{if(d.data().owner===me.uid)jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors,ownerName:prof.name}))});
+    jobs.push(setDoc(doc(DB(),'favs',me.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true}));
+    await Promise.all(jobs);
+  }
+  async function resolve(who){
+    const {doc,getDoc}=F();who=String(who||'').trim();
+    if(who.includes('@')){const s=await getDoc(doc(DB(),'emails',normEmail(who)));return s.exists()?Object.assign({email:normEmail(who)},s.data()):{pendingEmail:normEmail(who)}}
+    const c=normCode(who);if(c.length!==6)throw new Error('code');const s=await getDoc(doc(DB(),'codes',c));if(!s.exists())throw new Error('introuvable');return s.data();
+  }
+  async function invite(who,role){
+    const r=await resolve(who);
+    if(r.pendingEmail){sh.pending[r.pendingEmail]=role;await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}));return {pending:true}}
+    if(r.uid===me.uid)throw new Error('soi');
+    grant(r.uid,r.name,role,r.email);await apply();return {name:r.name};
+  }
+  function grant(uid,name,role,email){
+    sh.viewers=[...new Set([...sh.viewers,uid])];sh.editors=sh.editors.filter(x=>x!==uid);if(role==='edit')sh.editors.push(uid);
+    sh.people[uid]=Object.assign({},sh.people[uid]||{},{name:name||'',role,email:email||((sh.people[uid]||{}).email)||'',since:(sh.people[uid]||{}).since||Date.now()});
+  }
+  async function finishPending(){
+    const em=Object.keys(sh.pending||{});if(!em.length)return;let changed=false;
+    for(const e of em){const s=await F().getDoc(F().doc(DB(),'emails',e)).catch(()=>null);if(s&&s.exists()){grant(s.data().uid,s.data().name,sh.pending[e],e);delete sh.pending[e];changed=true}}
+    if(changed)await apply();
+  }
+  async function revoke(uid){sh.viewers=sh.viewers.filter(x=>x!==uid||x===me.uid);sh.editors=sh.editors.filter(x=>x!==uid||x===me.uid);delete sh.people[uid];await apply()}
+  async function cancelPending(e){delete sh.pending[e];await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}))}
+  async function setRole(uid,role){grant(uid,(sh.people[uid]||{}).name,role);await apply()}
+  async function rename(name){name=String(name||'').trim().slice(0,30);if(!name)return;prof.name=name;await F().setDoc(F().doc(DB(),'users',me.uid),{name},{merge:true});await F().setDoc(F().doc(DB(),'codes',prof.code),{uid:me.uid,name});if(me.emailVerified)await F().setDoc(F().doc(DB(),'emails',normEmail(me.email)),{uid:me.uid,name});await apply()}
+  async function leave(ownerUid){/* ne plus voir les voyages de quelqu'un : retire seulement de l'affichage local */const h=store.get('hidden',[]);if(!h.includes(ownerUid))h.push(ownerUid);store.set('hidden',h);if(window.refreshTrips)refreshTrips()}
+  // champs de partage à mettre sur un voyage neuf
+  function stamp(t){if(!me)return t;if(!t.owner){t.owner=me.uid;t.ownerName=prof?prof.name:'';t.viewers=sh.viewers.slice();t.editors=sh.editors.slice()}return t}
+  const canEdit=t=>!me||!t||!t.owner||t.owner===me.uid||(t.editors||[]).includes(me.uid);
+  const isMine=t=>!me||!t||!t.owner||t.owner===me.uid;
+  return {start,stop,invite,revoke,setRole,cancelPending,rename,leave,stamp,canEdit,isMine,
+    get profile(){return prof},get shares(){return sh},get sharedWithMe(){return withMe},get uid(){return me&&me.uid}};
+})();

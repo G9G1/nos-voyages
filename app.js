@@ -345,26 +345,49 @@ async function initStorage(){
     $('lSkip').addEventListener('click',()=>{$('login').hidden=true});
     $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
     $('logout').addEventListener('click',()=>au.signOut(auth));
+    $('lMode').addEventListener('click',()=>{const su=$('lf').classList.toggle('signup');$('lMode').textContent=su?'J\'ai déjà un compte : me connecter':'Pas encore de compte ? En créer un';$('lGo').textContent=su?'Créer mon compte':'Se connecter';$('lPw').autocomplete=su?'new-password':'current-password';$('lErr').textContent=''});
+    $('lf').addEventListener('submit',async e=>{if(!$('lf').classList.contains('signup'))return;e.stopImmediatePropagation();$('lErr').textContent='';
+      const name=$('lName').value.trim(),em=$('lEm').value.trim(),pw=$('lPw').value,pw2=$('lPw2').value;
+      if(name.length<2)return $('lErr').textContent='Indiquez votre prénom.';
+      if(pw.length<10||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw))return $('lErr').textContent='Mot de passe : 10 caractères minimum, avec au moins une lettre et un chiffre.';
+      if(pw!==pw2)return $('lErr').textContent='Les deux mots de passe ne sont pas identiques.';
+      try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);await au.updateProfile(c.user,{displayName:name});await au.sendEmailVerification(c.user);$('lPw').value='';$('lPw2').value='';showVerify(c.user)}
+      catch(x){const c=(x&&x.code)||'';$('lErr').textContent=c==='auth/email-already-in-use'?'Un compte existe déjà avec cet email : connectez-vous.':c==='auth/invalid-email'?'Email invalide.':c==='auth/weak-password'?'Mot de passe trop faible.':'Création impossible ('+c.replace('auth/','')+').'}},true);
+    $('lResend').addEventListener('click',async()=>{try{await au.sendEmailVerification(auth.currentUser);$('lVMsg').textContent='Email renvoyé. Pensez à regarder dans les spams.'}catch(x){$('lVMsg').textContent=x&&x.code==='auth/too-many-requests'?'Patientez quelques minutes avant de renvoyer.':'Envoi impossible.'}});
+    $('lVDone').addEventListener('click',async()=>{await auth.currentUser.reload();const u=auth.currentUser;if(u.emailVerified){await u.getIdToken(true);location.reload()}else $('lVMsg').textContent='Email pas encore validé : cliquez sur le lien reçu, puis réessayez.'});
+    $('lVOut').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
       authReady=true;window.anonUser=u&&u.isAnonymous?u:null;if(u&&u.isAnonymous)u=null;
       user=u;$('logout').hidden=!u;
       if(fb.unsub){fb.unsub();fb.unsub=null}
       if(!u){trips={};refreshTrips();setSync('Connectez-vous pour voir vos voyages.');$('login').hidden=!(location.hash.startsWith('#reserve')||location.hash.startsWith('#t-'));return}
-      $('login').hidden=true;setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
-      fb.unsub=fs.onSnapshot(fs.collection(db,'trips'),snap=>{const next={};snap.forEach(doc=>{const v=doc.data();if(v&&v.id)next[v.id]=v});trips=next;refreshTrips()},()=>setSync('Accès refusé : ce compte n\'est pas autorisé.'));
+      if(!u.emailVerified){showVerify(u);return}
+      $('lVerify').hidden=true;$('lf').hidden=false;
+      (async()=>{
+        try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
+        if(window.MFA_REQUIRED&&window.forceMfa&&!(au.multiFactor(u).enrolledFactors||[]).length){$('login').hidden=true;window.forceMfa();}
+        else $('login').hidden=true;
+        setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
+        fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=doc.data();if(v&&v.id&&!hid.includes(v.owner))next[v.id]=v});trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
+        if(window.favListen)favListen();
+      })();
     });
   }catch(e){setSync('Connexion à la base impossible, enregistré sur cet appareil.');fb=null}
 }
+function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
+function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').hidden=false;$('lVEm').textContent=u.email;setSync('Validez votre email pour continuer.')}
 const timers={};
 function save(t,now){
   t.updated=Date.now();trips[t.id]=t;updCount();
   if(!fb){store.set('trips',trips);return}
   if(!user){$('login').hidden=false;return}
+  if(window.SHARE){if(!SHARE.canEdit(t)){setSync('Lecture seule : ce voyage est partagé sans droit de modification.');return}SHARE.stamp(t)}
   clearTimeout(timers[t.id]);
   const go=()=>fb.fs.setDoc(fb.fs.doc(fb.db,'trips',t.id),JSON.parse(JSON.stringify(t))).catch(()=>setSync('Échec de l\'enregistrement.'));
   if(now)go();else timers[t.id]=setTimeout(go,700);
 }
 function removeTrip(id){
+  if(window.SHARE&&!SHARE.isMine(trips[id])){toast('Seule la personne qui a créé ce voyage peut le supprimer.');return}
   delete trips[id];updCount();
   if(!fb){store.set('trips',trips);return}
   fb.fs.deleteDoc(fb.fs.doc(fb.db,'trips',id)).catch(()=>{});
@@ -398,7 +421,7 @@ function renderReserved(){
     <a class="card" href="#t-${esc(t.id)}"><div class="hd"><div><h3>${esc(t.title)}</h3><div class="c">${fmt(t.dep)} → ${fmt(t.ret)} · ${esc(t.pax)} voyageur${t.pax>1?'s':''}</div></div>
     <div class="price">${n!==null&&n>=0?'J-'+n:n!==null?'Passé':''}<small>${eur(spent)} réservé</small></div></div>
     ${t.bud?`<div class="meter"><i class="${spent>t.bud?'over':''}" style="width:${Math.min(100,spent/t.bud*100)}%"></i></div>`:''}
-    <div class="badges"><span class="bd ${t.status==='reserve'?'best':''}">${ST[t.status]||'En préparation'}</span><span class="bd">${on} activité${on>1?'s':''}</span><span class="bd">${(t.items||[]).filter(i=>i.paid).length}/${(t.items||[]).length} payé</span></div></a>`}).join(''):`<div class="empty">Aucun voyage pour l'instant. Ouvrez une destination et cliquez sur « Choisir cette destination », ou créez-en un avec « + Nouveau voyage ».</div>`;
+    <div class="badges">${window.SHARE&&!SHARE.isMine(t)?`<span class="bd shb">👥 Partagé par ${esc(t.ownerName||'un proche')}${SHARE.canEdit(t)?'':' · lecture seule'}</span>`:''}<span class="bd ${t.status==='reserve'?'best':''}">${ST[t.status]||'En préparation'}</span><span class="bd">${on} activité${on>1?'s':''}</span><span class="bd">${(t.items||[]).filter(i=>i.paid).length}/${(t.items||[]).length} payé</span></div></a>`}).join(''):`<div class="empty">Aucun voyage pour l'instant. Ouvrez une destination et cliquez sur « Choisir cette destination », ou créez-en un avec « + Nouveau voyage ».</div>`;
 }
 const TYPES=['Vol','Hôtel','Airbnb','Voiture','Activité','Train','Assurance','Autre'];
 function renderTrip(id){

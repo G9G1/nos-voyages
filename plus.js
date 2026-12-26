@@ -8,20 +8,24 @@ let favUnsub=null;
 function favListen(){
   if(!fb||!user){if(favUnsub){favUnsub();favUnsub=null}return}
   if(favUnsub)return;
-  favUnsub=fb.fs.onSnapshot(fb.fs.doc(fb.db,'shared','favs'),d=>{const it=(d.exists()&&d.data().items)||{};FAVS={};for(const k in it)if(it[k]&&it[k].by&&Object.keys(it[k].by).length)FAVS[k]=it[k];store.set('favs',FAVS);favRefresh()},()=>{});
+  // mes favoris + ceux des personnes qui me partagent les leurs
+  favUnsub=fb.fs.onSnapshot(fb.fs.query(fb.fs.collection(fb.db,'favs'),fb.fs.where('viewers','array-contains',user.uid)),q=>{
+    const hid=store.get('hidden',[]);FAVS={};
+    q.forEach(d=>{if(d.id!==user.uid&&hid.includes(d.id))return;const it=d.data().items||{};for(const k in it){const x=it[k];if(!x||!x.by||!Object.keys(x.by).length)continue;const cur=FAVS[k]||{n:x.n,h:x.h,s:x.s||'',by:{}};Object.assign(cur.by,x.by);FAVS[k]=cur}});
+    store.set('favs',FAVS);favRefresh()},()=>{});
 }
 function favToggle(href,name,sub){
   const k=favKey(href),me=myId(),it=FAVS[k]||{n:name,h:href,s:sub||'',by:{}},on=!!(it.by&&it.by[me]);
   it.by=it.by||{};if(on)delete it.by[me];else it.by[me]=Date.now();it.n=name||it.n;it.h=href;if(sub)it.s=sub;FAVS[k]=it;
   if(!Object.keys(it.by).length)delete FAVS[k];
   store.set('favs',FAVS);favRefresh();
-  if(fb&&user){const ref=fb.fs.doc(fb.db,'shared','favs');
-    if(on){fb.fs.updateDoc(ref,FAVS[k]?{[`items.${k}.by.${me}`]:fb.fs.deleteField()}:{[`items.${k}`]:fb.fs.deleteField()}).catch(()=>{})}
+  if(fb&&user){const ref=fb.fs.doc(fb.db,'favs',user.uid);
+    if(on)fb.fs.updateDoc(ref,{[`items.${k}`]:fb.fs.deleteField()}).catch(()=>{});
     else fb.fs.setDoc(ref,{items:{[k]:{n:it.n,h:href,s:it.s||'',by:{[me]:Date.now()}}}},{merge:true}).catch(()=>setSync('Échec de l\'enregistrement du favori.'))}
 }
 const favState=href=>{const it=FAVS[favKey(href)];if(!it||!it.by)return {me:false,n:0};const ids=Object.keys(it.by);return {me:ids.includes(myId()),n:ids.length,other:ids.some(i=>i!==myId())}};
 function heartHTML(href,name,sub,big){const st=favState(href);
-  return `<button type="button" class="heart${st.me?' on':''}${big?' big':''}" data-fav="${esc(href)}" data-n="${esc(name)}" data-s="${esc(sub||'')}" aria-pressed="${st.me}" title="${st.other?'Votre partenaire aime aussi':'Ajouter aux favoris'}">${st.me?'♥':'♡'}${st.other?'<small>+1</small>':''}</button>`}
+  return `<button type="button" class="heart${st.me?' on':''}${big?' big':''}" data-fav="${esc(href)}" data-n="${esc(name)}" data-s="${esc(sub||'')}" aria-pressed="${st.me}" title="${st.other?'Aimé aussi par une personne qui partage avec vous':'Ajouter aux favoris'}">${st.me?'♥':'♡'}${st.other?'<small>+1</small>':''}</button>`}
 function favRefresh(){
   document.querySelectorAll('[data-fav]').forEach(b=>{const st=favState(b.dataset.fav);b.classList.toggle('on',st.me);b.setAttribute('aria-pressed',st.me);b.innerHTML=(st.me?'♥':'♡')+(st.other?'<small>+1</small>':'')});
   const n=Object.keys(FAVS).length;if($('nF'))$('nF').textContent=n;
