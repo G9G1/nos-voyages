@@ -162,17 +162,21 @@ function rtPanel(){
     if(e.target.id==='rtGo'){$('cRT').querySelectorAll('[data-n]').forEach(x=>curC.nights[x.dataset.n]=Math.max(1,+x.value||1));buildRT(picked,picked.map(p=>curC.nights[pkey(p)]),$('rtOpt').checked,curC.mt)}};
 }
 /* itinéraire conseillé : les incontournables du pays (fiches, puis grandes villes et sites mis en avant par Wikivoyage), répartis selon la durée */
-function suggestRT(){
+async function suggestRT(){
   const n=Math.max(1,days(S.dep,S.ret));const k=Math.min(8,Math.max(2,Math.round(n/2.5)));
-  const JUNK=/patrimoine|liste|list of|world heritage|unesco|région|region|province|district|archipel|archipelago|\bîles?\b|\bisland|islands|madère|madeira|açores|azores|canaries|canary|baléares|balearic/i;
+  const JUNK=/patrimoine|liste|list of|world heritage|unesco|région|region|province|district|costa |côte |coast|archipel|archipelago|\bîles?\b|\bisland|islands|madère|madeira|açores|azores|canaries|canary|baléares|balearic/i;
   const P=curC.places.filter(p=>p.kind!=='cm'&&p.kind!=='fiche'&&!JUNK.test(p.name)&&!/\b(île|island|archipel)\b/i.test(p.desc||''));
-  const top=P.filter(p=>!p.region);
-  const cities=top.filter(p=>p.kind!=='site'),sites=top.filter(p=>p.kind==='site');
+  let cand=[...P.filter(p=>!p.region),...P.filter(p=>p.region)].slice(0,18);
+  const b=$('rtSug');if(b){b.disabled=true;b.textContent='Recherche du meilleur parcours…'}
+  await Promise.all(cand.map(async p=>{if(!p.g){const r=await LIVE.geo(p.name,curC.cc).catch(()=>null);if(r&&(!r.cc||r.cc===curC.cc))p.g={lat:r.lat,lon:r.lon}}}));
+  cand=cand.filter(p=>p.g);
+  if(cand.length>2){const med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+    const c={lat:med(cand.map(p=>p.g.lat)),lon:med(cand.map(p=>p.g.lon))};const d=cand.map(p=>kmBetween(c.lat,c.lon,p.g.lat,p.g.lon));const md=med(d);
+    cand=cand.filter((p,i)=>d[i]<=Math.max(700,md*2.5))}
+  const cities=cand.filter(p=>p.kind!=='site'),sites=cand.filter(p=>p.kind==='site');
   const pick=[];let i=0,j=0,guard=0;while(pick.length<k&&(i<cities.length||j<sites.length)&&guard++<100){const wantSite=pick.length%2===1&&j<sites.length;if(wantSite||i>=cities.length)pick.push(sites[j++]);else pick.push(cities[i++])}
-  // si la liste nationale est courte, compléter avec une ville par région
-  if(pick.length<k){const seen=new Set(pick.map(p=>p.region));for(const p of P){if(pick.length>=k)break;if(!pick.includes(p)&&p.region&&!seen.has(p.region)){pick.push(p);seen.add(p.region)}}}
   curC.picked=pick.map(pkey);curC.nights={};curC.opt=true;renderPlaces();rtPanel();
-  toast&&toast(`${pick.length} étapes proposées : ajustez les nuits ou cochez d'autres lieux, puis construisez le road trip.`);
+  if(window.toast)toast(pick.length?`${pick.length} étapes proposées : ajustez les nuits ou cochez d'autres lieux, puis construisez le road trip.`:'Pas assez de lieux trouvés : cochez vos étapes dans la liste.');
 }
 const hav=(a,b)=>kmBetween(a.lat,a.lon,b.lat,b.lon);
 const hm=h=>h<1?Math.round(h*60)+' min':Math.floor(h)+' h '+String(Math.round(h%1*60)).padStart(2,'0');
