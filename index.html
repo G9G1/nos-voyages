@@ -137,6 +137,10 @@ details.more{border-top:0!important;padding-top:0!important}
 .mfas ol{padding-left:18px;font-size:14px}.qrw{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}#aQr{background:#fff;padding:8px;border-radius:10px}#aQr img,#aQr canvas{display:block}.qrw code{font-size:14px;word-break:break-all;max-width:240px}
 header.top .logo span{background:linear-gradient(90deg,#fff,#ffd2a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.01em}
 /* ---- comptes et partage ---- */
+.flh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.flh>b{font:800 20px Archivo}.flh small{color:var(--mut)}.flsp{flex:1}.flin{display:flex;gap:6px}.flin input{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:120px}#flKey{width:100%;flex:1}
+.flc{display:grid;gap:10px;margin:12px 0}.fls{color:#fff;font-weight:800;padding:8px 12px;border-radius:10px;justify-self:start}.flr{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}.flr>div{display:grid;gap:2px}.flr>span{font-size:22px;color:var(--mut)}.flr b{font:800 28px Archivo}.flr s{color:var(--mut);font-size:14px;margin-left:6px}.flr small{color:var(--mut)}.flr small b{font:700 15px system-ui;color:var(--ink)}
+.flcomp{display:grid;gap:8px;padding:12px;border-radius:12px;background:rgba(224,102,74,.12);border:1px solid #e0664a}.flcomp .btn{justify-self:start}
+.flk{margin-top:12px;font-size:14px}.flk summary{cursor:pointer;font-weight:600}.flk ol{padding-left:18px;color:var(--mut)}
 .bkls{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.bkls li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.bkls li:not(:has(input)){grid-template-columns:1fr auto}.bkls li.done{opacity:.6}.bkls small{display:block;color:var(--mut);font-size:12.5px}.bkls input{width:20px;height:20px}
 .bkr{display:grid;justify-items:end;gap:2px;font-size:13px;text-align:right}.bkr a{font-weight:700;color:#e07a3c}.bkl.late{color:#e0664a}.bkl.soon{color:#e0a53c}.bkl.ok{color:#3fbf73;font-weight:700}
 .hlt{display:grid;gap:12px}.hlt>div{display:grid;grid-template-columns:28px 1fr;gap:2px 10px}.hlt>div>span{grid-row:span 2;font-size:22px}.hlt>div>div{font-size:14px;color:var(--ink)}.hlt ul{margin:2px 0 0;padding-left:18px;display:grid;gap:3px}
@@ -599,6 +603,7 @@ td .x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--mut);mi
         <p class="pn" style="margin:-4px 0 10px">Une ligne par réservation (vol, logement, voiture, activité) : son prix, la date limite pour la payer, puis cochez « Payé » une fois réglée. Les totaux se calculent en dessous.</p><div class="scroll"><table class="items"><thead><tr><th>Type</th><th>Nom / détail</th><th>Prix (€)</th><th>Échéance</th><th>Payé</th><th>Réf. ou lien</th><th></th></tr></thead><tbody id="tItems"></tbody></table></div>
         <div class="sum" id="tSum"></div>
       </div>
+      <div class="box" data-sec="Mon vol"><h2>Mon vol en direct</h2><div id="tFl"></div></div>
       <div class="box" data-sec="À réserver"><h2>À réserver maintenant</h2><div id="tBk"></div></div>
       <div class="box" data-sec="Infos pratiques"><h2>Infos pratiques</h2><div id="tInfo"></div></div>
       <div class="box" data-sec="Santé"><h2>Santé</h2><div id="hT"></div></div>
@@ -681,6 +686,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <script src="plus2.js?v=1798131500"></script>
 <script src="plus3.js?v=1798131600"></script>
 <script src="plus4.js?v=1798131700"></script>
+<script src="plus5.js?v=1798131900"></script>
 <script src="poll.js?v=1798121000"></script>
 </body>
 </html>
