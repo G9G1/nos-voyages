@@ -109,3 +109,14 @@
   $('aBk').addEventListener('click',async e=>{const b=e.target.closest('[data-restore]');if(!b)return;if(!confirm('Restaurer cette sauvegarde ? Les voyages supprimés depuis seront recréés (rien n\'est effacé).'))return;try{const n=await EXTRA.restore(b.dataset.restore);m(n?`${n} voyage${n>1?'s':''} recréé${n>1?'s':''}.`:'Aucun voyage manquant : tout est déjà là.',true)}catch(x){m('Restauration impossible.')}});
   $('aNotif').addEventListener('click',async()=>{const r=await EXTRA.askNotif();$('aNotifMsg').textContent=r==='granted'?'Notifications activées sur cet appareil.':r==='non'?'Ce navigateur ne gère pas les notifications. Sur iPhone : ajoutez le site à l\'écran d\'accueil, puis réessayez depuis l\'icône.':'Notifications refusées : autorisez-les dans les réglages du navigateur.';$('aNotifMsg').className='amsg'+(r==='granted'?' ok':'')});
 })();
+
+/* bouton « Se connecter » dans l'en-tête et fermeture de la fenêtre de connexion */
+{const lb=$('loginBtn'),lo=$('logout'),lg=$('login');
+  const sync=()=>{if(lb)lb.hidden=!lo.hidden||!authReady};
+  if(lb&&lo){new MutationObserver(sync).observe(lo,{attributes:true,attributeFilter:['hidden']});{let n=0;const iv=setInterval(()=>{sync();if(authReady||++n>40){clearInterval(iv);if(!authReady&&lb)lb.hidden=!lo.hidden}},250)}sync();
+    lb.addEventListener('click',()=>{lg.hidden=false;const v=$('lVerify');if(!(typeof user!=='undefined'&&user)){if(v)v.hidden=true;$('lf').hidden=false}setTimeout(()=>{const e=$('lEm')||lg.querySelector('input[type=email]');if(e)e.focus()},80)})}
+  const close=()=>{lg.hidden=true};
+  $('lClose')&&$('lClose').addEventListener('click',close);
+  lg&&lg.addEventListener('click',e=>{if(e.target===lg)close()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&lg&&!lg.hidden)close()});
+}

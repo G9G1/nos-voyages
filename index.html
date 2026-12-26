@@ -33,6 +33,23 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 
 .hacts{flex-wrap:wrap;align-items:center}.hacts .ksw{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 4px;border-radius:14px;max-width:520px}.hacts .ksw a{text-align:center;border-radius:10px;padding:9px 8px}.hacts .ksw .kcmp{grid-column:1/-1;border-radius:10px;padding:9px}
 .hacts>.btn,.hacts>button,.hacts>a{flex:0 0 auto;white-space:nowrap}
+.loginb{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;border:0;background:linear-gradient(135deg,#f0a04b,#e0663c);color:#fff;font:700 14px Inter,system-ui;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px -8px rgba(224,102,60,.9)}
+.loginb[hidden]{display:none}@media(hover:hover){.loginb:hover{transform:translateY(-1px);filter:brightness(1.08)}}
+@media(max-width:700px){.loginb{height:36px;padding:0 12px;font-size:13px}}@media(max-width:380px){.loginb span{display:none}.loginb{width:36px;padding:0;justify-content:center}}
+#login>div{position:relative}.lx{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(127,127,127,.15);color:var(--ink);font-size:20px;cursor:pointer}
+#kcOv>.kcbox,#osOv>.osbox,#inOv>.osbox{max-width:none}
+#kcOv>.kcbox{width:min(1180px,96vw);max-height:92vh;padding:26px 28px}#osOv>.osbox,#inOv>.osbox{width:min(760px,96vw)}
+#kcH{font-size:clamp(20px,2.4vw,28px);margin:0 40px 14px 0}
+.kchead,.kcrow{display:grid;grid-template-columns:110px 1fr 1fr;gap:0 18px}
+.kchead{position:sticky;top:-26px;z-index:2;background:var(--card);padding:10px 0;border-bottom:2px solid var(--line);font:800 17px Archivo,system-ui}
+.kchead small{display:block;font:500 12.5px Inter,system-ui;color:var(--mut)}
+.kcrow{padding:14px 0;border-bottom:1px solid var(--line)}.kcrow:nth-child(odd){background:rgba(127,127,127,.04)}
+.kcd b{display:block;font-size:14px}.kcd small{color:var(--mut);font-size:12.5px}
+.kcw,.kca{font-size:14.5px;line-height:1.45;padding:0 4px}.kcw b,.kca b{display:block;margin-bottom:4px}
+.kcw ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}.kcw li span{display:inline-block;min-width:88px;color:#e07a3c;font-weight:700;font-size:12.5px}
+.kca small,.kcw small{color:var(--mut)}.kca{border-left:3px solid rgba(224,122,60,.35);padding-left:14px}.kcw{border-left:3px solid #2f9a5b;padding-left:14px}
+@media(max-width:760px){.kchead{display:none}.kcrow{grid-template-columns:1fr;gap:8px}.kcw::before{content:'✍ Fiche écrite';display:block;font-weight:800;font-size:12px;color:#2f9a5b;margin-bottom:2px}.kca::before{content:'✨ Fiche automatique';display:block;font-weight:800;font-size:12px;color:#e07a3c;margin-bottom:2px}#kcOv>.kcbox{padding:20px 16px}}
+.dlg{z-index:150!important}
 /* ---- animations et micro-interactions ---- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
 .btn,.chip,.secnav button,.grpnav button,.hbtn,.ksw a,.ksw button,.dcr,.osl,.card{transition:transform .18s var(--ease),box-shadow .25s var(--ease),background-color .25s,border-color .25s,color .25s,opacity .25s}
@@ -91,7 +108,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 <header class="top"><div class="wrap">
   <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30"><span>Ailleurs</span></a>
   <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Chercher une destination (ex. Martinique)" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
-  <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="out" id="gear" hidden title="Paramètres" aria-label="Paramètres"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
+  <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="loginb" id="loginBtn" type="button" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Se connecter</span></button><button class="out" id="gear" hidden title="Paramètres" aria-label="Paramètres"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
 </div></header>
 
 <!-- ============ RECHERCHE ============ -->
@@ -675,7 +692,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg .acts2{justify-content:flex-end}
 </style>
 <footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
-<div class="dlg" id="login" hidden><div><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)" id="lIntro">Connectez-vous ou créez un compte pour enregistrer vos voyages et les partager avec vos proches.</p>
+<div class="dlg" id="login" hidden><div><button type="button" class="ax lx" id="lClose" aria-label="Fermer">×</button><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)" id="lIntro">Connectez-vous ou créez un compte pour enregistrer vos voyages et les partager avec vos proches.</p>
 <form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f su">Prénom<input id="lName" autocomplete="given-name" maxlength="30"></label><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label><label class="f su">Confirmer le mot de passe<input id="lPw2" type="password" autocomplete="new-password"></label><p class="pn su" style="margin:0">10 caractères minimum, avec au moins une lettre et un chiffre. Un email de validation vous sera envoyé.</p>
 <div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit" id="lGo">Se connecter</button><button type="button" class="lnk" id="lMode">Pas encore de compte ? En créer un</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form></div></div>
 <div class="dlg acct" id="acct" hidden><div role="dialog" aria-modal="true" aria-labelledby="acctH">
@@ -714,7 +731,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=d5b766efeb"></script>
+<script src="bundle.js?v=091a9d9e17"></script>
 <!--/js-->
 </body>
 </html>

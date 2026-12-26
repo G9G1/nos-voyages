@@ -25,11 +25,12 @@ async function compareKinds(d){
   const W=programme(d,S);
   let g=null,sg=[],vy=null;try{g=await LIVE.geo(d.city,d.cc);[sg,vy]=await Promise.all([g?sights(g.lat,g.lon,d.city).catch(()=>[]):[],LIVE.voyage(d.city).catch(()=>null)])}catch(x){}
   const A=FICHE.plan(d.city,g,sg,vy,S);
-  const col=(t,items)=>`<div class="kcc"><h3>${t}</h3><ol>${items.join('')}</ol></div>`;
-  const wl=W.list.map(x=>`<li><b>${fmtDay(x.day)}</b> · ${esc(x.t)}${x.slots&&x.slots.length?`<small>${x.slots.map(z=>esc(z.l+' : '+z.t)).join('<br>')}</small>`:x.s?`<small>${esc(x.s)}</small>`:''}</li>`);
-  const al=A.L.map(x=>`<li><b>${fmtDay(x.day)}</b> · ${esc(x.acts&&x.acts.length?x.acts.map(a=>a.n).join(', '):x.t)}${x.s?`<small>${esc(x.s)}</small>`:''}</li>`);
+  const wr=x=>`<b>${esc(x.t)}</b>${x.slots&&x.slots.length?`<ul>${x.slots.map(z=>`<li><span>${esc(z.l)}</span>${esc(z.t)}</li>`).join('')}</ul>`:x.s?`<small>${esc(x.s)}</small>`:''}`;
+  const au=x=>`<b>${esc(x.acts&&x.acts.length?x.acts.map(a=>a.n).join(', '):x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}`;
+  const n=Math.max(W.list.length,A.L.length);let rows='';
+  for(let i=0;i<n;i++){const w=W.list[i],a=A.L[i],dd=(w||a).day;rows+=`<div class="kcrow"><div class="kcd"><b>Jour ${i+1}</b><small>${fmtDay(dd)}</small></div><div class="kcw">${w?wr(w):'<span class="mut">—</span>'}</div><div class="kca">${a?au(a):'<span class="mut">—</span>'}</div></div>`}
   const e=estFor(d,S);
-  $('kcB').innerHTML=`<div class="kcg">${col('✍ Fiche écrite',wl)}${col('✨ Fiche automatique',al)}</div>
+  $('kcB').innerHTML=`<div class="kchead"><span></span><div class="kcw">✍ Fiche écrite<small>Vérifiée à la main</small></div><div class="kca">✨ Fiche automatique<small>Idées selon les lieux connus</small></div></div><div class="kct">${rows}</div>
     <div class="kcn"><div><b>Fiche écrite</b><small>Programme vérifié à la main, durées réelles, réservations signalées, hôtels choisis. Budget estimé : ≈ ${eur(e.tot)}.</small></div>
     <div><b>Fiche automatique</b><small>Construite à partir des lieux les plus connus autour de ${esc(d.city)} : plus d'idées, moins de précision sur les durées et les réservations.</small></div></div>
     <div class="abtn" style="margin-top:12px"><a class="btn pri" href="#d-${d.id}">Garder la fiche écrite</a><a class="btn" href="#q-${E(d.city)}~${d.cc}">Ouvrir la fiche automatique</a></div>`;
