@@ -168,7 +168,7 @@ function suggestRT(){
   const P=curC.places.filter(p=>p.kind!=='cm'&&p.kind!=='fiche'&&!JUNK.test(p.name)&&!/\b(île|island|archipel)\b/i.test(p.desc||''));
   const top=P.filter(p=>!p.region);
   const cities=top.filter(p=>p.kind!=='site'),sites=top.filter(p=>p.kind==='site');
-  const pick=[];let i=0,j=0;while(pick.length<k&&(i<cities.length||j<sites.length)){if(i<cities.length)pick.push(cities[i++]);if(pick.length<k&&j<sites.length&&pick.length%2===1)pick.push(sites[j++])}
+  const pick=[];let i=0,j=0,guard=0;while(pick.length<k&&(i<cities.length||j<sites.length)&&guard++<100){const wantSite=pick.length%2===1&&j<sites.length;if(wantSite||i>=cities.length)pick.push(sites[j++]);else pick.push(cities[i++])}
   // si la liste nationale est courte, compléter avec une ville par région
   if(pick.length<k){const seen=new Set(pick.map(p=>p.region));for(const p of P){if(pick.length>=k)break;if(!pick.includes(p)&&p.region&&!seen.has(p.region)){pick.push(p);seen.add(p.region)}}}
   curC.picked=pick.map(pkey);curC.nights={};curC.opt=true;renderPlaces();rtPanel();
