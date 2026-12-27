@@ -1,5 +1,5 @@
 /* Trouver un lac, une montagne, une cascade, une plage… sans connaître la ville, même mal orthographié */
-const NATURE=`Lac d'Oeschinen|CH|46.498|7.727|Kandersteg|Oeschinensee
+let NATURE=`Lac d'Oeschinen|CH|46.498|7.727|Kandersteg|Oeschinensee
 Lac Bleu de Blausee|CH|46.532|7.665|Kandergrund|Blausee
 Lac de Brienz|CH|46.728|7.967|Brienz|Brienzersee
 Lac de Thoune|CH|46.69|7.72|Thoune|Thunersee
@@ -166,6 +166,11 @@ Lac Tekapo|NZ|-43.89|170.52|Lake Tekapo|`.split('\n').map(l=>{const [n,cc,lat,lo
 const NATQ=/\b(lacs?|lake|lago|see|mont|montagne|mount|pic|col|cascades?|chutes?|waterfall|gorges?|canyon|plages?|beach|glacier|volcan|iles?|island|foret|vallee|falaises?|grottes?|calanques?|cirque|randonnee|rando|parc|sommet|dune|cap|crique|fjord)\b/;
 const NATGEN=new Set('lac lacs lake lago see mont montagne mount pic col cascade cascades chute chutes gorges gorge canyon plage glacier volcan ile iles vallee falaises falaise grotte cirque randonnee randonnees rando faire une un le la les l d de du des en au aux a sur dans vers pres petit petite grand grande'.split(' '));
 const natKey=s=>norm(s).replace(/œ/g,'oe').replace(/oe|ö/g,'o').replace(/ue/g,'u').replace(/sch/g,'sh').replace(/(.)\1/g,'$1').replace(/see$/,'');
+const natFold=s=>norm(s).replace(/œ/g,'oe').replace(/oe/g,'o').replace(/ue/g,'u').replace(/ß/g,'ss');
+/* grande liste mondiale, chargée quand on commence à chercher */
+let natLoad=null;const natAll=()=>natLoad||(natLoad=fetch('nature.json?v=1').then(r=>r.json()).then(L=>{const seen=new Set(NATURE.map(x=>norm(x.n)+x.cc));const B0=NATURE.slice();for(const [n,cc,lat,lon,town,al] of L){const k=norm(n)+cc,w=norm(n).split(/[^a-z0-9]+/).pop();if(!seen.has(k)&&!B0.some(x=>x.cc===cc&&Math.abs(x.lat-lat)<.03&&Math.abs(x.lon-lon)<.04&&norm(x.n+' '+x.al).includes(w))){seen.add(k);NATURE.push({n,cc,lat,lon,town:town||'',al:al||''})}}}).catch(()=>{natLoad=null}));
+/* mot générique tapé seul (« lac », « cascade suisse »…) : on propose les plus connus de ce type */
+const NATTYPE=[[/^(lac|lacs|lake|lago)$/,/\b(lac|lacs|laguna|lagune|see|lake|loch)\b|see\b/],[/^(cascade|cascades|chute|chutes|waterfall)$/,/cascade|chute|foss\b/],[/^(plage|plages|beach|crique)$/,/plage|crique|cala|anse|beach|praia/],[/^(mont|montagne|montagnes|sommet|pic)$/,/\b(mont|pic|sommet|aiguille|monte|piz|puy|volcan)\b/],[/^(gorge|gorges|canyon)$/,/gorge|canyon/],[/^(volcan|volcans)$/,/volcan|etna|vesuve|stromboli|teide|bromo|fuji/],[/^(ile|iles)$/,/\bile/],[/^(grotte|grottes)$/,/grotte/],[/^(glacier|glaciers)$/,/glacier/],[/^(falaise|falaises)$/,/falaise/],[/^(rando|randos|randonnee|randonnees|trek|nature)$/,/./]];
 const natTok=s=>norm(s).replace(/œ/g,'oe').split(/[^a-z0-9]+/).filter(w=>w.length>1&&!NATGEN.has(w)).map(natKey).filter(w=>w.length>2);
 function jaroW(a,b){if(a===b)return 1;const la=a.length,lb=b.length;if(!la||!lb)return 0;const R=Math.max(0,Math.floor(Math.max(la,lb)/2)-1),A=[],B=[];let m=0;
   for(let i=0;i<la;i++)for(let j=Math.max(0,i-R);j<Math.min(lb,i+R+1);j++)if(!B[j]&&a[i]===b[j]){A[i]=B[j]=1;m++;break}
@@ -174,30 +179,41 @@ function jaroW(a,b){if(a===b)return 1;const la=a.length,lb=b.length;if(!la||!lb)
 /* recherche dans la liste, tolérante aux fautes ; « en Suisse » sert de filtre */
 function natureLocal(v){
   let q=' '+norm(v)+' ',ccs=[];for(const c of COUNTRIES){const n=norm(c[1]);if(n.length>3&&q.includes(' '+n+' ')){ccs.push(c[0]);q=q.replace(' '+n+' ',' ')}}
-  const T=natTok(q);if(!T.length)return [];
-  return NATURE.map(x=>{const K=natTok(x.n+' '+x.al+' '+x.town);if(!K.length)return null;
-    let s=0;for(const t of T){let b=0;for(const k of K){const pre=k.startsWith(t)&&t.length>=3?.93+.07*t.length/k.length:0;b=Math.max(b,pre,jaroW(t,k)*(Math.min(t.length,k.length)<4?.85:1))}s+=b}
-    s/=T.length;if(ccs.length)s+=ccs.includes(x.cc)?.06:-.25;return {x,s}}).filter(r=>r&&r.s>=(NATQ.test(q)||ccs.length?.8:.92)).sort((a,b)=>b.s-a.s).filter((r,i,L)=>r.s>=L[0].s-.05).slice(0,3)
-    .map(({x,s})=>({label:x.n,sub:`${s<.92?'Vouliez-vous dire ? ':''}Nature · ${cName(x.cc)}, près de ${x.town}`,href:natHref(x.n,x.cc,x.lat,x.lon,x.town),s}));
+  const mk=(x,s,maybe)=>({label:x.n,sub:`${maybe?'Vouliez-vous dire ? ':''}Nature · ${cName(x.cc)}${x.town?', près de '+x.town:''}`,href:natHref(x.n,x.cc,x.lat,x.lon,x.town),s});
+  const words=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>1&&!NATGEN.has(w)),T=words.map(w=>({f:natFold(w),k:natKey(w)})).filter(t=>t.f.length>1);
+  if(!T.length){const g=q.trim().split(/\s+/).map(w=>NATTYPE.find(t=>t[0].test(w))).find(Boolean);if(!g)return [];
+    return NATURE.filter(x=>(!ccs.length||ccs.includes(x.cc))&&g[1].test(norm(x.n))).slice(0,8).map(x=>mk(x,.95))}
+  const typ=NATQ.test(q)||ccs.length,low=typ?.8:.95,ty=q.trim().split(/\s+/).map(w=>NATTYPE.slice(0,-1).find(t=>t[0].test(w))).find(Boolean);
+  const R=NATURE.map(x=>{const K=x.K||(x.K=[[x.n,1],[x.al,.985],[x.town,.92]].flatMap(([z,p])=>norm(z).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!NATGEN.has(w)).map(w=>({f:natFold(w),k:natKey(w),p}))));if(!K.length)return null;
+    let s=0;for(const t of T){let bb=0;for(const k of K){let b=0;
+        if(k.f.startsWith(t.f))b=Math.max(b,.94+.06*t.f.length/k.f.length);
+        else if(t.k.length>=3&&k.k.startsWith(t.k))b=Math.max(b,.92+.06*t.k.length/k.k.length);
+        else if(t.k.length>=4){b=Math.max(b,jaroW(t.k,k.k)*(k.k.length<4?.85:1));if(k.k.length>t.k.length)b=Math.max(b,jaroW(t.k,k.k.slice(0,t.k.length))*.96)}b*=k.p;if(b>bb)bb=b}s+=bb}
+    s/=T.length;if(ty)s+=ty[1].test(norm(x.n+' '+x.al))?.02:-.05;if(ccs.length)s+=ccs.includes(x.cc)?.06:-.25;return {x,s}}).filter(r=>r&&r.s>=low).sort((a,b)=>b.s-a.s);
+  if(!R.length)return [];const top=R[0].s;return R.filter(r=>r.s>=(top>=.92?Math.max(.92,top-.08):top-.05)).slice(0,6).map(({x,s})=>mk(x,s,s<.92));
 }
 const natHref=(n,cc,lat,lon,town)=>`#q-${E(n)}~${cc}~@${(+lat).toFixed(4)},${(+lon).toFixed(4)}${town?','+E(town):''}`;
 /* recherche en ligne : OpenStreetMap (Photon, tolère les fautes) et Wikipédia */
 const NATOSM={water:'Lac',peak:'Sommet',volcano:'Volcan',waterfall:'Cascade',beach:'Plage',glacier:'Glacier',cave_entrance:'Grotte',valley:'Vallée',bay:'Baie',cape:'Cap',cliff:'Falaise',island:'Île',islet:'Îlot',gorge:'Gorges',national_park:'Parc national',nature_reserve:'Réserve naturelle',viewpoint:'Point de vue',saddle:'Col',mountain_pass:'Col',wood:'Forêt',forest:'Forêt',arch:'Arche',dune:'Dune',hot_spring:'Source chaude',spring:'Source',attraction:'Site',ridge:'Crête',alpine_hut:'Refuge',lake:'Lac',reservoir:'Lac',mountain_range:'Massif',archipelago:'Archipel'};
 async function natureOnline(v){
   const ask=v.replace(/\b(je veux|aller|faire|une?|randonn[ée]es?|rando|visiter|en|au|à)\b/gi,' ').replace(/\s+/g,' ').trim()||v,out=[];
-  const ph=async()=>{const j=await (await fetch(`https://photon.komoot.io/api/?q=${E(ask)}&limit=15&lang=fr`)).json();
+  const core=norm(ask).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!NATGEN.has(w)).join(' ')||ask;
+  const tags=['natural:water','natural:peak','natural:volcano','natural:beach','natural:glacier','natural:cave_entrance','natural:valley','natural:bay','natural:cape','natural:cliff','natural:saddle','natural:mountain_range','natural:arch','waterway:waterfall','place:island','leisure:nature_reserve','boundary:national_park','tourism:viewpoint'].map(t=>'&osm_tag='+E(t)).join('');
+  const ph=async(qq,tg)=>{const j=await (await fetch(`https://photon.komoot.io/api/?q=${E(qq)}&limit=15&lang=fr${tg}`)).json();
     for(const f of j.features||[]){const p=f.properties||{},t=NATOSM[p.osm_value];if(!t||!p.name||!['natural','leisure','tourism','place','boundary','water','geological','mountain_pass','landuse','waterway'].includes(p.osm_key))continue;const [lon,lat]=f.geometry.coordinates,town=p.city||p.locality||p.district||p.county||'';
       out.push({label:p.name,sub:`${t} · ${[town,p.state!==town&&p.state,p.country].filter(Boolean).slice(0,3).join(', ')}`,href:natHref(p.name,(p.countrycode||'').toUpperCase(),lat,lon,p.city||p.locality||''),lat,lon})}};
   const wk=async()=>{const j=await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(ask)}&gsrlimit=6&prop=coordinates|description&format=json&origin=*`)).json();
     for(const p of Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>a.index-b.index)){const c=p.coordinates&&p.coordinates[0];if(!c||!NATQ.test(norm(p.title+' '+(p.description||''))))continue;
       out.push({label:p.title.replace(/\s*\(.*\)/,''),sub:`Nature · ${p.description||'Wikipédia'}`,href:natHref(p.title.replace(/\s*\(.*\)/,''),'',c.lat,c.lon,''),lat:c.lat,lon:c.lon})}};
-  await Promise.allSettled([ph(),wk()]);
+  await Promise.allSettled([ph(core,tags),ph(ask,''),wk()]);
   const R=[];for(const x of out)if(!R.some(y=>kmBetween(x.lat,x.lon,y.lat,y.lon)<4&&(norm(x.label).includes(norm(y.label))||norm(y.label).includes(norm(x.label)))))R.push(x);return R.slice(0,5);
 }
 /* le lieu garde ses coordonnées exactes partout dans la fiche */
 const GEOFIX={};
 {const g0=LIVE.geo;LIVE.geo=async function(name,cc){const f=GEOFIX[norm(name)];return f?f():g0(name,cc)}}
 function natFix(q,cc,lat,lon,town){let P=null;GEOFIX[norm(q)]=()=>P=P||(async()=>{let c=cc,region='',tz='',t=town;
+  if(c)try{const L=await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=fr&countrycodes=${c.toLowerCase()}&q=${E(q.split(',')[0])}`)).json();
+    const b=L.map(x=>({la:+x.lat,lo:+x.lon,d:kmBetween(lat,lon,+x.lat,+x.lon),k:x.category})).filter(x=>x.d<45&&['natural','waterway','water','place','boundary','leisure','tourism','geological'].includes(x.k)).sort((a,b)=>a.d-b.d)[0];if(b){lat=b.la;lon=b.lo}}catch(e){}
   if(!c||!t)try{const a=((await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&accept-language=fr&lat=${lat}&lon=${lon}`)).json()).address)||{};c=c||(a.country_code||'').toUpperCase();t=t||a.village||a.town||a.city||a.municipality||'';region=a.state||''}catch(e){}
   try{const f=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=1&daily=temperature_2m_max`)).json();tz=f.timezone||''}catch(e){}
   return {name:q,lat,lon,country:c?cName(c):'',cc:c,region:t?'Près de '+t:region,pop:0,tz,town:t,nat:true}})()}

@@ -373,8 +373,7 @@ async function initStorage(){
       $('lVerify').hidden=true;$('lf').hidden=false;
       (async()=>{
         try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
-        if(window.MFA_REQUIRED&&window.forceMfa&&!(au.multiFactor(u).enrolledFactors||[]).length){$('login').hidden=true;window.forceMfa();}
-        else $('login').hidden=true;
+        $('login').hidden=true;
         setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
         fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=doc.data();if(v&&v.id&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
         if(window.favListen)favListen();

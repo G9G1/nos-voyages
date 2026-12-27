@@ -85,19 +85,6 @@
     b.hidden=!(t&&window.SHARE&&!SHARE.isMine(t));if(!b.hidden)b.textContent=`👥 Voyage partagé par ${t.ownerName||'un proche'} · ${ro?'lecture seule':'vous pouvez le modifier'}`;return r};
 })();
 
-/* ---- Double authentification obligatoire à la première connexion ---- */
-(()=>{
-  let secret=null;const g=$('mfaGate');if(!g)return;
-  const m=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').className='amsg'+(ok?' ok':'')};
-  window.forceMfa=()=>{g.hidden=false;$('gStep1').hidden=false;$('gStep2').hidden=true;m('')};
-  $('gStart').addEventListener('click',async()=>{try{const u=fb.auth.currentUser;await fb.au.reauthenticateWithCredential(u,fb.au.EmailAuthProvider.credential(u.email,$('gPw').value));$('gPw').value='';
-    const ses=await fb.au.multiFactor(u).getSession();secret=await fb.au.TotpMultiFactorGenerator.generateSecret(ses);
-    if(!window.QRCode)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
-    $('gQr').innerHTML='';new QRCode($('gQr'),{text:secret.generateQrCodeUrl(u.email,'Ailleurs'),width:180,height:180});$('gKey').textContent=secret.secretKey.replace(/(.{4})/g,'$1 ').trim();$('gStep1').hidden=true;$('gStep2').hidden=false;m('')}
-    catch(x){const c=(x&&x.code||'').replace('auth/','');if(c==='operation-not-allowed'||c==='admin-restricted-operation'){g.hidden=true;return}m(c==='wrong-password'||c==='invalid-credential'||c==='invalid-login-credentials'?'Mot de passe incorrect.':'Erreur ('+c+').')}});
-  $('gOk').addEventListener('click',async()=>{try{await fb.au.multiFactor(fb.auth.currentUser).enroll(fb.au.TotpMultiFactorGenerator.assertionForEnrollment(secret,$('gCode').value.replace(/\D/g,'')),'Application d\'authentification');m('Double authentification activée.',true);setTimeout(()=>{g.hidden=true},900)}catch(x){m(x&&x.code==='auth/invalid-verification-code'?'Code incorrect, réessayez avec le code affiché maintenant.':'Erreur ('+((x&&x.code)||'')+').')}});
-  $('gOut').addEventListener('click',()=>{g.hidden=true;fb.au.signOut(fb.auth)});
-})();
 /* ---- Sauvegardes, export, notifications ---- */
 (()=>{
   const m=(t,ok)=>{const e=$('aBkMsg');e.textContent=t;e.className='amsg'+(ok?' ok':'')};

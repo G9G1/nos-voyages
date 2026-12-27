@@ -8,16 +8,17 @@ const cName=cc=>{const c=COUNTRIES.find(x=>x[0]===cc);return c?c[1]:cc};
   const inp=$('q'),box=document.createElement('div');box.className='sug';box.id='sug';box.hidden=true;inp.parentNode.appendChild(box);
   inp.removeAttribute('list');
   let items=[],sel=-1,timer=null,seq=0;
-  const show=()=>{box.hidden=!items.length;box.innerHTML=items.map((x,i)=>`<button type="button" role="option" data-i="${i}" class="${i===sel?'on':''}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join('')};
+  const show=()=>{const vv=inp.value.trim();box.hidden=!items.length&&vv.length<3;box.innerHTML=(items.length?'':`<p class="sugn">Recherche en cours… Tapez au moins le début du nom, même approximatif.</p>`)+items.map((x,i)=>`<button type="button" role="option" data-i="${i}" class="${i===sel?'on':''}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join('')};
   const go=x=>{box.hidden=true;inp.value='';inp.blur();location.hash=x.href};
   async function update(){
     const v=inp.value.trim(),nv=norm(v);const my=++seq;
     if(nv.length<2){items=[];show();return}
     const cs=COUNTRIES.filter(c=>norm(c[1]).startsWith(nv)||norm(c[2]).startsWith(nv)).slice(0,4).map(c=>({label:c[1],sub:'Pays · toutes les destinations et road trip',href:'#c-'+c[0]}));
     const ds=D.filter(d=>norm(d.n).includes(nv)||norm(d.c).includes(nv)||norm(d.city).includes(nv)).slice(0,4).map(d=>({label:d.n,sub:'Fiche complète · '+d.c,href:'#d-'+d.id}));
-    const nat=natureLocal(v),good=nat.filter(x=>x.s>=.92);items=[...cs,...ds,...good,...nat.filter(x=>x.s<.92)];sel=items.length?0:-1;show();
+    const base=()=>{const nat=natureLocal(v),typ=NATQ.test(nv);items=typ?[...cs,...nat,...ds]:[...cs,...ds,...nat]};base();sel=items.length?0:-1;show();
+    natAll().then(()=>{if(my!==seq)return;const n0=items;base();const s=new Set(items.map(x=>norm(x.label)));items=[...items,...n0.filter(x=>!s.has(norm(x.label)))].slice(0,14);if(sel<0&&items.length)sel=0;show()});
     clearTimeout(timer);timer=setTimeout(async()=>{
-      if(nv.length>=4)natureOnline(v).then(L=>{if(my!==seq||!L.length)return;const s=new Set(items.map(x=>norm(x.label)));items=[...items,...L.filter(x=>!s.has(norm(x.label)))].slice(0,14);if(sel<0)sel=0;show()}).catch(()=>{});
+      if(nv.length>=4)natureOnline(v).then(L=>{if(my!==seq||!L.length)return;const s=new Set(items.map(x=>norm(x.label)));items=[...items,...L.filter(x=>!s.has(norm(x.label)))].slice(0,16);if(sel<0)sel=0;show()}).catch(()=>{});
       try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${E(v)}&count=6&language=fr&format=json`);const j=await r.json();if(my!==seq)return;
         const cities=(j.results||[]).filter(g=>(g.population||0)>3000||/^PPLA|PPLC/.test(g.feature_code||'')).slice(0,5).map(g=>({label:g.name,sub:'Ville · '+[g.admin1,g.country].filter(Boolean).join(', '),href:'#q-'+E(g.name)+'~'+(g.country_code||'').toUpperCase()}));
         const seen=new Set(items.map(x=>norm(x.label)));items=[...items,...cities.filter(c=>!seen.has(norm(c.label))||c.sub)];if(sel<0&&items.length)sel=0;show()}catch(e){}
@@ -32,7 +33,7 @@ const cName=cc=>{const c=COUNTRIES.find(x=>x[0]===cc);return c?c[1]:cc};
   },true);
   box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();go(items[+b.dataset.i])}});
   inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
-  inp.addEventListener('focus',()=>{if(items.length)box.hidden=false});
+  inp.addEventListener('focus',()=>{natAll();if(items.length)box.hidden=false});
 })();
 
 
