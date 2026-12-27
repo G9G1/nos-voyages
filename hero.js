@@ -45,6 +45,7 @@
       const target=-w[3]+40;let diff=((target-lam)%360+540)%360-180;if(Math.abs(diff)>70&&!reduce){const st=lam,t0=performance.now();const go=n=>{const k=Math.min(1,(n-t0)/1600);lam=st+diff*(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(go)};requestAnimationFrame(go)}
     }finally{busy=false}
   }
+  window.heroLam=()=>lam;
   globeLibs().then(g=>{geo=g;size();raf=requestAnimationFrame(draw);next();setInterval(next,7000)}).catch(()=>{});
   addEventListener('resize',()=>{if(geo)size()});
   // résumé des options repliées

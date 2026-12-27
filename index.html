@@ -8,7 +8,7 @@
 <title>Ailleurs · où partir avec votre budget</title>
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Planificateur de voyages interactif aux couleurs chaudes (terracotta et orange coucher de soleil) : on choisit les dates, le nombre de voyageurs et un budget maximum, et la page liste les destinations qui rentrent dans le budget avec météo, vols, hôtels 4 et 5 étoiles, Airbnb, location de voiture et activités avec vidéos TikTok et vlogs YouTube. Un espace Réservé garde les voyages réservés avec échéances de paiement et activités à cocher. Style magazine de voyage bleu océan et corail.">
-<link rel="preload" href="dest.json?v=1798132006" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="dest.json?v=1798132007" as="fetch" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
@@ -55,7 +55,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .gems{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .gems li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px;align-content:start;background:var(--card)}
 .gems li>div{display:flex;justify-content:space-between;gap:8px;align-items:start}.gems b{font-size:15px}.gp{font-size:12px;font-weight:700;color:#e07a3c;white-space:nowrap}
-.gz{color:var(--mut);font-size:12.5px}.gems p{margin:2px 0;font-size:14px;line-height:1.45}.gems a{font-size:13px;font-weight:700;color:#e07a3c}
+.gz{color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.gems li{min-width:0}.gems p{margin:2px 0;font-size:14px;line-height:1.45}.gems a{font-size:13px;font-weight:700;color:#e07a3c}
 .pv{padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45;margin:0}
 .ksw{position:relative}.hacts .ksw{padding-right:40px}
 .itip{position:absolute;top:calc(50% - 13px);right:6px;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:italic 800 14px Georgia,serif;cursor:help;display:grid;place-items:center;padding:0;z-index:5}
@@ -122,6 +122,58 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus-vis
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js-anim .av{opacity:1;transform:none}}
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1d1a22"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* programme : texte à gauche, liens discrets à droite */
+.prog li{grid-template-columns:7.4em minmax(0,1fr)}.prog li b.d{white-space:nowrap}
+.prog .pc2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.prog .pt{min-width:0}.prog .pt small{margin-top:2px}
+.prog .ps{padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.prog .ps:first-of-type{border-top:0;padding-top:0}
+.prog .ps .lk{margin:0;justify-content:flex-end;flex-wrap:nowrap}
+.prog .ps .lk a{background:transparent!important;border:1px solid var(--line);color:var(--mut)!important;border-radius:999px;font-size:12px;font-weight:600;padding:3px 10px;white-space:nowrap}
+.prog .ps .lk a.tt{color:var(--ink)!important;border-color:color-mix(in srgb,var(--ink) 45%,transparent)}.prog .ps .lk a.yt{color:#e5484d!important;border-color:rgba(229,72,77,.45)}
+.prog .ps .lk a:hover{border-color:#e07a3c;color:#e07a3c!important}
+.prog .gemp .pl{color:var(--mut)}.prog .pi{margin-bottom:8px}
+@media(max-width:820px){.prog .pc2{grid-template-columns:minmax(0,1fr)}.prog .ps .lk{justify-content:flex-start;flex-wrap:wrap}}
+@media(max-width:640px){.prog li{grid-template-columns:minmax(0,1fr)}.prog .ps .lk a{padding:6px 12px;font-size:13px}}
+/* restos : les boutons de recherche en premier */
+#dRes,#qRes{display:flex;flex-direction:column;gap:14px}#dRes .f6b,#qRes .f6b{order:-1}#dRes>div:empty,#qRes>div:empty{display:none}
+/* titres À voir / À faire */
+.vgrid h3{font-size:19px;margin:0 0 8px;padding:8px 14px;border-radius:10px;background:rgba(224,122,60,.14);border-left:4px solid #e07a3c;color:var(--ink)}
+.vgrid .vl li b{font-size:16px}
+/* tableau des réservations : tout sur la même ligne */
+@media(min-width:701px){.items td{vertical-align:middle;padding:8px 6px;border-bottom:1px solid var(--line)}.items td.pd{display:table-cell;margin:0;text-align:center}.items td.pd .paidl{justify-content:center;min-height:38px}.items td.dl{display:table-cell;margin:0;text-align:center}.items td.dl .x{display:inline-grid;place-items:center;height:38px;min-height:0;width:38px;padding:0;line-height:1}.items td input:not([type=checkbox]),.items td select{height:40px;min-height:40px;margin:0;width:100%;box-sizing:border-box}.items th:nth-child(5){text-align:center}.items th:nth-child(1){width:128px}.items th:nth-child(3){width:110px}.items th:nth-child(4){width:160px}.items th:nth-child(5){width:64px}.items th:nth-child(7){width:50px}}
+/* mois par mois */
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.mgrid>div{border-radius:12px;padding:10px;border:1px solid var(--line);display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+.mgrid b{font-size:14.5px}.mgrid .mdeg{font-weight:700;font-size:13px}.mgrid small{font-size:12.5px;line-height:1.3;color:var(--mut)}
+.mgrid .b{background:rgba(63,191,115,.16);border-color:rgba(63,191,115,.5)}.mgrid .b small{color:light-dark(#1d7a45,#7fe0a8);font-weight:700}
+.mgrid .o{background:rgba(255,201,121,.12);border-color:rgba(255,201,121,.4)}
+.mgrid .x{background:rgba(127,127,127,.08)}.mgrid .cur{outline:2px solid #e07a3c;outline-offset:1px}
+.mz{display:flex;gap:3px;margin-top:3px}.mz i{font-style:normal;font-size:10.5px;font-weight:700;background:#1d1a22;color:#fff;border-radius:4px;padding:0 5px}
+@media(max-width:900px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:640px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mgrid>div{padding:8px}}@media(max-width:340px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bd.lgr{background:rgba(224,122,60,.16);color:light-dark(#a8461f,#ffb27d)}.gsec{grid-column:1/-1;margin:10px 0 -4px}.gsec h3{font-size:21px}.gsec p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.gems .gp{white-space:normal;text-align:right;max-width:45%}
+/* étape de road trip */
+.stepb{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;width:fit-content;max-width:100%;margin:10px 0 2px;background:rgba(224,122,60,.92);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px}.stepb a{color:#fff;text-decoration:underline}
+/* bandeau carte du monde */
+.rh{position:relative;overflow:hidden;isolation:isolate;min-height:230px;display:flex;align-items:flex-end;background:radial-gradient(120% 90% at 80% 0%,#5a2a1c 0%,#2a1a1f 45%,#16131a 100%)!important}
+.rh .rhmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.rh>.wrap{position:relative;z-index:1;width:100%}
+.rh h1,.rh p{text-shadow:0 2px 16px rgba(0,0,0,.6)}@media(max-width:640px){.rh{min-height:180px}}
+.th{background:radial-gradient(120% 90% at 80% 0%,#5a2a1c 0%,#2a1a1f 45%,#16131a 100%)}
+/* application */
+.instl{background:none;border:1px solid var(--line);border-radius:999px;color:var(--ink);font:600 14px Inter,system-ui;padding:9px 16px;cursor:pointer;margin-top:12px}
+#instBar{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14px}#instBar[hidden]{display:none}#instBar span{flex:1;min-width:0}#instBar img{border-radius:9px}
+#instBar [data-no]{background:none;border:0;color:var(--mut);font-size:22px;min-width:36px;min-height:36px;cursor:pointer}#instD ol{padding-left:20px;display:grid;gap:8px}
+/* petits et très grands écrans */
+.gems{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}.secs>.box,.box>div,.hzw{min-width:0;max-width:100%}.secs{grid-template-columns:minmax(0,1fr)}
+.card .hd{padding-right:0!important;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.card .hd>div:first-child{min-width:0}.card .price{margin-left:auto;text-align:right!important;flex:none;max-width:58%}.card .price small{white-space:normal}
+@media(min-width:701px){#vT [data-sec="Réservations"]>.pn{max-width:calc(100% - 130px)}}
+img,canvas,svg,video{max-width:100%}.lk a{overflow-wrap:anywhere}h1,h2,h3{overflow-wrap:break-word}
+@media(max-width:360px){.sites{grid-template-columns:minmax(0,1fr)!important}header.top .mnav a{padding:6px 7px!important;font-size:12.5px!important}}
+@media(min-width:1700px){.wrap{max-width:1440px}}
+@media(max-height:480px) and (orientation:landscape){#vD .dh,#vQ .dh,#vC .dh{min-height:0}.rh{min-height:140px}}
+@supports(padding:max(0px)){.wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}header.top{padding-top:env(safe-area-inset-top)}}
+</style>
 </head>
 <body>
 
@@ -139,7 +191,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 </style>
 <header class="top"><div class="wrap">
   <a class="logo" href="#recherche"><img src="icon-192.png" alt="" width="30" height="30"><span>Ailleurs</span></a>
-  <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Chercher une destination (ex. Martinique)" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
+  <form class="qs" id="qf" role="search" onsubmit="return false"><input id="q" list="ql" placeholder="Ville, pays, lac, montagne, plage…" aria-label="Chercher une destination" autocomplete="off"><datalist id="ql"></datalist></form>
   <nav class="mnav"><a href="#recherche" id="navS"><span class="ic" aria-hidden="true">🧭</span><span>Explorer</span></a><a href="#favs" id="navF"><span class="ic" aria-hidden="true">♥</span><span>Favoris</span><span class="count" id="nF">0</span></a><a href="#reserve" id="navR"><span class="ic" aria-hidden="true">🧳</span><span>Mes voyages</span><span class="count" id="nR">0</span></a></nav><button class="loginb" id="loginBtn" type="button" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Se connecter</span></button><button class="out" id="gear" hidden title="Paramètres" aria-label="Paramètres"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="out" id="logout" hidden title="Déconnexion" aria-label="Déconnexion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
 </div></header>
 
@@ -351,7 +403,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   </div></section>
   <div class="wrap">
     <div class="resbar"><div><h2 id="rt">…</h2><div class="mut" id="rs"></div></div>
-      <div class="rtools"><button type="button" class="btn surp" id="surprise">🎲 Surprends-nous</button><label class="sortl"><span>Trier</span><select id="sort" aria-label="Trier par"><option value="price">Au plus près du budget</option><option value="cheap">Le moins cher</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div></div>
+      <div class="rtools"><button type="button" class="btn surp" id="surprise">🎲 Surprends-nous</button><label class="sortl"><span>Trier</span><select id="sort" aria-label="Trier par"><option value="price">Prix : du plus haut au plus bas</option><option value="cheap">Prix : du plus bas au plus haut</option><option value="season">Meilleure saison</option><option value="temp">Le plus chaud</option></select></label></div></div>
+    <div id="instBar" hidden><img src="icon-192.png" width="38" height="38" alt=""><span><b>Ailleurs sur votre téléphone</b><br><small class="mut">Comme une vraie application</small></span><button type="button" class="btn sm pri">Installer</button><button type="button" data-no aria-label="Plus tard">×</button></div>
     <div class="grid" id="res"></div>
   </div>
 </main>
@@ -502,7 +555,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
 .calw{display:flex;gap:6px;flex-wrap:wrap}.calw button{min-width:92px;border:0;border-radius:10px;padding:7px 8px;font-family:inherit;font-size:12.5px;line-height:1.25;cursor:pointer;text-align:left;color:#1d1a22}
 .calw button b{display:block;font-size:14px}.calw .g{background:#8fd19e}.calw .o{background:#ffc979}.calw .r{background:#f29b8f}.calw .x{background:light-dark(#e8e2da,#3a3539);color:var(--mut)}.calw button.cur{outline:3px solid var(--ink);outline-offset:1px}
 .hvk{display:inline-block;background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px;font-size:11px}.hvs{display:inline-flex;gap:2px;margin-left:3px}.hvs .hv{margin-left:0}
-.hzw{overflow-x:auto}.hz{min-width:460px}.hz th small{display:block;font-weight:400}.hz td{white-space:nowrap}.hz td.on{color:#d23c3c;font-weight:700}
+.hzw{overflow-x:auto}@media(max-width:640px){.hz td,.hz th{white-space:normal!important;padding:8px 4px;font-size:12.5px}}.hz th small{display:block;font-weight:400}.hz td{white-space:nowrap}.hz td.on{color:#d23c3c;font-weight:700}
 .gemp small{display:block;color:var(--mut);margin-top:2px}.f6b .tabs[hidden]{display:none}
 .calw .hv{display:inline-block;font-size:10.5px;font-weight:700;background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px;margin-left:3px}
 .ckey{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:10px 0}.ckey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -541,6 +594,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     </div>
     <nav class="secnav" data-secs="dSecs"></nav>
     <div class="secs" id="dSecs">
+      <div class="box" data-sec="Meilleures dates"><h2>Quand partir ?</h2><div id="dMon"></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Comparer les dates</h2><div id="dDates"><p class="mut">Calcul…</p></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="dCal"></div></div>
       <div class="box" data-sec="Programme"><h2 id="pH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Matin, après-midi et soir, adapté à la durée choisie, avec ce qu'il faut réserver à l'avance.</p><ol class="prog" id="dP"></ol><div class="tip" id="dTip" hidden></div></div>
@@ -598,6 +652,8 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
     </div>
     <nav class="secnav" data-secs="qSecs"></nav>
     <div class="secs" id="qSecs">
+      <div class="box" id="qNatBox" hidden data-sec="Y aller et randos"><h2>Y aller et randonnées</h2><div id="qNat"></div></div>
+      <div class="box" data-sec="Meilleures dates"><h2>Quand partir ?</h2><div id="qMon"></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Comparer les dates</h2><div id="qDates"><p class="mut">Calcul…</p></div></div>
       <div class="box" data-sec="Meilleures dates"><h2>Calendrier des prix</h2><div id="qCal"></div></div>
       <div class="box" data-sec="Programme"><h2 id="qPH">Programme</h2><p style="color:var(--mut);font-size:14px;margin:-4px 0 10px">Construit à partir des lieux les plus connus, regroupés par quartier, à vos dates.</p><ol class="prog" id="qP"></ol><div class="tip" id="qTip" hidden></div></div>
@@ -637,7 +693,7 @@ body.pollmode header.top{display:none!important}body.pollmode header.top nav,bod
   <div class="wrap" style="padding:20px 18px 50px;max-width:820px" id="pBody"></div>
 </main>
 <main id="vF" hidden>
-  <section class="rh"><div class="wrap"><h1>Nos favoris</h1><p>Chacun met un ♡ sur les destinations qui lui plaisent. Celles que vous aimez tous les deux remontent en haut, avec les meilleures semaines pour y aller.</p></div></section>
+  <section class="rh"><div class="wrap"><h1>Mes favoris</h1><p>Mettez un ♡ sur les destinations qui vous plaisent. Celles que vos proches invités aiment aussi remontent en haut, avec les meilleures semaines pour y aller.</p></div></section>
   <div class="wrap" style="padding:20px 18px 50px"><div id="fBody"></div><div id="fDeals"></div></div>
 </main>
 <main id="vX" hidden>
@@ -736,7 +792,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg p{margin:0 0 16px}
 .dlg .acts2{justify-content:flex-end}
 </style>
-<footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.</div></footer>
+<footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.<br><button type="button" class="instl" id="install">📱 Installer l'application</button></div></footer>
 <div class="dlg" id="login" hidden><div><button type="button" class="ax lx" id="lClose" aria-label="Fermer">×</button><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)" id="lIntro">Connectez-vous ou créez un compte pour enregistrer vos voyages et les partager avec vos proches.</p>
 <form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f su">Prénom<input id="lName" autocomplete="given-name" maxlength="30"></label><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label><label class="f su">Confirmer le mot de passe<input id="lPw2" type="password" autocomplete="new-password"></label><p class="pn su" style="margin:0">10 caractères minimum, avec au moins une lettre et un chiffre. Un email de validation vous sera envoyé.</p>
 <div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit" id="lGo">Se connecter</button><button type="button" class="lnk" id="lMode">Pas encore de compte ? En créer un</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form><div id="lVerify" hidden><p id="lVTxt"></p><span id="lVEm" hidden></span><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="btn pri" type="button" id="lVDone">J'ai validé mon email</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div></div>
@@ -767,7 +823,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="abtn" style="margin:8px 0"><button type="button" class="btn pri" id="aExp">Exporter mes voyages (fichier)</button><label class="btn">Importer un fichier<input type="file" id="aImp" accept="application/json" hidden></label><button type="button" class="btn" id="aBkNow">Sauvegarder maintenant</button></div>
 <div id="aBk"></div><p class="amsg" id="aBkMsg"></p>
 <h3>Notifications</h3><p class="pn">Recevez une notification sur cet appareil quand une date de paiement approche ou que le départ est dans moins de 7 jours (à l'ouverture du site).</p><button type="button" class="btn" id="aNotif">Activer les notifications</button><p class="amsg" id="aNotifMsg"></p>
-<h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>Enregistrés en ligne, partagés à deux</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
+<h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>En ligne, visibles par vous et les personnes que vous invitez</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
 </div></div>
 <div class="dlg" id="mfaGate" hidden><div><h2>Sécurisez votre compte</h2><p class="pn">La double authentification est obligatoire sur Ailleurs : en plus du mot de passe, un code à 6 chiffres d'une application (Google Authenticator, Microsoft Authenticator…) sera demandé à chaque connexion.</p>
 <div id="gStep1" class="aform"><label class="f">Votre mot de passe<input id="gPw" type="password" autocomplete="current-password"></label><button type="button" class="btn pri" id="gStart">Continuer</button></div>
@@ -776,7 +832,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=91ac1bcd35"></script>
+<script src="bundle.js?v=bc176a1f54"></script>
 <!--/js-->
 </body>
 </html>

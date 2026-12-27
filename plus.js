@@ -1,6 +1,6 @@
 /* Favoris partagés, comparateur, checklist par pays, carte du voyage, prévisions réelles, bons plans, appli hors ligne */
 
-/* ---------- favoris (partagés entre vous deux via Firebase) ---------- */
+/* ---------- favoris (partagés avec les proches invités, via Firebase) ---------- */
 let FAVS=store.get('favs',{});
 const favKey=h=>String(h).replace(/^#/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,80);
 const myId=()=>user?user.uid:'moi';
@@ -102,13 +102,13 @@ async function renderCompare(){
 async function renderFavs(){
   const el=$('fBody');const items=Object.entries(FAVS).map(([k,v])=>Object.assign({k},v)).sort((a,b)=>Object.keys(b.by||{}).length-Object.keys(a.by||{}).length);
   if(fb&&!authReady){el.innerHTML='<p class="mut">Chargement…</p>';setTimeout(renderFavs,400);return}
-  if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour voir vos favoris communs. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
-  if(!items.length){el.innerHTML=`<div class="empty">Aucun favori pour l'instant. Cliquez sur ♡ sur une destination : elle apparaît ici pour vous deux.</div>`;$('fDeals').innerHTML='';return}
+  if(fb&&!user){el.innerHTML=`<div class="empty">Connectez-vous pour voir vos favoris. <button class="btn pri" onclick="document.getElementById('login').hidden=false">Se connecter</button></div>`;return}
+  if(!items.length){el.innerHTML=`<div class="empty">Aucun favori pour l'instant. Cliquez sur ♡ sur une destination : elle apparaît ici.</div>`;$('fDeals').innerHTML='';return}
   const both=items.filter(i=>Object.keys(i.by||{}).length>1);
   const card=i=>{const ids=Object.keys(i.by||{});const me=ids.includes(myId()),ot=ids.some(x=>x!==myId());
     return `<a class="card" href="${esc(i.h)}"><div class="cact">${heartHTML(i.h,i.n,i.s)}${cmpBtn(i.h,i.n)}</div><div class="hd"><div><h3>${esc(i.n)}</h3><div class="c">${esc(i.s||'')}</div></div></div>
-    <div class="badges">${me&&ot?'<span class="bd best">♥ Vous deux</span>':me?'<span class="bd">♥ Vous</span>':'<span class="bd lux">♥ Votre partenaire</span>'}</div></a>`};
-  el.innerHTML=(both.length?`<h2 class="fh">Vous aimez tous les deux</h2><div class="grid">${both.map(card).join('')}</div>`:'')+
+    <div class="badges">${me&&ot?'<span class="bd best">♥ Vous et un proche</span>':me?'<span class="bd">♥ Vous</span>':'<span class="bd lux">♥ Un proche</span>'}</div></a>`};
+  el.innerHTML=(both.length?`<h2 class="fh">Vous les aimez à plusieurs</h2><div class="grid">${both.map(card).join('')}</div>`:'')+
     (items.length>both.length?`<h2 class="fh">${both.length?'Les autres coups de cœur':'Vos coups de cœur'}</h2><div class="grid">${items.filter(i=>!both.includes(i)).map(card).join('')}</div>`:'');
   renderDeals(items);
 }
@@ -235,7 +235,7 @@ function plusTrip(t){
 {const _route=route;removeEventListener('hashchange',_route);addEventListener('hashchange',()=>route());route=function(keep){
   const h=location.hash.slice(1);
   if(h==='favs'||h==='compare'){for(const x of ['vS','vD','vR','vT','vQ','vC','vF','vX'])$(x).hidden=x!==(h==='favs'?'vF':'vX');
-    $('navS').removeAttribute('aria-current');$('navR').removeAttribute('aria-current');$('navF').toggleAttribute('aria-current',h==='favs');
+    $('navS').removeAttribute('aria-current');$('navR').removeAttribute('aria-current');if(h==='favs')$('navF').setAttribute('aria-current','page');else $('navF').removeAttribute('aria-current');
     if(h==='favs')renderFavs();else renderCompare();cmpBar();if(!keep)scrollTo(0,0);return}
   $('vF').hidden=true;$('vX').hidden=true;$('navF').removeAttribute('aria-current');_route(keep);cmpBar();
 }}
@@ -281,7 +281,8 @@ async function loadHols(){
   try{const w=encodeURIComponent(`end_date>="${addDays(todayStr(),-30)}" and (zones="Zone A" or zones="Zone B" or zones="Zone C")`);
     const j=await (await fetch(`https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?select=zones,description,start_date,end_date&group_by=zones,description,start_date,end_date&where=${w}&limit=100&order_by=start_date`)).json();
     const d=(j.results||[]).map(x=>({z:String(x.zones).replace('Zone ',''),n:x.description,s:new Date(x.start_date).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}),e:String(x.end_date).slice(0,10)}));
-    if(d.length){HOLS={t:Date.now(),d};store.set('hols2',HOLS);route(true)}}catch(e){}
+    for(const h of d.slice())if(/Début.*[ée]t[ée]/i.test(h.n)&&!d.some(x=>x.z===h.z&&!/Début/.test(x.n)&&x.s.slice(0,7)===h.s.slice(0,7)))d.push({z:h.z,n:"Vacances d'Été",s:h.s,e:h.s.slice(0,4)+'-08-31'});
+    if(d.length){HOLS={t:Date.now(),d};store.set('hols3',HOLS);route(true)}}catch(e){}
 }
 loadHols();
 /* badge « vacances scolaires » sur les fiches et les résultats */
@@ -329,7 +330,7 @@ async function priceCal(el,estFn,label){
   const months=[];W.forEach(w=>{const k=w.dep.slice(0,7);let m=months.find(x=>x.k===k);if(!m)months.push(m={k,w:[]});m.w.push(w)});
   const cls=w=>!w.e||!w.e.ok?'x':w.e.tot<=t1?'g':w.e.tot<=t2?'o':'r';
   box.innerHTML=`<p class="pn">Prix estimé de ${label||'ce voyage'} pour ${n} nuits et ${S.pax} voyageur${S.pax>1?'s':''}, départ chaque samedi. Cliquez sur une semaine pour l'utiliser.</p>
-  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Hors saison ou pistes fermées</span><span><b class="hvk">A</b> <b class="hvk">B</b> <b class="hvk">C</b> vacances scolaires de cette zone</span></div>
+  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Météo défavorable ou pistes fermées</span><span><b class="hvk">A</b> <b class="hvk">B</b> <b class="hvk">C</b> vacances scolaires de cette zone</span></div>
   <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hvs">${[...new Set(w.h.map(x=>x.z))].sort().map(z=>`<span class="hv">${z}</span>`).join('')}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&w.e.tot>S.bud?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
   <p class="pn" style="margin-top:10px">⚠ = au-dessus de votre budget de ${eur(S.bud)}. Ce sont des estimations : le prix réel des vols varie aussi selon la date de réservation.</p>`;
   box.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.dep=b.dataset.d;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();route(true);scrollTo({top:0,behavior:'smooth'})};

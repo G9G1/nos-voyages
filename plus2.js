@@ -2,8 +2,12 @@
 
 /* ---------- fiche écrite / fiche automatique ---------- */
 const findWritten=(name,cc)=>{const n=norm(String(name||'').split('~')[0]);return D.find(x=>norm(x.city)===n||norm(x.n)===n||norm(x.n.split(/\s*[+–-]\s*/)[0])===n)};
+/* lieu consulté sans fiche écrite : ajouté tout seul à la liste des prochaines fiches (une fois par personne et par lieu) */
+function askFiche(name,cc){if(!fb||!user||!name)return;const k=norm(name).replace(/[^a-z0-9]+/g,'-').slice(0,60),D0=store.get('asked',{});if(D0[k])return;D0[k]=1;store.set('asked',D0);
+  fb.fs.setDoc(fb.fs.doc(fb.db,'requests',k+'_'+user.uid),{place:String(name).slice(0,60),cc:String(cc||'').slice(0,2),t:Date.now()}).catch(()=>{})}
 function kindSwitch(id,cur,d,name,cc){
   const el=$(id);if(!el)return;el.parentNode.querySelectorAll('.ksw').forEach(x=>x.remove());
+  if(!d){askFiche(name,cc);return} // pas de fiche écrite : on affiche simplement la fiche, et le lieu passe en tête des prochaines à écrire
   const auto='#q-'+E(d?d.city:name)+'~'+(d?d.cc+'~'+d.id:cc);
   const h=`<div class="ksw" role="group" aria-label="Type de fiche">
     <a href="${d?'#d-'+d.id:'#'}" class="${cur==='w'?'on':''}${!d?' off':''}" data-kw="${d?'':'ask'}">✍ Fiche écrite${d?'':' (à demander)'}</a>
@@ -13,11 +17,6 @@ function kindSwitch(id,cur,d,name,cc){
   el.insertAdjacentHTML('beforebegin',h);
 }
 document.addEventListener('click',async e=>{
-  const a=e.target.closest('[data-kw=ask]');
-  if(a){e.preventDefault();const name=curQ&&curQ.name,cc=curQ&&curQ.cc||'';if(!name)return;
-    if(!fb||!user){toast('Connectez-vous pour demander une fiche écrite.');return}
-    try{await fb.fs.setDoc(fb.fs.doc(fb.db,'requests',norm(name).replace(/[^a-z0-9]+/g,'-').slice(0,60)+'_'+user.uid),{place:name.slice(0,60),cc:String(cc).slice(0,2),t:Date.now()});
-      toast(`Demande enregistrée : la fiche écrite de ${name} sera ajoutée lors d'une prochaine mise à jour du dimanche.`);a.textContent='✍ Fiche écrite demandée';a.removeAttribute('data-kw')}catch(x){toast('Demande impossible pour le moment.')}}
   const c=e.target.closest('[data-kc]');if(c)compareKinds(D.find(x=>x.id===c.dataset.kc));
 });
 async function compareKinds(d){
@@ -43,14 +42,14 @@ async function datesFill(id,estFn,d){
   const el=$(id);if(!el)return;const n=Math.max(1,days(S.dep,S.ret));const rows=[];const k=el.dataset.k=S.dep+S.ret+S.pax+S.bud+location.hash;
   for(const w of [-14,-7,0,7,14,21]){const dep=addDays(S.dep,w),ret=addDays(dep,n);if(dep<todayStr())continue;
     let r=null;try{r=await estFn(Object.assign({},S,{dep,ret}))}catch(x){}if(!r||!r.tot)continue;
-    const m=pd(dep).getMonth()+1;rows.push({w,dep,ret,tot:Math.round(r.tot),h:holOver(dep,ret),seas:d?(d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'Hors saison'):'',temp:d?d.t[m-1]:null})}
+    const m=pd(dep).getMonth()+1;rows.push({w,dep,ret,tot:Math.round(r.tot),h:holOver(dep,ret),seas:d?(d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'⚠ '+whyOff(d,m)):'',temp:d?d.t[m-1]:null})}
   if(el.dataset.k!==k)return;
   if(!rows.length){el.innerHTML=holTable()||'<p class="mut">Comparaison indisponible pour le moment.</p>';return}
   const min=Math.min(...rows.map(r=>r.tot));const cur=rows.find(r=>r.w===0);
   el.innerHTML=`<div class="dcmp">${rows.map(r=>`<button type="button" class="dcr${r.w===0?' cur':''}${r.tot===min?' best':''}" data-dd="${r.dep}|${r.ret}">
     <b>${r.w===0?'Vos dates':r.w>0?'+'+r.w/7+' sem.':r.w/7+' sem.'}</b><small>${fmtDay(r.dep)} → ${fmtDay(r.ret)}</small>
     <span class="dp">≈ ${eur(r.tot)}</span>${cur&&r.w!==0?(r.tot===cur.tot?'<span class="dd">Même prix</span>':`<span class="dd ${r.tot<cur.tot?'dn':'up'}">${r.tot<cur.tot?'−':'+'}${eur(Math.abs(r.tot-cur.tot))}</span>`):''}
-    <small>${r.h?(r.h.length?'🔴 Vacances '+zonesTxt(r.h.map(x=>x.z)):'🟢 Hors vacances (A, B, C)'):''}${r.seas?(r.h?' · ':'')+r.seas+' · '+r.temp+' °C':''}</small></button>`).join('')}</div>
+    <small>${r.h?(r.h.length?'🔴 Vacances '+zonesTxt(r.h.map(x=>x.z)):'🟢 Hors vacances (A, B, C)'):''}</small>${r.seas?`<small>${r.seas} · ${r.temp} °C</small>`:''}</button>`).join('')}</div>
     <p class="pn" style="margin-top:8px">Même durée (${n} nuits), même nombre de voyageurs, même calcul que l'estimation du haut de la page. Les vols et hôtels coûtent plus cher pendant les vacances scolaires et en haute saison. Cliquez sur une période pour l'appliquer.</p>${holTable()}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(!b)return;const [dep,ret]=b.dataset.dd.split('|');S.dep=dep;S.ret=ret;store.set('search',S);if(typeof syncForm==='function')syncForm();route(true);toast('Dates appliquées : '+fmt(dep)+' → '+fmt(ret))});

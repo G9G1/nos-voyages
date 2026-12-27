@@ -70,7 +70,7 @@ const TTGEN=new Set('musee museum plage beach vieille vieux ville place parc par
 const ttTok=(s,x)=>norm(s).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!TTGEN.has(w)&&!(x&&x.has(w)));
 function ttFor(name,city,cc){const n=norm(city||'');const L=D.filter(d=>norm(d.city)===n||norm(d.n)===n);const P=L.length?L:D.filter(d=>cc&&d.cc===cc);const ex=new Set(norm(city||'').split(/[^a-z0-9]+/));
   const t=ttTok(name,ex);if(!t.length)return '';for(const d of P)for(const a of d.a)if(a[4]){const h=new Set(ttTok(a[0]+' '+a[2],ex));if(t.every(w=>h.has(w)))return a[4]}return ''}
-const ttLink=(name,city,cc)=>{const u=ttFor(name,city,cc);return u?A(u,'▶ Vidéo TikTok','tt'):''};
+const ttLink=(name,city,cc)=>{const u=ttFor(name,city,cc);return u?A(u,'▶ TikTok','tt'):''};
 const LK={
   gf:(a,to,s)=>`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${a} to ${to} on ${s.dep} through ${s.ret}`)}`,
   sk:(a,to,s)=>`https://www.skyscanner.fr/transport/vols/${a.toLowerCase()}/${to.toLowerCase()}/${yymmdd(s.dep)}/${yymmdd(s.ret)}/?adultsv2=${s.pax}`,
@@ -124,7 +124,7 @@ function bookUI(el,ctx){
     <label class="cmr"><input type="radio" name="cm-${esc(ctx.key)}" value="" ${!st.p?'checked':''}><span><b>Pas de Club Med</b></span></label></div>
     <label class="fl" style="margin-top:10px">Nuits au Club Med <input type="number" min="1" max="${n}" value="${Math.min(n,st.nights||Math.max(1,Math.round(n/2)))}" data-cmn style="width:80px"> sur ${n}</label>
     <p class="pn">Prix indicatif : vérifiez le tarif exact à vos dates sur clubmed.fr.</p>`}
-  P.food=`<div class="sites">${SITE(L.map('meilleurs restaurants locaux '+c),'Restos locaux','Notes et horaires Google')}${SITE(L.map('bar '+c),'Bars','Notes et horaires Google')}${SITE(L.map('brunch café '+c),'Cafés et brunch','')}${SITE(L.ta('restaurants '+c),'Tripadvisor','Classement des restaurants')}${SITE('https://www.thefork.fr/','TheFork','Réservation et réductions')}</div>`;
+  P.food=`<div class="sites">${SITE(L.map('meilleurs restaurants locaux '+c),'Restos locaux','Notes et horaires Google')}${SITE(L.map('bar '+c),'Bars','Notes et horaires Google')}${SITE(L.map('brunch café '+c),'Cafés et brunch','Notes et horaires Google')}${SITE(L.ta('restaurants '+c),'Tripadvisor','Classement des restaurants')}${SITE('https://www.thefork.fr/','TheFork','Réservation et réductions')}</div>`;
   el.dataset.tab=cur;
   el.innerHTML=`<div class="tabs" role="tablist"${ctx.only&&tabs.length===1&&tabs[0][0]!=='cm'?' hidden':''}>${tabs.map(([k,t])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${k===cur}">${t}</button>`).join('')}</div>${tabs.map(([k])=>`<div class="tp" data-p="${k}" ${k===cur?'':'hidden'}>${P[k]}</div>`).join('')}`;
   el.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b||b.tagName!=='BUTTON')return;el.dataset.tab=b.dataset.tab;el.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));el.querySelectorAll('.tp').forEach(p=>p.hidden=p.dataset.p!==b.dataset.tab)};
