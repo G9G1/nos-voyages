@@ -4,7 +4,7 @@
 const findWritten=(name,cc)=>{const n=norm(String(name||'').split('~')[0]);return D.find(x=>norm(x.city)===n||norm(x.n)===n||norm(x.n.split(/\s*[+–-]\s*/)[0])===n)};
 function kindSwitch(id,cur,d,name,cc){
   const el=$(id);if(!el)return;el.parentNode.querySelectorAll('.ksw').forEach(x=>x.remove());
-  const auto='#q-'+E(d?d.city:name)+'~'+(d?d.cc:cc);
+  const auto='#q-'+E(d?d.city:name)+'~'+(d?d.cc+'~'+d.id:cc);
   const h=`<div class="ksw" role="group" aria-label="Type de fiche">
     <a href="${d?'#d-'+d.id:'#'}" class="${cur==='w'?'on':''}${!d?' off':''}" data-kw="${d?'':'ask'}">✍ Fiche écrite${d?'':' (à demander)'}</a>
     <a href="${auto}" class="${cur==='a'?'on':''}">✨ Fiche automatique</a>
@@ -34,24 +34,24 @@ async function compareKinds(d){
   $('kcB').innerHTML=`<div class="kchead"><span></span><div class="kcw">✍ Fiche écrite<small>Vérifiée à la main</small></div><div class="kca">✨ Fiche automatique<small>Idées selon les lieux connus</small></div></div><div class="kct">${rows}</div>
     <div class="kcn"><div><b>Fiche écrite</b><small>Programme vérifié à la main, durées réelles, réservations signalées, hôtels choisis. Budget estimé : ≈ ${eur(e.tot)}.</small></div>
     <div><b>Fiche automatique</b><small>Construite à partir des lieux les plus connus autour de ${esc(d.city)} : plus d'idées, moins de précision sur les durées et les réservations.</small></div></div>
-    <div class="abtn" style="margin-top:12px"><a class="btn pri" href="#d-${d.id}">Garder la fiche écrite</a><a class="btn" href="#q-${E(d.city)}~${d.cc}">Ouvrir la fiche automatique</a></div>`;
+    <div class="abtn" style="margin-top:12px"><a class="btn pri" href="#d-${d.id}">Garder la fiche écrite</a><a class="btn" href="#q-${E(d.city)}~${d.cc}~${d.id}">Ouvrir la fiche automatique</a></div>`;
   ov.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>ov.hidden=true));
 }
 
 /* ---------- comparateur de dates (fiches écrites) ---------- */
-function datesHTML(d){
-  const n=Math.max(1,days(S.dep,S.ret));const rows=[];
+async function datesFill(id,estFn,d){
+  const el=$(id);if(!el)return;const n=Math.max(1,days(S.dep,S.ret));const rows=[];const k=el.dataset.k=S.dep+S.ret+S.pax+S.bud+location.hash;
   for(const w of [-14,-7,0,7,14,21]){const dep=addDays(S.dep,w),ret=addDays(dep,n);if(dep<todayStr())continue;
-    const s=Object.assign({},S,{dep,ret});let e;try{e=estFor(d,s)}catch(x){continue}
-    const o=typeof holOver==='function'?holOver(dep,ret):null;const hol=o&&o.length;const m=pd(dep).getMonth()+1;
-    const sea=d.best.includes(m)?1.08:d.ok.includes(m)?1:.9;const f=(hol?1.22:1)*sea;
-    rows.push({w,dep,ret,tot:Math.round(e.tot*f/10)*10,hol,seas:d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'Hors saison',temp:d.t[m-1]})}
-  if(!rows.length)return '';const min=Math.min(...rows.map(r=>r.tot));const cur=rows.find(r=>r.w===0);
-  return `<div class="dcmp">${rows.map(r=>`<button type="button" class="dcr${r.w===0?' cur':''}${r.tot===min?' best':''}" data-dd="${r.dep}|${r.ret}">
+    let r=null;try{r=await estFn(Object.assign({},S,{dep,ret}))}catch(x){}if(!r||!r.tot)continue;
+    const m=pd(dep).getMonth()+1;rows.push({w,dep,ret,tot:Math.round(r.tot),h:holOver(dep,ret),seas:d?(d.best.includes(m)?'Idéale':d.ok.includes(m)?'Correcte':'Hors saison'):'',temp:d?d.t[m-1]:null})}
+  if(el.dataset.k!==k)return;
+  if(!rows.length){el.innerHTML=holTable()||'<p class="mut">Comparaison indisponible pour le moment.</p>';return}
+  const min=Math.min(...rows.map(r=>r.tot));const cur=rows.find(r=>r.w===0);
+  el.innerHTML=`<div class="dcmp">${rows.map(r=>`<button type="button" class="dcr${r.w===0?' cur':''}${r.tot===min?' best':''}" data-dd="${r.dep}|${r.ret}">
     <b>${r.w===0?'Vos dates':r.w>0?'+'+r.w/7+' sem.':r.w/7+' sem.'}</b><small>${fmtDay(r.dep)} → ${fmtDay(r.ret)}</small>
     <span class="dp">≈ ${eur(r.tot)}</span>${cur&&r.w!==0?(r.tot===cur.tot?'<span class="dd">Même prix</span>':`<span class="dd ${r.tot<cur.tot?'dn':'up'}">${r.tot<cur.tot?'−':'+'}${eur(Math.abs(r.tot-cur.tot))}</span>`):''}
-    <small>${r.hol?'🔴 Vacances scolaires':'🟢 Hors vacances'} · ${r.seas} · ${r.temp} °C</small></button>`).join('')}</div>
-    <p class="pn" style="margin-top:8px">Même durée (${n} nuits), même nombre de voyageurs. Estimation : les vols et hôtels coûtent en moyenne 20 à 25 % de plus pendant les vacances scolaires françaises et environ 10 % de moins hors saison. Cliquez sur une période pour l'appliquer.</p>`;
+    <small>${r.h?(r.h.length?'🔴 Vacances '+zonesTxt(r.h.map(x=>x.z)):'🟢 Hors vacances (A, B, C)'):''}${r.seas?(r.h?' · ':'')+r.seas+' · '+r.temp+' °C':''}</small></button>`).join('')}</div>
+    <p class="pn" style="margin-top:8px">Même durée (${n} nuits), même nombre de voyageurs, même calcul que l'estimation du haut de la page. Les vols et hôtels coûtent plus cher pendant les vacances scolaires et en haute saison. Cliquez sur une période pour l'appliquer.</p>${holTable()}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(!b)return;const [dep,ret]=b.dataset.dd.split('|');S.dep=dep;S.ret=ret;store.set('search',S);if(typeof syncForm==='function')syncForm();route(true);toast('Dates appliquées : '+fmt(dep)+' → '+fmt(ret))});
 
@@ -102,8 +102,8 @@ async function onsite(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-onsite]'))onsite()});
 
 /* ---------- branchements ---------- */
-{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){setTimeout(()=>kindSwitch('dFav','w',d),0);const b=$('dDates');if(b)b.innerHTML=datesHTML(d)}return r}}
-{const _rq=renderQuery;renderQuery=async function(q){const r=await _rq(q);if(curQ){const d=findWritten(curQ.name,curQ.cc);kindSwitch('qFav','a',d,curQ.name,curQ.cc)}return r}}
+{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){setTimeout(()=>kindSwitch('dFav','w',d),0)}return r}}
+{const _rq=renderQuery;renderQuery=async function(q){const r=await _rq(q);if(curQ){const d=curQ.d;kindSwitch('qFav','a',d,curQ.name,curQ.cc)}return r}}
 {const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const t=trips[id],el=$('tInfo');if(t&&el){const d=D.find(x=>x.id===t.dest);const cc=t.cc||(d&&d.cc)||'';if(cc&&el.dataset.cc!==cc+t.dep){el.dataset.cc=cc+t.dep;el.innerHTML='<p class="mut">Chargement…</p>';FICHE.infoHTML(cc,'',t.dep||todayStr()).then(x=>{if(el.dataset.cc===cc+t.dep)el.innerHTML=x}).catch(()=>el.innerHTML='')}else if(!cc)el.closest('.box').hidden=true}const s=$('vT').querySelector('.tstrip');if(s&&!s.querySelector('[data-onsite]'))s.insertAdjacentHTML('beforeend','<button type="button" class="btn sm" data-onsite>📍 Je suis sur place</button>');return r}}
 
 /* ---------- bulles d'information (i) ---------- */

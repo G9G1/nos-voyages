@@ -98,15 +98,17 @@ const EUH='FR DE AT NL BE LU ES PT IT GR IE DK SE FI EE LV LT PL CZ SK HU SI HR 
 const fillH=(id,cc)=>{const el=$(id);if(!el)return;const h=healthHTML(cc);el.innerHTML=h;el.closest('.box').hidden=!h};
 
 /* ---------- pépites des voyageurs ---------- */
+const gemCard=d=>x=>`<li><div><b>${esc(x.n)}</b>${x.p?`<span class="gp">${esc(x.p)}</span>`:''}</div>${x.z?`<small class="gz">📍 ${esc(x.z)}</small>`:''}<p>${esc(x.w)}</p>${x.t!=='a'?`<a href="${esc(L.map(x.n+' '+(x.z||d.city)))}" target="_blank" rel="noopener">Voir sur la carte</a>`:''}</li>`;
 function gemsHTML(d){
   if(!d.g||!d.g.length)return '';const G={r:['🍽','Restos que les voyageurs adorent'],l:['📍','Lieux peu connus'],a:['💡','Astuces de voyageurs']};
-  const card=x=>`<li><div><b>${esc(x.n)}</b>${x.p?`<span class="gp">${esc(x.p)}</span>`:''}</div>${x.z?`<small class="gz">📍 ${esc(x.z)}</small>`:''}<p>${esc(x.w)}</p>${x.t!=='a'?`<a href="${esc(L.map(x.n+' '+(x.z||d.city)))}" target="_blank" rel="noopener">Voir sur la carte</a>`:''}</li>`;
+  const card=gemCard(d);
   return Object.keys(G).map(k=>{const l=d.g.filter(x=>x.t===k);return l.length?`<h3 class="gh">${G[k][0]} ${G[k][1]}</h3><ul class="gems">${l.map(card).join('')}</ul>`:''}).join('')
    +(d.pv&&d.pv.length?`<h3 class="gh">⚠️ Pièges à éviter</h3><ul class="pv">${d.pv.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:'')
    +`<p class="pn">Sélection faite à partir d'avis de voyageurs, de forums (Routard, Reddit, TripAdvisor), de blogs et de recommandations d'habitants, vérifiée en ${esc(d.gv||'2026')}. Horaires et ouverture à revérifier avant d'y aller.</p>`;
 }
+const fillBox=(id,h)=>{const e=$(id);if(e){e.innerHTML=h;e.closest('.box').hidden=!h}};
 /* ---------- branchements ---------- */
-{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){fillH('hD',d.cc);{const g=$('dGem');if(g){const h=gemsHTML(d);g.innerHTML=h;g.closest('.box').hidden=!h}}const b=$('dBk');if(b){const h=destBookHTML(d);b.innerHTML=h;b.closest('.box').hidden=!h}}return r}}
+{const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d){fillH('hD',d.cc);fillBox('dGem',gemsHTML(d));fillBox('dBk',destBookHTML(d))}return r}}
 {const _rq=renderQuery;renderQuery=async function(q){const r=await _rq(q);if(curQ)fillH('hQ',String(curQ.cc||'').toUpperCase());return r}}
 {const _rc=renderCountry;renderCountry=async function(cc){const r=await _rc(cc);fillH('hC',String(cc).split('~')[0].toUpperCase());return r}}
 {const _rt=renderTrip;renderTrip=function(id){const r=_rt(id);const t=trips[id];if(t){const d=D.find(x=>x.id===t.dest);fillH('hT',t.cc||(d&&d.cc)||'');renderTripBook(id)}return r}}

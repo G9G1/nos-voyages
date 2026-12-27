@@ -63,8 +63,10 @@ async function quickInfo(href,s){
   const h=href.replace(/^#/,'');
   if(h.startsWith('d-')){const d=D.find(x=>x.id===h.slice(2));if(!d)return null;const e=estFor(d,s);
     return {name:d.n,sub:d.c,tot:e.tot,season:e.season,label:`${seasonTxt[e.season]}${MO[e.m-1]}`,temp:e.temp,trip:e.land?`${s.tr==='train'?'Train':'Voiture'} ≈ ${hhm(e.land.h)}`:e.direct?'Vol direct':'Vol avec escale',acts:d.a.slice(0,5).map(a=>a[0]),city:d.city,cc:d.cc,best:d.best.map(m=>MO[m-1]).join(', '),d}}
-  if(h.startsWith('q-')){let q=decodeURIComponent(h.slice(2)),cc='';const t=q.lastIndexOf('~');if(t>0){cc=q.slice(t+1);q=q.slice(0,t)}
-    const g=await LIVE.geo(q,cc).catch(()=>null);if(!g)return {name:q,sub:'',tot:null};
+  if(h.startsWith('q-')){const {q,cc,from}=parseQ(h);
+    const g=await LIVE.geo(q,cc).catch(()=>null);
+    {const w=from||findWritten(g?g.name:q,cc);if(w){const i=await quickInfo('#d-'+w.id,s);return from?i:Object.assign({},i,{name:g?g.name:q})}}
+    if(!g)return {name:q,sub:'',tot:null};
     const r=skiNear(g.lat,g.lon,g.name);
     if(r){const e=skiEst(r,s);return {name:g.name,sub:g.country,tot:e.tot,season:e.open?'best':'off',label:e.open?'Pistes ouvertes':e.P.label,trip:e.how,acts:e.open?[`${r.km} km de pistes`,`Forfait ≈ ${r.pass} €/jour`,`Altitude ${r.alt} m`]:['Randonnée','VTT','Lacs'],g,ski:r}}
     const n=Math.max(1,days(s.dep,s.ret)),dist=kmBetween(49.63,6.21,g.lat,g.lon),near=dist<700,ax=AIRX[s.air]||AIRX.LUX;
@@ -117,7 +119,7 @@ async function renderDeals(items){
   for(const it of items){
     const h=it.h.replace(/^#/,'');let r=null,d=null;
     if(h.startsWith('d-'))d=D.find(x=>x.id===h.slice(2));
-    else if(h.startsWith('q-')){let q=decodeURIComponent(h.slice(2)),cc='';const t=q.lastIndexOf('~');if(t>0){cc=q.slice(t+1);q=q.slice(0,t)}const g=await LIVE.geo(q,cc).catch(()=>null);r=g&&skiNear(g.lat,g.lon,g.name)}
+    else if(h.startsWith('q-')){const {q,cc,from}=parseQ(h);const g=await LIVE.geo(q,cc).catch(()=>null);r=g&&skiNear(g.lat,g.lon,g.name)}
     if(!d&&!r){out.push({it,none:true});continue}
     const w=[];
     for(let i=0;i<40;i++){
@@ -263,13 +265,14 @@ function setupSecs(){
       boxes=inG(G.find(g=>g[0]===grp));
     }else if(gnav)gnav.remove();
     const key='sec:'+id+(grp?':'+grp:'');let cur=store.get(key,'');if(!boxes.some(b=>b.dataset.sec===cur))cur=boxes[0]&&boxes[0].dataset.sec;
-    nav.innerHTML=boxes.map(b=>`<button type="button" role="tab" aria-selected="${b.dataset.sec===cur}">${esc(b.dataset.sec)}</button>`).join('');
+    nav.innerHTML=[...new Set(boxes.map(b=>b.dataset.sec))].map(x=>`<button type="button" role="tab" aria-selected="${x===cur}">${esc(x)}</button>`).join('');
     all.forEach(b=>b.classList.toggle('off',b.dataset.sec!==cur));wrap.querySelectorAll(':scope > [data-sec][hidden]').forEach(b=>b.classList.add('off'));
     nav.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;store.set(key,btn.textContent);setupSecs();const r=nav.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)nav.scrollIntoView({behavior:'smooth'})};
   });
 }
 {let t=null;const mo=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(setupSecs,30)});document.querySelectorAll('.secs > [data-sec]').forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['hidden']}))}
-{const _r=route;route=function(keep){_r(keep);setupSecs()}}
+let lastFiche='';
+{const _r=route;route=function(keep){const h=location.hash;if(h!==lastFiche){lastFiche=h;if(/^#d-/.test(h))store.set('sec:dSecs','');if(/^#q-/.test(h))store.set('sec:qSecs','')}_r(keep);setupSecs()}}
 setupSecs();
 
 /* ---------- calendrier officiel des vacances scolaires (data.education.gouv.fr) ---------- */
@@ -277,14 +280,22 @@ async function loadHols(){
   if(HOLS&&Date.now()-HOLS.t<15*864e5)return;
   try{const w=encodeURIComponent(`end_date>="${addDays(todayStr(),-30)}" and (zones="Zone A" or zones="Zone B" or zones="Zone C")`);
     const j=await (await fetch(`https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?select=zones,description,start_date,end_date&group_by=zones,description,start_date,end_date&where=${w}&limit=100&order_by=start_date`)).json();
-    const d=(j.results||[]).map(x=>({z:String(x.zones).replace('Zone ',''),n:x.description,s:String(x.start_date).slice(0,10),e:String(x.end_date).slice(0,10)}));
-    if(d.length){HOLS={t:Date.now(),d};store.set('hols',HOLS);route(true)}}catch(e){}
+    const d=(j.results||[]).map(x=>({z:String(x.zones).replace('Zone ',''),n:x.description,s:new Date(x.start_date).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}),e:String(x.end_date).slice(0,10)}));
+    if(d.length){HOLS={t:Date.now(),d};store.set('hols2',HOLS);route(true)}}catch(e){}
 }
 loadHols();
 /* badge « vacances scolaires » sur les fiches et les résultats */
-function holBadge(dep,ret){const o=holOver(dep,ret);if(!o)return '';if(!o.length)return '<span class="bd best">Hors vacances scolaires</span>';
-  const b=o.filter(h=>h.z==='B');const n=(b[0]||o[0]).n.replace("d'Hiver","d'hiver").replace('de Printemps','de printemps').replace("d'Été","d'été");
-  return `<span class="bd off">${n}${b.length?' de votre zone B':` (zone${o.length>1?'s':''} ${[...new Set(o.map(h=>h.z))].join(', ')})`} : prix plus élevés</span>`}
+const holName=n=>String(n).replace(/^Vacances (de la |de |d'|des )?/i,'').replace(/^l'/,'').replace(/^./,c=>c.toUpperCase());
+const zonesTxt=z=>{z=[...new Set(z)].sort();return z.length>1?`zones ${z.slice(0,-1).join(', ')} et ${z[z.length-1]}`:`zone ${z[0]}`};
+function holBadge(dep,ret){const o=holOver(dep,ret);if(!o)return '';if(!o.length)return '<span class="bd best">Hors vacances scolaires (zones A, B et C)</span>';
+  const G={};o.forEach(h=>(G[holName(h.n)]=G[holName(h.n)]||[]).push(h.z));
+  return `<span class="bd off">Vacances scolaires · ${Object.entries(G).map(([n,z])=>`${esc(n)} : ${zonesTxt(z)}`).join(' · ')} : prix plus élevés</span>`}
+/* tableau des prochaines vacances, une colonne par zone */
+function holTable(){if(!HOLS||!HOLS.d)return '';const td=todayStr(),R=[];
+  for(const h of HOLS.d.filter(h=>h.e>=td&&!/Pont|Début/.test(h.n)).sort((a,b)=>a.s<b.s?-1:1)){const n=holName(h.n);let r=R.find(x=>x.n===n&&Math.abs(days(x.s,h.s))<60);if(!r)R.push(r={n,s:h.s,z:{}});r.z[h.z]=r.z[h.z]||h}
+  if(!R.length)return '';const f=s=>pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return `<h3 class="gh">Vacances scolaires par zone</h3><div class="hzw"><table class="hz"><thead><tr><th></th><th>Zone A</th><th>Zone B</th><th>Zone C</th></tr></thead><tbody>${R.slice(0,6).map(r=>`<tr><th>${esc(r.n)}<small>${pd(r.s).getFullYear()}</small></th>${['A','B','C'].map(z=>{const h=r.z[z];return h?`<td class="${h.s<S.ret&&h.e>=S.dep?'on':''}">${f(h.s)} → ${f(h.e)}</td>`:'<td>–</td>'}).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="pn"><b>Zone A</b> : Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon, Poitiers. <b>Zone B</b> : Aix-Marseille, Amiens, Lille, Nancy-Metz, Nantes, Nice, Normandie, Orléans-Tours, Reims, Rennes, Strasbourg. <b>Zone C</b> : Créteil, Montpellier, Paris, Toulouse, Versailles. En rouge : en même temps que vos dates.</p>`}
 {const _rd2=renderDest;renderDest=function(id){_rd2(id);if($('dB'))$('dB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret))}}
 {const _rq2=renderQuery;renderQuery=async function(q){const p=_rq2(q);if($('qB')&&!$('qB').querySelector('.hb'))$('qB').insertAdjacentHTML('beforeend',holBadge(S.dep,S.ret).replace('class="bd','class="hb bd'));return p}}
 {const _rr2=renderResults;renderResults=function(){_rr2();const b=holBadge(S.dep,S.ret);if(b&&$('rs'))$('rs').insertAdjacentHTML('beforeend',' '+b)}}
@@ -318,8 +329,8 @@ async function priceCal(el,estFn,label){
   const months=[];W.forEach(w=>{const k=w.dep.slice(0,7);let m=months.find(x=>x.k===k);if(!m)months.push(m={k,w:[]});m.w.push(w)});
   const cls=w=>!w.e||!w.e.ok?'x':w.e.tot<=t1?'g':w.e.tot<=t2?'o':'r';
   box.innerHTML=`<p class="pn">Prix estimé de ${label||'ce voyage'} pour ${n} nuits et ${S.pax} voyageur${S.pax>1?'s':''}, départ chaque samedi. Cliquez sur une semaine pour l'utiliser.</p>
-  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Hors saison ou pistes fermées</span><span><b class="hv" style="background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px">B</b> vacances zone B · <b class="hv" style="background:#1d1a22;color:#fff;border-radius:4px;padding:0 4px">V</b> autres zones</span></div>
-  <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hv">${w.h.some(x=>x.z==='B')?'B':'V'}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&w.e.tot>S.bud?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Hors saison ou pistes fermées</span><span><b class="hvk">A</b> <b class="hvk">B</b> <b class="hvk">C</b> vacances scolaires de cette zone</span></div>
+  <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hvs">${[...new Set(w.h.map(x=>x.z))].sort().map(z=>`<span class="hv">${z}</span>`).join('')}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&w.e.tot>S.bud?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
   <p class="pn" style="margin-top:10px">⚠ = au-dessus de votre budget de ${eur(S.bud)}. Ce sont des estimations : le prix réel des vols varie aussi selon la date de réservation.</p>`;
   box.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.dep=b.dataset.d;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();route(true);scrollTo({top:0,behavior:'smooth'})};
 }
@@ -327,13 +338,16 @@ async function priceCal(el,estFn,label){
 /* ---------- branchement sur les fiches ---------- */
 {const _rd3=renderDest;renderDest=function(id){_rd3(id);const d=D.find(x=>x.id===id);if(!d)return;
   $('dB').insertAdjacentHTML('beforeend',durBadge(durFor(id)));fxWidget($('dB').parentNode,d.cc);
-  priceCal('dCal',s=>{const e=estFor(d,s);return {tot:e.tot,ok:e.season!=='off',note:seasonTxt[e.season]+MO[e.m-1]}},d.n)}}
+  datesFill('dDates',s=>destPrice(d,s),d);priceCal('dCal',s=>destPrice(d,s),d.n)}}
+function destPrice(d,s){const e=estFor(d,s);return {tot:e.tot,ok:e.season!=='off',note:seasonTxt[e.season]+MO[e.m-1]}}
 {const _rq3=renderQuery;renderQuery=async function(q){const h=location.hash;const p=_rq3(q);$('qCal').innerHTML='<p class="mut">Calcul…</p>';await p;if(location.hash!==h||!curQ)return;
-  let g=null;try{let qq=decodeURIComponent(h.slice(3)),cc='';const t=qq.lastIndexOf('~');if(t>0){cc=qq.slice(t+1);qq=qq.slice(0,t)}g=await LIVE.geo(qq,cc)}catch(e){}
+  let g=null;try{const p=parseQ(h);g=await LIVE.geo(p.q,p.cc)}catch(e){}
+  if(location.hash!==h||!curQ)return;const W=curQ.d;
   const sr=g&&skiNear(g.lat,g.lon,g.name);const km=g?kmBetween(49.63,6.21,g.lat,g.lon):null;
-  if(!$('qB').querySelector('.du'))$('qB').insertAdjacentHTML('beforeend',durBadge(durFor(null,km,!!sr)).replace('class="bd','class="du bd'));
+  if(!$('qB').querySelector('.du'))$('qB').insertAdjacentHTML('beforeend',durBadge(durFor(W&&W.id,km,!!sr)).replace('class="bd','class="du bd'));
   fxWidget($('qB').parentNode,g&&g.cc);
-  priceCal('qCal',async s=>{if(sr){const e=skiEst(sr,s);return {tot:e.tot,ok:e.open||e.P.k==='ete',note:e.P.label}}const i=await quickInfo(h,s);return i&&i.tot?{tot:i.tot,ok:true}:null},curQ.name)}}
+  const estFn=W?s=>destPrice(W,s):async s=>{if(sr){const e=skiEst(sr,s);return {tot:e.tot,ok:e.open||e.P.k==='ete',note:e.P.label}}const i=await quickInfo(h,s);return i&&i.tot?{tot:i.tot,ok:true}:null};
+  datesFill('qDates',estFn,W);priceCal('qCal',estFn,curQ.title)}}
 
 /* ---------- « Surprends-nous » : tirage au sort parmi les résultats ---------- */
 $('surprise').addEventListener('click',()=>{

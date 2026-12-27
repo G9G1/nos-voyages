@@ -113,7 +113,7 @@ const FICHE=(()=>{
     return {L,left};
   }
   function progHTML(P,city,cc){
-    const lk=x=>`<span class="lk">${A(L.map(x.n+' '+city),'Carte et horaires')}${A(L.tag(x.n+' '+city),'TikTok','tt')}${A(ddg('getyourguide.fr',x.n+' '+city),'Billets')}</span>`;
+    const lk=x=>`<span class="lk">${A(L.map(x.n+' '+city),'Carte et horaires')}${ttLink(x.n,city,cc)}${A(L.yt(x.n+' '+city),'YouTube','yt')}${A(gyg(x.n+' '+city),'Billets')}</span>`;
     const TIX=/musée|museum|palais|palace|château|castle|tour |tower|observatoire|aquarium|cathédrale|basilique|site archéologique|archaeological|zoo|parc d'attractions|galerie|gallery/i;
     const BIG=/musée|museum|parc national|national park|site archéologique|archaeological|palais|palace|château|castle|zoo|aquarium|jardin botanique|parc|park|cité|ruines|ruins|forteresse|fortress/i;
     return P.L.map(x=>{
@@ -122,26 +122,22 @@ const FICHE=(()=>{
         const m=big[0]?[big[0]]:sm.splice(0,Math.min(2,sm.length));const ap=[...big.slice(1),...sm.filter(a=>!m.includes(a))];
         const arv=x.t.startsWith('Arrivée');if(arv){slots.push(['Fin de journée',[...m,...ap].slice(0,2)])}else{slots.push(['Matin',m]);if(ap.length)slots.push(['Après-midi',ap])}slots.push(['Soir',null])}
       const body=slots.length?slots.map(([l,arr])=>`<div class="ps"><span class="pl">${l}</span><div>${arr?arr.map(a=>`<div class="pi"><b>${esc(a.n)}</b>${TIX.test(a.n+' '+(a.d||''))?' <span class="rv tix">Billet conseillé en ligne</span>':''}${a.d?`<small>${esc(a.d.slice(0,140))}</small>`:''}${lk(a)}</div>`).join(''):`<span>Dîner et balade dans le quartier</span><span class="lk">${A(L.map('restaurants '+(arr===null&&acts[0]?acts[0].n+' ':'')+city),'Restos autour')}${A(L.map('bar '+city),'Bars')}</span>`}</div></div>`).join(''):'';
-      const ex=x.ex?`<span class="lk">${A(L.map('excursion autour de '+city),'Idées sur Google Maps')}${A(ddg('getyourguide.fr','excursion depuis '+city),'Excursions GetYourGuide')}${cc?`<a href="#c-${cc.toLowerCase()}">Autres lieux du pays</a>`:''}</span>`:'';
+      const ex=x.ex?`<span class="lk">${A(L.map('excursion autour de '+city),'Idées sur Google Maps')}${A(gyg('excursion '+city),'Excursions GetYourGuide')}${cc?`<a href="#c-${cc.toLowerCase()}">Autres lieux du pays</a>`:''}</span>`:'';
       return `<li class="${x.free||x.ex?'free':''}"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t.startsWith('Arrivée')||x.t.startsWith('Départ')||!acts.length?x.t:acts[0].n+(acts[1]?' et '+acts[1].n:''))}</b>${x.s?`<small>${esc(x.s)}</small>`:''}${body}${ex}</div></li>`}).join('')+
       (P.left.length?`<li class="free"><b class="d">En plus</b><div><b>Si vous avez le temps</b><small>${P.left.map(a=>esc(a.n)).join(' · ')}</small></div></li>`:'');
   }
   function hotelsHTML(city,vy,s){
     const rooms=Math.ceil(s.pax/2);
     const it=(vy&&vy.items||[]).filter(x=>x.type==='dormir').slice(-8).reverse();
-    return `<div class="sites">
-      ${[[L.bk(city,s,rooms,true),'Hôtels 4-5★ notés 8+','Booking, à vos dates'],[L.bk(city,s,rooms,false).replace('&group_children=0','&group_children=0&nflt='+E('class=5')),'Hôtels 5★','Le haut de gamme'],[L.ab(city,s,0,true),'Airbnb coups de cœur','Logements les mieux notés'],[L.map('meilleurs hôtels '+city),'Carte des hôtels','Notes Google à jour']].map(([u,t,x])=>`<a class="site" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)}</b><small>${esc(x)}</small></a>`).join('')}</div>
-      ${it.length?`<p style="margin:14px 0 6px;font-weight:600">Adresses repérées par Wikivoyage</p><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${x.price?`<small>Prix indicatif : ${esc(x.price)}</small>`:''}<br><span class="lk">${A(L.bk(x.name+' '+city,s,rooms),'Booking')}${A(L.map(x.name+' '+city),'Carte')}</span></li>`).join('')}</ul><p class="pn">Vérifiez les avis récents avant de réserver.</p>`:''}`;
+    return `${it.length?`<p style="margin:14px 0 6px;font-weight:600">Adresses repérées par Wikivoyage</p><ul class="vl">${it.map(x=>`<li><b>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${x.price?`<small>Prix indicatif : ${esc(x.price)}</small>`:''}<br><span class="lk">${A(L.bk(x.name+' '+city,s,rooms),'Booking')}${A(L.map(x.name+' '+city),'Carte')}</span></li>`).join('')}</ul><p class="pn">Vérifiez les avis récents avant de réserver.</p>`:''}`;
   }
-  function vidHTML(city,s){const n=Math.max(1,days(s.dep,s.ret))+1;
-    return A(L.yt(city+' vlog voyage'),'Vlogs YouTube','btn sm')+A(L.tag(city+' voyage'),'TikTok '+esc(city),'btn sm')+A(L.yt(city+' itinéraire '+n+' jours'),'Itinéraires '+n+' jours','btn sm')+A(L.yt(city+' que faire'),'Que faire','btn sm')}
 
   let tok=0;
   async function fillQuery(){
     const my=++tok;const s=S;const name=curQ&&curQ.name;if(!name)return;const cc=curQ.cc||'';
     const still=()=>my===tok&&curQ&&curQ.name===name;
     $('qP').innerHTML='<li class="free"><div><small>Préparation du programme…</small></div></li>';$('qPH').textContent='Programme';
-    $('qH').innerHTML=hotelsHTML(name,null,s);$('qVid').innerHTML=vidHTML(name,s);$('qI').innerHTML='<p class="mut">Chargement…</p>';$('qFood').innerHTML='';
+    $('qI').innerHTML='<p class="mut">Chargement…</p>';$('qFood').innerHTML='';
     let g=null;try{g=await LIVE.geo(name,cc)}catch(e){}
     const cc2=cc||(g&&g.cc)||'';
     infoHTML(cc2,g&&g.tz,s.dep).then(h=>{if(still())$('qI').innerHTML=h}).catch(()=>{if(still())$('qI').innerHTML=`<p class="pn">${A(fd(),'Conseils aux voyageurs (France Diplomatie)')}</p>`});
@@ -155,7 +151,7 @@ const FICHE=(()=>{
     const P=plan(name,g,sg,vy,s,wd);
     $('qPH').textContent=`Programme sur ${P.L.length} jours`;
     $('qP').innerHTML=progHTML(P,name,cc2);
-    $('qH').innerHTML=hotelsHTML(name,vy,s);
+    if($('qH2'))$('qH2').innerHTML=hotelsHTML(name,vy,s);
     curQ.prog=P.L.map(x=>({day:x.day,t:x.t,s:x.s||'',acts:(x.acts||[]).map(a=>a.n)}));
   }
   async function fillCountry(cc){
