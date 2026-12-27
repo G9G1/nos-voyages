@@ -81,6 +81,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-step]');i
   if(STEP&&!on){const s=STEP;S.dep=s.old.dep;S.ret=s.old.ret;store.set('search',S);if(typeof syncForm==='function')syncForm();if(location.hash===s.back)rtKeep=s;setStep(null)}
   if(on&&!keep){S.dep=STEP.dep;S.ret=STEP.ret}
   document.querySelectorAll('#dSecs>[data-sec="Meilleures dates"],#qSecs>[data-sec="Meilleures dates"]').forEach(b=>{b.hidden=on||(b.dataset.empty==='1')});
+  document.body.classList.toggle('instep',on);
   document.querySelectorAll('#vD .est,#vQ .est').forEach(b=>{b.hidden=on}); // tout est déjà compté dans le road trip
   document.querySelectorAll('#dSecs>[data-sec="Vols et train"],#qSecs>[data-sec="Vols et train"],#dSecs>[data-sec="Voiture"],#qSecs>[data-sec="Voiture"]').forEach(b=>{b.hidden=on});
   _r(keep);
