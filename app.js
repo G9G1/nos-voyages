@@ -48,7 +48,7 @@ const AIRX={LUX:{acc:0,eu:1,far:1},FRA:{acc:50,eu:.95,far:.85,how:'2 h 30 en voi
   BRU:{acc:45,eu:.9,far:.88,how:'2 h 30 en train'},CRL:{acc:45,eu:.7,far:1,how:'2 h en voiture, vols low cost'},CDG:{acc:70,eu:.95,far:.82,how:'1 h 50 en TGV'},ORY:{acc:75,eu:.92,far:.88,how:'2 h 30 en TGV + transport'},BVA:{acc:80,eu:.7,far:1,how:'3 h 30, vols low cost'},
   SXB:{acc:35,eu:1,far:1,how:'2 h en train'},BSL:{acc:50,eu:.85,far:1,how:'3 h en voiture ou train'},CGN:{acc:45,eu:.85,far:.95,how:'2 h 30 en voiture'},DUS:{acc:55,eu:.9,far:.88,how:'3 h en voiture'},AMS:{acc:70,eu:.92,far:.85,how:'4 h en voiture ou train'}};
 /* Destinations accessibles en train ou en voiture depuis la Lorraine */
-const LAND={prague:[50.08,14.43],londres:[51.51,-0.13],amsterdam:[52.37,4.9],rome:[41.9,12.5],budapest:[47.5,19.04],'val-thorens':[45.3,6.58],chamonix:[45.92,6.87],'tignes-val-disere':[45.45,6.98],'les-arcs':[45.57,6.83],avoriaz:[46.19,6.77],zermatt:[46.02,7.75],'st-anton':[47.13,10.27],cervinia:[45.93,7.63],courchevel:[45.41,6.63],barcelone:[41.39,2.17],vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77]};
+const LAND={prague:[50.08,14.43],londres:[51.51,-0.13],amsterdam:[52.37,4.9],rome:[41.9,12.5],budapest:[47.5,19.04],'val-thorens':[45.3,6.58],chamonix:[45.92,6.87],'tignes-val-disere':[45.45,6.98],'les-arcs':[45.57,6.83],avoriaz:[46.19,6.77],zermatt:[46.02,7.75],'st-anton':[47.13,10.27],cervinia:[45.93,7.63],courchevel:[45.41,6.63],barcelone:[41.39,2.17],vosges:[48.07,6.87],dolomites:[46.55,11.85],slovenie:[46.05,14.51],'naples-amalfi':[40.85,14.27],sicile:[37.5,15.09],andalousie:[37.39,-5.98],'cracovie-zakopane':[50.06,19.94],ecosse:[55.95,-3.19],'algarve-lisbonne':[38.72,-9.14],croatie:[43.51,16.44],montenegro:[42.42,18.77],paris:[48.86,2.35],venise:[45.44,12.33],berlin:[52.52,13.4],'munich-baviere':[48.14,11.58],copenhague:[55.68,12.57],madrid:[40.42,-3.7],'oberland-bernois':[46.69,7.86],vienne:[48.21,16.37],'florence-toscane':[43.77,11.25],verbier:[46.1,7.23],'saas-fee':[46.11,7.93],megeve:[45.86,6.62],'la-clusaz':[45.9,6.42],meribel:[45.4,6.57],'alpe-d-huez':[45.09,6.07],'les-2-alpes':[45.01,6.12],'serre-chevalier':[44.94,6.56],ischgl:[47.01,10.29],kitzbuhel:[47.45,12.39],livigno:[46.54,10.14]};
 const landKm=d=>Math.round(kmBetween(49.36,6.17,LAND[d.id][0],LAND[d.id][1])*1.25);
 const hhm=h=>Math.floor(h)+' h'+(h%1>.25?' '+String(Math.round(h%1*60)).padStart(2,'0'):'');
 /* Niveau adapté au budget : si le budget est large, on passe en 5★ et sorties haut de gamme */
@@ -179,7 +179,7 @@ function renderResults(){
   $('res').innerHTML=long.length?head('✨ De plus grands voyages avec votre budget','Un séjour plus long que vos dates, du plus cher au moins cher. En ouvrant la fiche, la date de retour est ajustée.')+long.map(card).join('')+(list.length?head(`À vos dates exactes : ${n} nuits`,'Du plus cher au moins cher, sans dépasser votre budget.')+list.map(card).join(''):''):list.map(card).join('');
 }
 
-const SKIFICHE={'val-thorens':'val-thorens','tignes':'tignes-val-disere','val-d-isere':'tignes-val-disere','les-arcs':'les-arcs','la-plagne':'les-arcs','courchevel':'courchevel','chamonix':'chamonix','avoriaz':'avoriaz','zermatt':'zermatt','st-anton':'st-anton','cervinia':'cervinia','grandvalira':'grandvalira'};
+const SKIFICHE={'val-thorens':'val-thorens','tignes':'tignes-val-disere','val-d-isere':'tignes-val-disere','les-arcs':'les-arcs','la-plagne':'les-arcs','courchevel':'courchevel','chamonix':'chamonix','avoriaz':'avoriaz','zermatt':'zermatt','st-anton':'st-anton','cervinia':'cervinia','grandvalira':'grandvalira','verbier':'verbier','saas-fee':'saas-fee','megeve':'megeve','la-clusaz':'la-clusaz','meribel':'meribel','alpe-d-huez':'alpe-d-huez','les-2-alpes':'les-2-alpes','serre-chevalier':'serre-chevalier','ischgl':'ischgl','kitzbuehel':'kitzbuhel','livigno':'livigno'};
 function renderSki(){
   let list=SKI.map(r=>({r,e:skiEst(r,S)}));
   if(S.tags.includes('monde'))list=list.filter(x=>!EU.includes(x.r.cc));
@@ -348,7 +348,7 @@ async function initStorage(){
     const V='10.12.2';
     const [{initializeApp},au,fs]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
     const app=initializeApp(cfg);const auth=au.getAuth(app);let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
-    fb={au,fs,auth,db,unsub:null};
+    auth.languageCode='fr';fb={au,fs,auth,db,unsub:null};mailAction(au,auth);
     $('lf').addEventListener('submit',async()=>{$('lErr').textContent='';try{await au.signInWithEmailAndPassword(auth,$('lEm').value.trim(),$('lPw').value);$('lPw').value=''}catch(e){const c=e&&e.code||'';if(c==='auth/multi-factor-auth-required'&&window.mfaLogin){window.mfaLogin(e);return}$('lErr').textContent=c==='auth/too-many-requests'?'Trop d\'essais : compte bloqué quelques minutes par sécurité. Réessayez plus tard ou utilisez « Mot de passe oublié ».':c==='auth/network-request-failed'?'Pas de connexion internet.':c==='auth/user-disabled'?'Ce compte est désactivé.':c==='auth/invalid-email'?'Adresse email invalide.':'Email ou mot de passe incorrect ('+(c.replace('auth/','')||'erreur')+'). Attention aux majuscules et au clavier.'}});
     $('lSkip').addEventListener('click',()=>{$('login').hidden=true});
     $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
@@ -359,9 +359,9 @@ async function initStorage(){
       if(name.length<2)return $('lErr').textContent='Indiquez votre prénom.';
       if(pw.length<10||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw))return $('lErr').textContent='Mot de passe : 10 caractères minimum, avec au moins une lettre et un chiffre.';
       if(pw!==pw2)return $('lErr').textContent='Les deux mots de passe ne sont pas identiques.';
-      try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);await au.updateProfile(c.user,{displayName:name});await au.sendEmailVerification(c.user);$('lPw').value='';$('lPw2').value='';showVerify(c.user)}
+      try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);await au.updateProfile(c.user,{displayName:name});await sendVerif(au,c.user);$('lPw').value='';$('lPw2').value='';showVerify(c.user)}
       catch(x){const c=(x&&x.code)||'';$('lErr').textContent=c==='auth/email-already-in-use'?'Un compte existe déjà avec cet email : connectez-vous.':c==='auth/invalid-email'?'Email invalide.':c==='auth/weak-password'?'Mot de passe trop faible.':'Création impossible ('+c.replace('auth/','')+').'}},true);
-    $('lResend').addEventListener('click',async()=>{try{await au.sendEmailVerification(auth.currentUser);$('lVMsg').textContent='Email renvoyé. Pensez à regarder dans les spams.'}catch(x){$('lVMsg').textContent=x&&x.code==='auth/too-many-requests'?'Patientez quelques minutes avant de renvoyer.':'Envoi impossible.'}});
+    $('lResend').addEventListener('click',async()=>{try{await sendVerif(au,auth.currentUser);$('lVMsg').textContent='Email renvoyé. Pensez à regarder dans les spams.'}catch(x){$('lVMsg').textContent=x&&x.code==='auth/too-many-requests'?'Patientez quelques minutes avant de renvoyer.':'Envoi impossible.'}});
     $('lVDone').addEventListener('click',async()=>{await auth.currentUser.reload();const u=auth.currentUser;if(u.emailVerified){await u.getIdToken(true);location.reload()}else $('lVMsg').textContent='Email pas encore validé : cliquez sur le lien reçu, puis réessayez.'});
     $('lVOut').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
@@ -369,7 +369,7 @@ async function initStorage(){
       user=u;$('logout').hidden=!u;
       if(fb.unsub){fb.unsub();fb.unsub=null}
       if(!u){trips={};refreshTrips();setSync('Connectez-vous pour voir vos voyages.');$('login').hidden=!(location.hash.startsWith('#reserve')||location.hash.startsWith('#t-'));return}
-      if(!u.emailVerified){showVerify(u);return}
+      if(!u.emailVerified){showVerify(u);clearInterval(window._vt);window._vt=setInterval(async()=>{const c=auth.currentUser;if(!c||document.hidden)return;try{await c.reload()}catch(e){return}if(auth.currentUser&&auth.currentUser.emailVerified){clearInterval(window._vt);await auth.currentUser.getIdToken(true).catch(()=>{});location.reload()}},5000);return}
       $('lVerify').hidden=true;$('lf').hidden=false;
       (async()=>{
         try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
@@ -383,9 +383,30 @@ async function initStorage(){
   }catch(e){setSync('Connexion à la base impossible, enregistré sur cet appareil.');fb=null}
 }
 function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
+/* email de validation : en français, avec retour automatique sur le site */
+const siteUrl=()=>location.origin+location.pathname;
+async function sendVerif(au,u){try{await au.sendEmailVerification(u,{url:siteUrl()})}catch(e){if(/continue-uri|unauthorized-domain/.test(e&&e.code||''))await au.sendEmailVerification(u);else throw e}}
+/* page ouverte depuis le lien reçu par email (validation, mot de passe, changement d'adresse) */
+async function mailAction(au,auth){
+  const q=new URLSearchParams(location.search),mode=q.get('mode'),code=q.get('oobCode');if(!mode||!code)return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  let o=$('mailA');if(!o){o=document.createElement('div');o.id='mailA';o.innerHTML='<div class="mab"><img src="icon-192.png" width="64" height="64" alt=""><h1 id="maH"></h1><p id="maP"></p><div id="maC"></div></div>';document.body.appendChild(o)}
+  const show=(h,p,c)=>{$('maH').textContent=h;$('maP').textContent=p;$('maC').innerHTML=c||''};
+  const go=()=>{location.href=siteUrl()+'#recherche';location.reload()};const btn=t=>`<button type="button" class="btn pri" id="maGo">${t}</button>`;
+  const bad='Ce lien a déjà servi ou a expiré. Connectez-vous sur Ailleurs, puis demandez un nouvel email.';
+  if(mode==='resetPassword'){
+    try{const em=await au.verifyPasswordResetCode(auth,code);show('Nouveau mot de passe','Pour le compte '+em,`<form id="maF" class="aform"><input type="password" id="maN" autocomplete="new-password" placeholder="10 caractères, lettres et chiffres" aria-label="Nouveau mot de passe" required>${btn('Enregistrer')}<p id="maE" class="amsg"></p></form>`);
+      $('maF').onsubmit=async e=>{e.preventDefault();const v=$('maN').value;if(v.length<10||!/[A-Za-z]/.test(v)||!/[0-9]/.test(v)){$('maE').textContent='10 caractères minimum, avec au moins une lettre et un chiffre.';return}
+        try{await au.confirmPasswordReset(auth,code,v);show('Mot de passe changé ✓','Vous pouvez vous connecter.',btn('Ouvrir Ailleurs'));$('maGo').onclick=go}catch(x){$('maE').textContent=bad}}}
+    catch(e){show('Lien expiré',bad,btn('Ouvrir Ailleurs'));$('maGo').onclick=go}return}
+  show('Validation en cours…','Un instant.');
+  try{await au.applyActionCode(auth,code);if(auth.currentUser){await auth.currentUser.reload().catch(()=>{});await auth.currentUser.getIdToken(true).catch(()=>{})}
+    show(mode==='recoverEmail'?'Adresse rétablie ✓':'Email validé ✓','Bienvenue sur Ailleurs. Vous allez être redirigé dans quelques secondes.',btn('Ouvrir Ailleurs'));$('maGo').onclick=go;setTimeout(go,4000)}
+  catch(e){show('Lien expiré',bad,btn('Ouvrir Ailleurs'));$('maGo').onclick=go}
+}
 function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').hidden=false;$('lVEm').textContent=u.email;setSync('Validez votre email pour continuer.');
   const old=u.metadata&&Date.now()-new Date(u.metadata.creationTime).getTime()>10*60*1000;
-  $('lVTxt').innerHTML=old?'Nouveauté sécurité : chaque compte doit maintenant valider son adresse email. Cliquez sur « Envoyer l\'email de validation », puis sur le lien reçu à <b>'+esc(u.email)+'</b>.':'Un email de validation a été envoyé à <b>'+esc(u.email)+'</b>. Cliquez sur le lien qu\'il contient, puis revenez ici.';
+  $('lVTxt').innerHTML=old?'Nouveauté sécurité : chaque compte doit maintenant valider son adresse email. Cliquez sur « Envoyer l\'email de validation », puis sur le lien reçu à <b>'+esc(u.email)+'</b>.':'Un email de validation a été envoyé à <b>'+esc(u.email)+'</b>. Ouvrez-le et cliquez sur le lien pour valider. Pensez à regarder dans les spams.';
   $('lResend').textContent=old?'Envoyer l\'email de validation':'Renvoyer l\'email';$('lResend').className=old?'btn pri':'btn';}
 const timers={};
 function save(t,now){
@@ -516,7 +537,7 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798132007').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798132008').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
 
