@@ -109,8 +109,8 @@ const EXTRA=(()=>{
 
   /* ---------- alerte prix sur les destinations suivies (favoris) ---------- */
   function priceOf(href,s){const m=String(href).match(/#d-(.+)$/);if(!m)return null;const d=D.find(x=>x.id===m[1]);if(!d)return null;try{return Math.round(estFor(d,s).tot)}catch(e){return null}}
-  function priceDrops(){const out=[];for(const [k,v] of Object.entries(FAVS)){const me=v.by&&v.by[myId()];if(!me)continue;const snap=store.get('pz:'+k);if(!snap)continue;const now=priceOf(v.h,snap.s);if(now!=null&&now<snap.p-20)out.push({k,n:v.n,h:v.h,was:snap.p,now})}return out}
-  function snapPrice(href){const p=priceOf(href,S);if(p!=null)store.set('pz:'+favKey(href),{p,s:{dep:S.dep,ret:S.ret,pax:S.pax,bud:S.bud,tags:S.tags,tr:S.tr,air:S.air,direct:S.direct,from:S.from,back:S.back,budMode:S.budMode,budIn:S.budIn,noBud:S.noBud,food:S.food||'std'}})}
+  function priceDrops(){const out=[];for(const [k,v] of Object.entries(FAVS)){const me=v.by&&v.by[myId()];if(!me)continue;const snap=store.get('pz:'+k);if(!snap||!('home' in snap.s))continue;/* anciens suivis : point de départ inconnu, comparaison impossible */const now=priceOf(v.h,snap.s);if(now!=null&&now<snap.p-20)out.push({k,n:v.n,h:v.h,was:snap.p,now})}return out}
+  function snapPrice(href){const p=priceOf(href,S);if(p!=null)store.set('pz:'+favKey(href),{p,s:{dep:S.dep,ret:S.ret,pax:S.pax,bud:S.bud,tags:S.tags,tr:S.tr,air:S.air,direct:S.direct,from:S.from,back:S.back,budMode:S.budMode,budIn:S.budIn,noBud:S.noBud,food:S.food||'std',home:S.home||null}})}
   return {exportFile,importFile,autoBackup,listBackups,restore,renderDocs,checkAlerts,askNotif,priceDrops,priceOf,snapPrice};
 })();
 window.EXTRA=EXTRA;

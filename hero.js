@@ -16,7 +16,7 @@
     ctx.beginPath();path(d3.geoGraticule10());ctx.strokeStyle='rgba(255,200,150,.06)';ctx.lineWidth=1;ctx.stroke();
     ctx.beginPath();path(geo.land);ctx.fillStyle='rgba(240,164,74,.17)';ctx.fill();ctx.strokeStyle='rgba(240,164,74,.28)';ctx.lineWidth=.8;ctx.stroke();
     ctx.beginPath();path(geo.borders);ctx.strokeStyle='rgba(240,164,74,.1)';ctx.lineWidth=.5;ctx.stroke();
-    const lux=proj([6.21,49.63]);
+    const lux=proj([origin(S).lon,origin(S).lat]);
     for(const w of WORLD){const p=proj([w[3],w[2]]);if(!p)continue;ctx.beginPath();ctx.arc(p[0],p[1],1.6,0,7);ctx.fillStyle='rgba(255,214,170,.45)';ctx.fill()}
     if(cur){const p=proj([cur[3],cur[2]]);const k=((t-curAt)%1800)/1800;
       if(p&&lux&&Math.abs(p[0]-lux[0])<W*0.6){const mx=(p[0]+lux[0])/2,my=Math.min(p[1],lux[1])-Math.abs(p[0]-lux[0])*0.25;ctx.beginPath();ctx.moveTo(lux[0],lux[1]);ctx.quadraticCurveTo(mx,my,p[0],p[1]);ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([])}
@@ -50,7 +50,7 @@
   globeLibs().then(g=>{geo=g;size();raf=requestAnimationFrame(draw);next();setInterval(next,7000)}).catch(()=>{});
   addEventListener('resize',()=>{if(geo)size()});
   // résumé des options repliées
-  const sum=()=>{const a=$('air'),bits=[];if(a&&S.tr==='avion'&&a.selectedOptions[0])bits.push(a.selectedOptions[0].textContent);if(S.direct)bits.push('vols directs');if($('off')&&$('off').checked)bits.push('hors saison inclus');if($('cheap')&&$('cheap').checked)bits.push('moins chers inclus');$('moreSum').textContent=bits.length?'· '+bits.join(' · '):''};
+  const sum=()=>{const bits=[];if(S.direct)bits.push('vols directs');if($('off')&&$('off').checked)bits.push('hors saison inclus');if($('cheap')&&$('cheap').checked)bits.push('moins chers inclus');$('moreSum').textContent=bits.length?'· '+bits.join(' · '):''};
   $('sf').addEventListener('change',sum);$('trm').addEventListener('click',()=>setTimeout(sum,0));setTimeout(sum,300);
   // compteurs à zéro masqués
   const zc=()=>['nF','nR'].forEach(i=>{const e=$(i);if(e)e.toggleAttribute('data-z',e.textContent.trim()==='0')});

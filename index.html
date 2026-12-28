@@ -392,11 +392,11 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
       <div class="f bud" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Budget max (€)<div style="display:flex;gap:6px"><input type="number" id="bud" min="50" step="50" inputmode="numeric" aria-label="Budget" style="flex:1"><select id="budMode" aria-label="Type de budget" style="width:auto"><option value="total">au total</option><option value="pers">par personne</option></select></div><div class="budl"><small id="budInfo" style="font-weight:500"></small><button type="button" class="nob" id="noBud" aria-pressed="false">Sans budget</button></div></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Comment partir ?</div><div class="chips" id="trm"><button type="button" class="chip" data-t="avion">✈ Avion</button><button type="button" class="chip" data-t="train">🚆 Train</button><button type="button" class="chip" data-t="car">🚗 Voiture</button></div></div>
-      <label class="f m-sol"><span id="fromL">Gare de départ</span><input id="from" autocomplete="off" placeholder="Thionville"></label>
-      <label class="f m-sol"><span id="backL">Gare de retour</span><input id="back" autocomplete="off" placeholder="Thionville"></label>
+      <div class="wide"><label for="from" id="fromL" style="font-size:14px;font-weight:600;color:var(--mut)">D'où partez-vous ?</label><div class="locr"><span class="locf"><input id="from" autocomplete="off" placeholder="Votre ville"></span><button type="button" class="btn sm" data-loc>📍 Me localiser</button></div><small id="locMsg" role="status" hidden></small></div>
+      <label class="f wide m-air">Aéroport de départ<select id="air"></select></label>
+      <label class="f wide m-sol"><span id="backL">Retour vers (si différent)</span><span class="locf"><input id="back" autocomplete="off" placeholder="Même ville"></span></label>
       <div class="frow" id="holRow"><div id="holNote" class="holnote"></div></div>
-      <div class="optrow"><button type="button" class="reset" id="reset">↺ Réinitialiser</button><details class="more" id="moreOpt"><summary><span>⚙ Plus d'options</span><small id="moreSum"></small><em>Aéroport, vols directs, hors saison…</em></summary><div class="moreIn">
-      <label class="f m-air">Aéroport de départ<select id="air"></select></label>
+      <div class="optrow"><button type="button" class="reset" id="reset">↺ Réinitialiser</button><details class="more" id="moreOpt"><summary><span>⚙ Plus d'options</span><small id="moreSum"></small><em>Hors saison, petits prix…</em></summary><div class="moreIn">
       <div style="display:grid;gap:10px;align-content:end">
         <label class="tog m-air"><input type="checkbox" id="direct"> Seulement les vols directs depuis Luxembourg</label>
         <label class="tog"><input type="checkbox" id="off"> Inclure les destinations hors saison et hors budget</label>
@@ -500,7 +500,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .tbar label,.tb-p{display:grid;gap:4px;font-size:13px;font-weight:600;color:#fff}
 .tbar input,.tbar select{min-height:40px;width:auto;background:#fff;color:#1d1a22;border-radius:9px;border:0;padding:0 10px;color-scheme:light}
 .tb-p>div{display:flex;align-items:center;background:#fff;border-radius:9px;color:#1d1a22}.tb-p button{width:38px;height:40px;border:0;background:none;font-size:20px;cursor:pointer;color:#1d1a22}.tb-p output{min-width:22px;text-align:center;font-weight:700}
-.nob{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}.nob[aria-pressed=true]{background:#c9512c;border-color:#c9512c;color:#fff}.budl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:30px}.tbar .nob{min-height:40px;border-radius:9px;color:#fff;border-color:rgba(255,255,255,.45)}.fsel{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.tb-b{display:flex;gap:6px}.tb-b input{width:100px}
+.nob{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}.nob[aria-pressed=true]{background:#c9512c;border-color:#c9512c;color:#fff}.budl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:30px}.tbar .nob{min-height:40px;border-radius:9px;color:#fff;border-color:rgba(255,255,255,.45)}.fsel{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.locr{display:flex;gap:8px;margin-top:4px}.locf{position:relative;flex:1;min-width:0;display:block}.locf input{width:100%}.locr .btn{white-space:nowrap}#locMsg{display:block;margin-top:4px;font-weight:500}.tb-b{display:flex;gap:6px}.tb-b input{width:100px}
 /* page pays */
 .cfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cfil input{flex:1;min-width:220px}.cfil select{width:auto}
 a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inherit;text-align:left}
@@ -796,7 +796,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 .dlg p{margin:0 0 16px}
 .dlg .acts2{justify-content:flex-end}
 </style>
-<footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis Luxembourg ou un aéroport proche, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.<br><button type="button" class="instl" id="install">📱 Installer l'application</button></div></footer>
+<footer class="f"><div class="wrap">Prix revus en décembre 2026, estimés à partir de moyennes (vols depuis votre aéroport, hôtel 4★ ou Airbnb, voiture si utile, repas et activités) : vérifiez toujours avec les liens avant de réserver.<br><button type="button" class="instl" id="install">📱 Installer l'application</button></div></footer>
 <div class="dlg" id="login" hidden><div><button type="button" class="ax lx" id="lClose" aria-label="Fermer">×</button><h2 style="margin-bottom:6px">Ailleurs</h2><p style="color:var(--mut)" id="lIntro">Connectez-vous ou créez un compte pour enregistrer vos voyages et les partager avec vos proches.</p>
 <form id="lf" style="display:grid;gap:10px" onsubmit="return false"><label class="f su">Prénom<input id="lName" autocomplete="given-name" maxlength="30"></label><label class="f">Email<input id="lEm" type="email" autocomplete="username" required></label><label class="f">Mot de passe<input id="lPw" type="password" autocomplete="current-password" required></label><label class="f su">Confirmer le mot de passe<input id="lPw2" type="password" autocomplete="new-password"></label><p class="pn su" style="margin:0">Un email de validation vous sera envoyé.</p>
 <div id="lMfa" hidden style="display:grid;gap:8px"><label class="f">Code de l'application<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label><button class="btn pri" type="button" id="lMfaGo">Valider le code</button></div><p id="lErr" style="color:var(--coral);margin:0;font-size:14px"></p><button class="btn pri" type="submit" id="lGo">Se connecter</button><button type="button" class="lnk" id="lMode">Pas encore de compte ? En créer un</button><button class="btn" type="button" id="lSkip">Explorer sans se connecter</button><button type="button" class="lnk" id="lForgot" style="margin-top:10px">Mot de passe oublié ?</button></form><div id="lVerify" hidden><p id="lVTxt"></p><span id="lVEm" hidden></span><button class="btn" type="button" id="lResend">Renvoyer l'email</button><button class="btn pri" type="button" id="lVDone">J'ai validé : actualiser</button><button class="lnk" type="button" id="lVOut">Se déconnecter</button><p class="pn" id="lVMsg"></p></div></div></div>
@@ -835,7 +835,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=9bd330d654"></script>
+<script src="bundle.js?v=bcb0997136"></script>
 <!--/js-->
 </body>
 </html>

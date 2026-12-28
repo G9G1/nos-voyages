@@ -344,7 +344,7 @@ function destPrice(d,s){const e=est(d,s,tierOf(d));return {tot:e.tot,ok:e.season
 {const _rq3=renderQuery;renderQuery=async function(q){const h=location.hash;const p=_rq3(q);$('qCal').innerHTML='<p class="mut">Calcul…</p>';await p;if(location.hash!==h||!curQ)return;
   let g=null;try{const p=parseQ(h);g=await LIVE.geo(p.q,p.cc)}catch(e){}
   if(location.hash!==h||!curQ)return;const W=curQ.d;
-  const sr=g&&skiNear(g.lat,g.lon,g.name);const km=g?kmBetween(49.63,6.21,g.lat,g.lon):null;
+  const sr=g&&skiNear(g.lat,g.lon,g.name);const km=g?kmBetween(origin(S).lat,origin(S).lon,g.lat,g.lon):null;
   if(!$('qB').querySelector('.du'))$('qB').insertAdjacentHTML('beforeend',durBadge(durFor(W&&W.id,km,!!sr)).replace('class="bd','class="du bd'));
   fxWidget($('qB').parentNode,g&&g.cc);
   const estFn=W?s=>destPrice(W,s):async s=>{if(sr){const e=skiEst(sr,s);return {tot:e.tot,ok:e.open||e.P.k==='ete',note:e.P.label}}const i=await quickInfo(h,s);return i&&i.tot?{tot:i.tot,ok:true}:null};

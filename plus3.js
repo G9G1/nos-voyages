@@ -86,7 +86,7 @@ async function ccOf(a){if(a[5])return a[5];try{const r=await (await fetch(`https
 function indemOpen(tid){
   let ov=$('inOv');if(!ov){ov=document.createElement('div');ov.id='inOv';ov.className='dlg';ov.innerHTML=`<div class="osbox"><button type="button" class="ax" aria-label="Fermer">×</button><h2>✈ Vol retardé ou annulé : combien la compagnie vous doit</h2>
   <form id="inF" class="inf">
-   <label>Aéroport de départ<input name="from" placeholder="Ex. LUX ou Luxembourg" autocomplete="off" required></label>
+   <label>Aéroport de départ<input name="from" placeholder="Ex. CDG ou Paris" autocomplete="off" required></label>
    <label>Aéroport d'arrivée (destination finale)<input name="to" placeholder="Ex. FNC ou Funchal" autocomplete="off" required></label>
    <label>Problème<select name="pb"><option value="r">Retard</option><option value="a">Annulation</option><option value="s">Refus d'embarquement (surbooking)</option></select></label>
    <label data-w="r">Retard à l'arrivée finale<select name="del"><option value="1">Moins de 2 h</option><option value="2">Entre 2 et 3 h</option><option value="3">Entre 3 et 4 h</option><option value="4">4 h ou plus</option><option value="9">Je ne suis pas parti du tout</option></select></label>
@@ -104,7 +104,7 @@ function indemOpen(tid){
     F.addEventListener('submit',e=>{e.preventDefault();indemCalc()});}
   ov.hidden=false;$('inR').innerHTML='';const F=$('inF');const t=trips[tid];
   if(t){const v=(t.items||[]).find(i=>i.type==='Vol');if(v){const m=(v.name||'').match(/\b([A-Z0-9]{2})\s?(\d{1,4})\b/);if(m)F.fl.value=m[1]+' '+m[2];const a=(v.name||'').match(/\b(Luxair|Air France|Ryanair|easyJet|Lufthansa|KLM|Transavia|Vueling|Iberia|TAP|Swiss|Brussels Airlines|Wizz Air|Volotea|Condor|Eurowings|ITA)\b/i);if(a)F.air.value=a[1];if(v.ref)F.ref.value=v.ref}
-    if(t.dep&&!F.dt.value)F.dt.value=t.dep;F.pax.value=t.pax||1;const d=D.find(x=>x.id===t.dest);if(d&&d.iata&&!F.to.value)F.to.value=String(d.iata).split(/[ ,\/]/)[0];if(!F.from.value)F.from.value='LUX'}
+    if(t.dep&&!F.dt.value)F.dt.value=t.dep;F.pax.value=t.pax||1;const d=D.find(x=>x.id===t.dest);if(d&&d.iata&&!F.to.value)F.to.value=String(d.iata).split(/[ ,\/]/)[0];if(!F.from.value)F.from.value=S.air||''}
 }
 async function indemCalc(){
   const F=$('inF'),R=$('inR');const a=apFind(F.from.value),b=apFind(F.to.value);

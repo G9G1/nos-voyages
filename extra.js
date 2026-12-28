@@ -2,9 +2,18 @@
    aéroports, gares, Club Med, barre dates/budget sur chaque fiche, incontournables */
 
 /* ---------- aéroports ---------- */
-const AIRS=[['LUX','Luxembourg'],['FRA','Francfort'],['HHN','Francfort-Hahn'],['SCN','Sarrebruck'],['ETZ','Metz-Nancy'],['BRU','Bruxelles'],['CRL','Bruxelles-Charleroi'],['CDG','Paris Charles-de-Gaulle'],['ORY','Paris Orly'],['BVA','Paris Beauvais'],['SXB','Strasbourg'],['BSL','Bâle-Mulhouse'],['CGN','Cologne-Bonn'],['DUS','Düsseldorf'],['AMS','Amsterdam']];
-if(!S.air)S.air='LUX';
-const airName=c=>(AIRS.find(a=>a[0]===c)||[c,c])[1];
+const AIRS=[['LUX','Luxembourg',49.63,6.21],['FRA','Francfort',50.03,8.56],['HHN','Francfort-Hahn',49.95,7.26],['SCN','Sarrebruck',49.21,7.11],['ETZ','Metz-Nancy',48.98,6.25],['BRU','Bruxelles',50.9,4.48],
+  ['CRL','Bruxelles-Charleroi',50.46,4.46],['CDG','Paris Charles-de-Gaulle',49.01,2.55],['ORY','Paris Orly',48.73,2.36],['BVA','Paris Beauvais',49.45,2.11],['SXB','Strasbourg',48.54,7.63],['BSL','Bâle-Mulhouse',47.6,7.52],
+  ['CGN','Cologne-Bonn',50.87,7.14],['DUS','Düsseldorf',51.29,6.77],['AMS','Amsterdam',52.31,4.76],['LIL','Lille',50.57,3.1],['NTE','Nantes',47.15,-1.61],['RNS','Rennes',48.07,-1.73],
+  ['BES','Brest',48.45,-4.42],['BOD','Bordeaux',44.83,-0.72],['TLS','Toulouse',43.63,1.36],['BIQ','Biarritz',43.47,-1.52],['MPL','Montpellier',43.58,3.96],['MRS','Marseille',43.44,5.21],
+  ['NCE','Nice',43.66,7.22],['LYS','Lyon',45.73,5.09],['GNB','Grenoble',45.36,5.33],['CFE','Clermont-Ferrand',45.79,3.17],['GVA','Genève',46.24,6.11],['ZRH','Zurich',47.46,8.55],
+  ['STR','Stuttgart',48.69,9.22],['EIN','Eindhoven',51.45,5.37],['TLN','Toulon',43.1,6.15]];
+const airName=c=>(AIRS.find(a=>a[0]===c)||(AP.find(a=>a[0]===c)||[]).slice(3)||[])[1]||c||'votre aéroport';
+/* liste des aéroports, les plus proches d'abord ; rien n'est choisi à la place de la personne */
+function airOpts(sel){const h=S.home,L=AIRS.map(a=>({c:a[0],n:a[1],k:h?kmBetween(h.lat,h.lon,a[2],a[3]):0}));
+  if(h&&AP.length&&!L.some(x=>x.k<200))AP.filter(a=>a[3]).map(a=>({c:a[0],n:a[4],k:kmBetween(h.lat,h.lon,a[1],a[2])})).sort((a,b)=>a.k-b.k).slice(0,6).forEach(x=>L.some(y=>y.c===x.c)||L.push(x));
+  if(sel&&!L.some(x=>x.c===sel))L.push({c:sel,n:airName(sel),k:0});if(h)L.sort((a,b)=>a.k-b.k);else L.sort((a,b)=>a.n.localeCompare(b.n));
+  return `<option value="">Choisissez votre aéroport</option>`+L.map(x=>`<option value="${esc(x.c)}"${x.c===sel?' selected':''}>${esc(x.n)} (${esc(x.c)})${h&&x.k?` · ${Math.round(x.k)} km`:''}</option>`).join('')}
 let AP=[];{const go=()=>fetch('airports.json?v=1798131500').then(r=>r.json()).then(j=>{AP=j}).catch(()=>{});if(document.readyState==='complete')setTimeout(go,800);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(go,{timeout:2500}))}
 const kmBetween=(a,b,c,d)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2))};
 function nearAirport(lat,lon){
@@ -13,8 +22,7 @@ function nearAirport(lat,lon){
   const pick=bl&&bld<140?[bl,bld]:best?[best,bd]:null;return pick&&pick[1]<350?{iata:pick[0][0],city:pick[0][4],km:Math.round(pick[1])}:null;
 }
 
-/* ---------- gares ---------- */
-const GARES=['Thionville','Metz-Ville','Nancy-Ville','Lorraine TGV','Hettange-Grande','Luxembourg (gare centrale)','Paris Gare de l\'Est','Paris Gare de Lyon','Paris Gare du Nord','Paris Montparnasse','Paris Saint-Lazare','Paris Austerlitz','Paris Bercy','Aéroport Paris-CDG 2 TGV','Marne-la-Vallée Chessy','Lyon Part-Dieu','Lyon Perrache','Lyon Saint-Exupéry TGV','Marseille Saint-Charles','Lille Flandres','Lille Europe','Bordeaux Saint-Jean','Toulouse Matabiau','Nice Ville','Nantes','Rennes','Strasbourg','Reims','Champagne-Ardenne TGV','Dijon Ville','Avignon TGV','Aix-en-Provence TGV','Montpellier Saint-Roch','Grenoble','Annecy','Chambéry','Bourg-Saint-Maurice','Colmar','Mulhouse Ville','Besançon Franche-Comté TGV','Tours','Le Mans','Angers Saint-Laud','La Rochelle','Biarritz','Perpignan','Nîmes','Toulon','Cannes','Bruxelles-Midi','Liège-Guillemins','Genève Cornavin','Bâle SBB','Zurich HB','Lausanne','Francfort Hbf','Sarrebruck Hbf','Mannheim Hbf','Cologne Hbf','Trèves Hbf','Amsterdam Centraal','Milan Centrale','Turin Porta Nuova','Barcelone Sants','Londres St Pancras'];
+/* ---------- villes de départ ---------- */
 function attachSug(inp,fetcher,onPick){
   const box=document.createElement('div');box.className='sug sug2';box.hidden=true;inp.parentNode.style.position='relative';inp.parentNode.appendChild(box);inp.setAttribute('autocomplete','off');
   let items=[],sel=-1,seq=0,timer;
@@ -26,12 +34,18 @@ function attachSug(inp,fetcher,onPick){
   box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();pick(items[+b.dataset.i])}});
   inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
 }
-async function stationSug(v){
-  const nv=norm(v);const st=GARES.filter(g=>norm(g).split(/[\s\-'()]+/).some(w=>w.startsWith(nv))||norm(g).startsWith(nv)).slice(0,6).map(g=>({label:g,sub:'Gare'}));
-  let cities=[];try{const j=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${E(v)}&count=8&language=fr&format=json`)).json();
-    cities=(j.results||[]).filter(g=>['FR','BE','LU','DE','CH','IT','ES','NL','GB','AT'].includes((g.country_code||'').toUpperCase())).slice(0,5).map(g=>({label:g.name,value:g.name,sub:'Gare(s) de '+g.name+' · '+[g.admin2||g.admin1,g.country].filter(Boolean).join(', ')}))}catch(e){}
-  const seen=new Set(st.map(x=>norm(x.label)));return [...st,...cities.filter(c=>!seen.has(norm(c.label)))].slice(0,9);
-}
+async function citySug(v){try{const j=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${E(v)}&count=8&language=fr&format=json`)).json();
+  return (j.results||[]).map(g=>cleanData({label:g.name,sub:[g.admin2||g.admin1,g.country].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude}))}catch(e){return []}}
+function setHome(h){S.home=h;S.locOff=!h;S.from=h?h.n:'';if(!S.backSet)S.back=S.from;store.set('search',S);syncForm();route(true)}
+/* position de l'appareil : arrondie à environ 1 km, gardée seulement sur l'appareil */
+async function locateMe(){const m=$('locMsg'),say=t=>{m.textContent=t;m.hidden=!t};
+  if(!navigator.geolocation)return say('Votre navigateur ne donne pas la position : tapez votre ville.');say('Recherche de votre position…');
+  let p;try{p=await new Promise((ok,ko)=>navigator.geolocation.getCurrentPosition(x=>ok(x.coords),ko,{timeout:15000,maximumAge:36e5}))}
+  catch(e){say(e&&e.code===1?'Localisation refusée : autorisez-la dans votre navigateur, ou tapez votre ville.':'Position introuvable : tapez votre ville.');return}
+  const lat=Math.round(p.latitude*100)/100,lon=Math.round(p.longitude*100)/100;let n='Ma position';
+  try{const r=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=fr&lat=${lat}&lon=${lon}`)).json(),a=r&&r.address||{};n=cleanStr(String(a.city||a.town||a.village||a.municipality||a.county||n))}catch(e){}
+  say('');setHome({n,lat,lon});toast('Départ : '+n+(S.tr==='avion'&&!S.air?'. Choisissez maintenant votre aéroport.':''))}
+document.addEventListener('click',e=>{if(e.target.closest('[data-loc]'))locateMe()});
 
 /* ---------- Club Med (liste officielle clubmed.fr) ---------- */
 // [page, nom, pays, ski?, lat, lon, € par personne et par nuit (estimation)]
@@ -102,18 +116,17 @@ function bookUI(el,ctx){
   if(ctx.only){tabs=tabs.filter(t=>ctx.only.includes(t[0]));if(!tabs.length){el.innerHTML='';return}}
   let cur=tabs.some(t=>t[0]===el.dataset.tab)?el.dataset.tab:(S.tr==='train'&&ctx.train)||(ctx.near&&ctx.train&&S.tr!=='car')?'train':S.tr==='car'&&ctx.near?'car':'vol';if(!tabs.some(t=>t[0]===cur))cur=tabs[0][0];
   const P={};
-  const A2=AIRS.some(a=>a[0]===s.air)?AIRS:[[s.air,s.air],...AIRS];
-  P.vol=`<label class="fl">Partir de <select data-air>${A2.map(([k,v])=>`<option value="${k}"${k===s.air?' selected':''}>${esc(v)} (${k})</option>`).join('')}</select></label>
-   ${ap?`<p class="pn">Arrivée : ${esc(ap.city||c)} (${ap.iata})${ap.km?` · à ${ap.km} km de ${esc(c)}`:''}. Comparez plusieurs sites, les prix changent d'un site à l'autre.</p>
+  P.vol=`<label class="fl">Partir de <select data-air>${airOpts(s.air)}</select></label>
+   ${!s.air?`<p class="pn">Choisissez votre aéroport de départ pour comparer les prix sur tous les sites.</p><div class="sites">${SITE('https://www.google.com/travel/flights?hl=fr&q='+E(`Flights to ${ap?ap.iata:c} on ${s.dep} through ${s.ret}`),'Google Flights','Vous choisissez le départ sur Google')}</div>`:ap?`<p class="pn">Arrivée : ${esc(ap.city||c)} (${ap.iata})${ap.km?` · à ${ap.km} km de ${esc(c)}`:''}. Comparez plusieurs sites, les prix changent d'un site à l'autre.</p>
    <div class="sites">${SITE(LK.gf(s.air,ap.iata,s),'Google Flights','Calendrier des prix, très complet')}${SITE(LK.sk(s.air,ap.iata,s),'Skyscanner','Souvent le moins cher')}${SITE(LK.ky(s.air,ap.iata,s),'Kayak','Compare des centaines de sites')}${SITE(LK.mo(s.air,ap.iata,s),'Momondo','Bons prix avec escales')}${s.air==='LUX'?SITE('https://www.luxair.lu/fr','Luxair','Vols directs depuis Luxembourg'):''}</div>`
    :`<p class="pn">Pas d'aéroport proche trouvé.</p><div class="sites">${SITE(LK.gf(s.air,c,s),'Google Flights','Recherche par ville')}</div>`}`;
-  if(ctx.train){const f=s.from||'Thionville',b=s.back||f;
-    P.train=`<p class="pn">${esc(f)} → ${esc(c)} le ${fmt(s.dep)}, retour ${esc(c)} → ${esc(b)} le ${fmt(s.ret)}. Changez les gares dans la recherche principale.</p>
-    <div class="sites">${SITE('https://www.sncf-connect.com/','SNCF Connect','TGV, TER, Ouigo')}${SITE('https://www.thetrainline.com/fr','Trainline','Compare SNCF, Ouigo, Deutsche Bahn…')}${SITE('https://www.ouigo.com/','Ouigo','TGV petits prix')}${['DE','CH','AT'].includes(ctx.cc)?SITE('https://int.bahn.de/fr','Deutsche Bahn','Allemagne, Suisse, Autriche'):''}${SITE(`https://www.google.com/maps/dir/?api=1&origin=${E(f)}&destination=${E(c)}&travelmode=transit`,'Trajet aller','Horaires et correspondances')}${SITE(`https://www.google.com/maps/dir/?api=1&origin=${E(c)}&destination=${E(b)}&travelmode=transit`,'Trajet retour','Horaires et correspondances')}</div>`}
+  if(ctx.train){const f=s.from||'',b=s.back||f;
+    P.train=`<p class="pn">${f?'':'Indiquez votre ville de départ dans la recherche. '}${esc(f||'Départ')} → ${esc(c)} le ${fmt(s.dep)}, retour ${esc(c)} → ${esc(b||'chez vous')} le ${fmt(s.ret)}.</p>
+    <div class="sites">${SITE('https://www.sncf-connect.com/','SNCF Connect','TGV, TER, Ouigo')}${SITE('https://www.thetrainline.com/fr','Trainline','Compare SNCF, Ouigo, Deutsche Bahn…')}${SITE('https://www.ouigo.com/','Ouigo','TGV petits prix')}${['DE','CH','AT'].includes(ctx.cc)?SITE('https://int.bahn.de/fr','Deutsche Bahn','Allemagne, Suisse, Autriche'):''}${SITE(`https://www.google.com/maps/dir/?api=1${f?'&origin='+E(f):''}&destination=${E(c)}&travelmode=transit`,'Trajet aller','Horaires et correspondances')}${SITE(`https://www.google.com/maps/dir/?api=1&origin=${E(c)}${b?'&destination='+E(b):''}&travelmode=transit`,'Trajet retour','Horaires et correspondances')}</div>`}
   P.log=`<p class="pn">Logements disponibles à vos dates, pour ${s.pax} voyageur${s.pax>1?'s':''}.</p>
    <div class="sites">${SITE(L.bk(c,s,ctx.rooms,true),'Booking','Hôtels 4-5★ notés 8+, du mieux noté au moins cher')}${SITE(L.bk(c,s,ctx.rooms)+'&nflt='+E('review_score=80')+'&order=price','Booking petits prix','Tous les hôtels notés 8+, du moins cher au plus cher')}${SITE('https://www.google.com/travel/search?hl=fr&q='+E('hôtels '+c),'Google Hôtels','Compare les prix entre les sites')}${SITE(L.ab(c,s,0,true),'Airbnb coups de cœur','Logements entiers très bien notés')}${SITE(L.ab(c,s,0,false),'Airbnb','Tous les logements entiers dispo')}${SITE(LK.hc(c,s),'Hotels.com','10 nuits = 1 nuit offerte')}${SITE(LK.ex(c,s),'Expedia','Hôtels, parfois moins chers en pack vol + hôtel')}${SITE(`https://www.abritel.fr/search?destination=${E(c)}&startDate=${s.dep}&endDate=${s.ret}&adults=${s.pax}`,'Abritel','Maisons et appartements entiers')}${SITE(L.map('hôtels '+c),'Carte des hôtels','Notes Google à jour')}</div>`;
   const cr=ctx.car||{};
-  P.car=`${cr.need?`<p class="pn"><b>${esc(cr.need)}</b>${cr.txt?' · '+esc(cr.txt):''}</p>`:''}<div class="sites">${(cr.l||[]).filter(x=>!/discovercars/.test(x[1])).map(([nm,u])=>SITE(u,nm,'Conseillé ici')).join('')}${SITE(L.dc(),'DiscoverCars','Compare les loueurs, assurance complète pas chère')}${ap?SITE(LK.kyc(ap.iata,s),'Kayak voitures','Prise à l\'aéroport '+ap.iata+' à vos dates'):''}${SITE('https://www.rentalcars.com/fr/','Rentalcars','Grand choix de loueurs')}${SITE('https://www.sixt.fr/','Sixt','Voitures récentes, agences en aéroport')}${ctx.near?SITE(L.route(c),'Y aller en voiture','Itinéraire depuis '+(s.from||'Thionville')):''}</div>`;
+  P.car=`${cr.need?`<p class="pn"><b>${esc(cr.need)}</b>${cr.txt?' · '+esc(cr.txt):''}</p>`:''}<div class="sites">${(cr.l||[]).filter(x=>!/discovercars/.test(x[1])).map(([nm,u])=>SITE(u,nm,'Conseillé ici')).join('')}${SITE(L.dc(),'DiscoverCars','Compare les loueurs, assurance complète pas chère')}${ap?SITE(LK.kyc(ap.iata,s),'Kayak voitures','Prise à l\'aéroport '+ap.iata+' à vos dates'):''}${SITE('https://www.rentalcars.com/fr/','Rentalcars','Grand choix de loueurs')}${SITE('https://www.sixt.fr/','Sixt','Voitures récentes, agences en aéroport')}${ctx.near?SITE(L.route(c),'Y aller en voiture',s.from?'Itinéraire depuis '+s.from:'Itinéraire depuis chez vous'):''}</div>`;
   P.van=`<p class="pn">Louer un van ou un camping-car sur place, puis trouver où dormir.${ROAD.includes(ctx.cc)?' Avec votre propre van, ouvrez la page du pays et choisissez « Road trip » puis « Mon propre van ».':''}</p>
    <div class="sites">${vanList(ctx.cc).map(([nm,d,u])=>SITE(u,nm,d)).join('')}</div>
    <p class="pn" style="margin-top:12px"><b>Où dormir en van</b></p><div class="sites">${SITE(LK.p4n(ctx.lat??'',ctx.lon??''),'Park4Night','Aires, parkings et spots autour de '+c)}${SITE(LK.aires(c,ctx.lat,ctx.lon),'Aires sur Google Maps','Aires de camping-car proches')}${EU.includes(ctx.cc)?SITE('https://www.campercontact.com/fr','Campercontact','Aires notées en Europe'):SITE('https://www.ioverlander.com/','iOverlander','Spots partout dans le monde')}${ctx.cc==='FR'?SITE('https://www.france-passion.com/','France Passion','Dormir chez des vignerons et fermiers'):''}</div>`;
@@ -149,7 +162,9 @@ function mountBar(id){
 }
 function syncForm(){
   $('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;$('budMode').value=S.budMode||'total';budInfo();
-  if($('air'))$('air').value=S.air;if($('skiRent'))$('skiRent').checked=!!S.skiRent;
+  if($('air')){$('air').innerHTML=airOpts(S.air);$('air').value=S.air;$('direct').closest('label').classList.toggle('mhide',S.tr!=='avion'||S.air!=='LUX')}
+  if(document.activeElement!==$('from'))$('from').value=S.from||'';if(document.activeElement!==$('back'))$('back').value=S.backSet?S.back:'';if(S.home&&$('locMsg'))$('locMsg').hidden=true;
+  if($('skiRent'))$('skiRent').checked=!!S.skiRent;
 }
 
 /* ---------- incontournables (lieux les plus connus autour d'une ville) ---------- */
@@ -176,6 +191,14 @@ function loadSights(el,lat,lon,city){
 
 /* ---------- gares et aéroport dans la recherche principale ---------- */
 (function(){
-  for(const id of ['from','back'])attachSug($(id),stationSug,x=>{S[id]=x.value||x.label;if(id==='from'&&!S.backSet){S.back=S.from;$('back').value=S.back}if(id==='back')S.backSet=true;store.set('search',S)});
-  const sel=$('air');if(sel){sel.innerHTML=AIRS.map(([k,v])=>`<option value="${k}">${esc(v)} (${k})</option>`).join('');sel.value=S.air;sel.onchange=()=>{S.air=sel.value;store.set('search',S);$('direct').closest('label').classList.toggle('mhide',S.air!=='LUX');renderResults()}}
+  const f=$('from'),b=$('back'),air=$('air');
+  attachSug(f,citySug,x=>setHome({n:x.label,lat:x.lat,lon:x.lon}));
+  attachSug(b,citySug,x=>{S.back=x.label;S.backSet=true;store.set('search',S)});
+  /* ville tapée sans choisir dans la liste : on prend la plus connue */
+  f.addEventListener('change',()=>setTimeout(async()=>{const v=f.value.trim();if(v===S.from)return;if(!v)return setHome(null);const L=await citySug(v);if(f.value.trim()!==v)return;if(L[0])setHome({n:L[0].label,lat:L[0].lat,lon:L[0].lon});else{$('locMsg').textContent='Ville introuvable : vérifiez l\'orthographe.';$('locMsg').hidden=false}},200));
+  b.addEventListener('change',()=>{const v=b.value.trim();S.backSet=!!v&&v!==S.from;S.back=v||S.from;store.set('search',S)});
+  air.onchange=()=>{S.air=air.value;store.set('search',S);syncForm();route(true)};
+  syncForm();
+  /* position déjà autorisée sur cet appareil : pas besoin de redemander */
+  if(!S.home&&!S.locOff&&navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')locateMe()}).catch(()=>{});
 })();

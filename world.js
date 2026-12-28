@@ -195,13 +195,14 @@ async function buildRT(picked,nights,opt,mode){
   const miss=stops.filter(s=>!s.g).map(s=>s.p.name);stops=stops.filter(s=>s.g);
   if(stops.length<2){$('cRes').innerHTML='<div class="warn">Impossible de localiser assez d\'étapes. Essayez d\'autres villes.</div>';return}
   let home=null,back=null;
-  if(mode==='ownvan'){const a=await LIVE.geo(S.from||'Thionville').catch(()=>null),b=await LIVE.geo(S.back||S.from||'Thionville').catch(()=>null);home={name:S.from||'Thionville',lat:a?a.lat:49.36,lon:a?a.lon:6.17};back={name:S.back||home.name,lat:b?b.lat:home.lat,lon:b?b.lon:home.lon}}
+  if(mode==='ownvan'){if(!S.home){$('cRes').innerHTML='<div class="warn">Avec votre propre van, il faut votre ville de départ. <button type="button" class="btn sm pri" data-loc>📍 Me localiser</button> ou tapez-la dans la recherche de l\'accueil.</div>';return}
+    const b=S.backSet?await LIVE.geo(S.back).catch(()=>null):null;home={name:S.from,lat:S.home.lat,lon:S.home.lon};back={name:S.back||home.name,lat:b?b.lat:home.lat,lon:b?b.lon:home.lon}}
   if(opt){const start=home||stops[0].g;const o=[];let last=start;const rest=[...stops];if(!home){o.push(rest.shift());last=o[0].g}
     while(rest.length){let bi=0,bd=1e9;rest.forEach((s,i)=>{const dd=hav(last,s.g);if(dd<bd){bd=dd;bi=i}});const nx=rest.splice(bi,1)[0];o.push(nx);last=nx.g}stops=o}
   const pax=S.pax,rooms=Math.ceil(pax/2),m=pd(S.dep).getMonth()+1,peak=isHol(S.dep,S.ret),van=mode!=='car',CI=costIdx(cc);
   const ap=s=>nearAirport(s.g.lat,s.g.lon);
   let date=S.dep,rows=[],tot=0;const legs=[];
-  const lux={lat:49.63,lon:6.21};
+  const lux=airPos(S.air)||origin(S);
   const totalN=stops.reduce((s,x)=>s+x.n,0),end=addDays(S.dep,totalN);
   if(mode!=='ownvan'){const dIn=hav(lux,stops[0].g),dOut=hav(lux,stops[stops.length-1].g);const intl=Math.round((Math.min(1400,70+dIn*0.085)+Math.min(1400,70+dOut*0.085))/2*(peak?1.3:1))*pax;tot+=intl;
     const a0=ap(stops[0]),a1=ap(stops[stops.length-1]);
@@ -254,8 +255,8 @@ async function buildRT(picked,nights,opt,mode){
 function rtSheetHTML(t){
   const r=t.rt,pax=+t.pax||S.pax,rooms=Math.ceil(pax/2),van=r.mode!=='car',cc=t.cc||'';let h='';
   h+=`<p class="pn">${r.mode==='car'?'Voiture de location':r.mode==='vanrent'?'Van loué sur place':'Avec votre propre van'} · ${r.stops.length} étapes · ${A(r.gm,'Tout le trajet sur Google Maps')}</p><div class="rt">`;
-  for(const l of r.legs.filter(l=>l.type==='fly')){const s={dep:l.dep,ret:l.ret,pax};const ok=/^[A-Z]{3}$/.test(l.to);
-    h+=`<div class="leg"><span class="lt">✈</span><div><b>Vols ${esc(airName(l.from))} → ${esc(l.to)}, retour depuis ${esc(l.back)}</b><small>${fmt(l.dep)} → ${fmt(l.ret)}</small><div class="lk">${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${l.from} to ${l.to} on ${l.dep}`)}`,'Aller Google Flights')}${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${l.back} to ${l.from} on ${l.ret}`)}`,'Retour Google Flights')}${ok?A(`https://www.kayak.fr/flights/${l.from}-${l.to}/${l.dep}`,'Aller Kayak'):''}${/^[A-Z]{3}$/.test(l.back)?A(`https://www.kayak.fr/flights/${l.back}-${l.from}/${l.ret}`,'Retour Kayak'):''}${ok?A(`https://www.skyscanner.fr/transport/vols/${l.from.toLowerCase()}/${l.to.toLowerCase()}/${yymmdd(l.dep)}/?adultsv2=${pax}`,'Aller Skyscanner'):''}</div></div></div>`}
+  for(const l0 of r.legs.filter(l=>l.type==='fly')){const l=Object.assign({},l0,{from:l0.from||S.air||''}),fr=l.from?'from '+l.from+' ':'',has=!!l.from;const s={dep:l.dep,ret:l.ret,pax};const ok=/^[A-Z]{3}$/.test(l.to);
+    h+=`<div class="leg"><span class="lt">✈</span><div><b>Vols ${esc(airName(l.from))} → ${esc(l.to)}, retour depuis ${esc(l.back)}</b><small>${fmt(l.dep)} → ${fmt(l.ret)}</small><div class="lk">${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights ${fr}to ${l.to} on ${l.dep}`)}`,'Aller Google Flights')}${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${l.back}${has?' to '+l.from:''} on ${l.ret}`)}`,'Retour Google Flights')}${ok&&has?A(`https://www.kayak.fr/flights/${l.from}-${l.to}/${l.dep}`,'Aller Kayak'):''}${has&&/^[A-Z]{3}$/.test(l.back)?A(`https://www.kayak.fr/flights/${l.back}-${l.from}/${l.ret}`,'Retour Kayak'):''}${ok&&has?A(`https://www.skyscanner.fr/transport/vols/${l.from.toLowerCase()}/${l.to.toLowerCase()}/${yymmdd(l.dep)}/?adultsv2=${pax}`,'Aller Skyscanner'):''}</div></div></div>`}
   if(r.rent)h+=`<div class="leg"><span class="lt">🔑</span><div><b>${r.rent.kind==='van'?'Van':'Voiture'} : prise à ${esc(r.rent.from)}, rendu à ${esc(r.rent.to)}</b><small>${r.rent.days} jours</small><div class="lk">${r.rent.kind==='van'?vanList(cc).map(([n,,u])=>A(u,esc(n))).join(''):A(L.dc(),'DiscoverCars')+A('https://www.rentalcars.com/fr/','Rentalcars')+A('https://www.sixt.fr/','Sixt')}</div></div></div>`;
   r.stops.forEach((s,i)=>{const ss={dep:s.dep,ret:s.ret,pax};
     const book=s.cm?A(s.cm,'Réserver le Club Med'):van?A(LK.p4n(s.lat,s.lon),'Park4Night')+A(LK.aires(s.name,s.lat,s.lon),'Aires proches')+A(L.map('camping '+s.name),'Campings'):A(L.bk(s.name,ss,rooms,true),'Hôtels 4-5★')+A(L.ab(s.name,ss,0,true),'Airbnb');

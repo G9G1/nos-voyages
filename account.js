@@ -9,7 +9,7 @@
     $('aEmail').textContent=user.email||'';$('aLast').textContent=user.metadata&&user.metadata.lastSignInTime?new Date(user.metadata.lastSignInTime).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'}):'';
     ['aPw0','aPw1','aPw2','aMfaPw','aMfaCode'].forEach(i=>$(i).value='');['aPwMsg','aMfaMsg','aPrefMsg','aDataMsg'].forEach(i=>msg(i,''));
     $('aMfaSetup').hidden=true;mfaState();
-    $('pAir').innerHTML=$('air').innerHTML;$('pAir').value=S.air||'LUX';$('pFrom').value=S.from||'';$('pPax').value=S.pax;$('pTr').value=S.tr||'avion';
+    $('pAir').innerHTML=airOpts(S.air);$('pAir').value=S.air;$('pFrom').value=S.from||'';$('pPax').value=S.pax;$('pTr').value=S.tr||'avion';
     dlg.hidden=false;if(window.shareUI)shareUI();
   }
   function mfaState(){
@@ -47,8 +47,8 @@
       try{await r.resolveSignIn(fb.au.TotpMultiFactorGenerator.assertionForSignIn(h.uid,code));$('lMfa').hidden=true;$('lCode').value='';$('lPw').value=''}catch(x){$('lErr').textContent=err(x)}}};
 
   /* préférences de recherche */
-  $('aPrefF').addEventListener('submit',e=>{e.preventDefault();S.air=$('pAir').value;S.from=$('pFrom').value.trim()||S.from;if(!S.backSet)S.back=S.from;S.pax=Math.max(1,Math.min(12,+$('pPax').value||2));S.tr=$('pTr').value;store.set('search',S);
-    if($('air'))$('air').value=S.air;if($('from'))$('from').value=S.from||'';if($('back'))$('back').value=S.back||'';syncForm();document.querySelectorAll('#trm .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.t===S.tr));route(true);msg('aPrefMsg','Enregistré.',true)});
+  $('aPrefF').addEventListener('submit',e=>{e.preventDefault();S.air=$('pAir').value;const pf=$('pFrom').value.trim();if(pf!==S.from){if(!pf)setHome(null);else citySug(pf).then(L=>{if(L[0]){setHome({n:L[0].label,lat:L[0].lat,lon:L[0].lon});$('pFrom').value=S.from}else msg('aPrefMsg','Ville de départ introuvable.')})}S.pax=Math.max(1,Math.min(12,+$('pPax').value||2));S.tr=$('pTr').value;store.set('search',S);
+    if($('air'))$('air').value=S.air;syncForm();document.querySelectorAll('#trm .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.t===S.tr));route(true);msg('aPrefMsg','Enregistré.',true)});
 
   /* données */
   $('aClear').addEventListener('click',async()=>{let n=0;Object.keys(localStorage).filter(k=>/^(live:|sights|fc1:|fd\d:|fw\d:|ph\d:|todaySeen)/.test(k)).forEach(k=>{localStorage.removeItem(k);n++});try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}msg('aDataMsg',`Cache vidé (${n} éléments). Les informations seront rechargées à jour.`,true)});

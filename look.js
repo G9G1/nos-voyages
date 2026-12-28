@@ -90,8 +90,8 @@ new MutationObserver(()=>LOOK.cards()).observe(document.body,{childList:true,sub
 /* bouton Réinitialiser */
 $('reset')&&$('reset').addEventListener('click',()=>{
   const dep=addDays(todayStr(),14+((6-new Date().getDay()+7)%7));
-  Object.assign(S,{dep,ret:addDays(dep,7),pax:2,bud:2000,budIn:2000,budMode:'total',noBud:false,food:'std',tags:[],tr:'avion',air:'LUX',direct:false,off:false,cheap:false,sort:'price'});store.set('search',S);
-  ['direct','off','cheap'].forEach(i=>{if($(i))$(i).checked=false});if($('air'))$('air').value='LUX';if($('sort'))$('sort').value='price';
+  Object.assign(S,{dep,ret:addDays(dep,7),pax:2,bud:2000,budIn:2000,budMode:'total',noBud:false,food:'std',tags:[],tr:'avion',direct:false,off:false,cheap:false,sort:'price'});store.set('search',S);
+  ['direct','off','cheap'].forEach(i=>{if($(i))$(i).checked=false});if($('sort'))$('sort').value='price';
   syncForm();document.querySelectorAll('#tags .chip').forEach(c=>c.setAttribute('aria-pressed','false'));const av=document.querySelector('#trm [data-t=avion]');if(av)av.click();
   $('sf').dispatchEvent(new Event('change'));renderResults();
 });

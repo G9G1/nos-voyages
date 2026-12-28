@@ -75,11 +75,11 @@ function skiPeriod(r,dep){
 /* Estimation d'un séjour ski, ou montagne l'été si les pistes sont fermées */
 function skiEst(r,s){
   const n=Math.max(1,days(s.dep,s.ret)),pax=Math.max(1,+s.pax||1),P=skiPeriod(r,s.dep),open=skiOpen(r,s.dep,s.ret);
-  const dist=kmBetween(49.36,6.17,r.lat,r.lon),rk=Math.round(dist*1.25),hi=P.k==='noel'||P.k==='fev';
+  const o=origin(s),dist=kmBetween(o.lat,o.lon,r.lat,r.lon),rk=Math.round(dist*1.25),hi=P.k==='noel'||P.k==='fev';
   const tr=s.tr||'avion';let trans,how;
-  if(tr==='car'||(tr==='avion'&&rk<1000&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5))+(open?60:20);how=`Voiture · ≈ ${hhm(rk/92)} par trajet`}
+  if(tr==='car'||(tr==='avion'&&rk<1000&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5))+(open?60:20);how=`Voiture · ≈ ${hhm(rk/92)} par trajet depuis ${o.n}`}
   else if(tr==='train'&&r.gare&&dist<1300){trans=Math.round(pax*2*Math.max(45,rk*0.12)*(hi?1.25:1));how=`Train jusqu'à ${r.gare} · ≈ ${hhm(rk/95)}`}
-  else{const ax=AIRX[s.air]||AIRX.LUX;trans=Math.round(Math.min(1500,90+dist*0.09)*(hi?1.3:1)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax+40*pax;how=`Vol ${s.air||'LUX'} → ${r.iata||'aéroport proche'} + transfert`}
+  else{const ax=airOf(s);trans=Math.round(Math.min(1500,90+dist*0.09)*(hi?1.3:1)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax+40*pax;how=`Vol ${s.air||'depuis votre aéroport'} → ${r.iata||'aéroport proche'} + transfert`}
   // logement : appartement ou chalet pour 4 personnes max par logement, prix par nuit en période normale
   const unit=[190,270,480][r.lv-1],units=Math.ceil(pax/4),small=pax<=2?.75:1;
   const lodge=Math.round(unit*units*small*P.mult*n);

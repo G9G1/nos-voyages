@@ -115,7 +115,7 @@ function pollResults(P,V){
   <h3 class="ckg">Dates</h3><ul class="pr">${D2.map(x=>`<li><span>Du ${fmt(x.d.dep)} au ${fmt(x.d.ret)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}</small></li>`).join('')}</ul>
   <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span>${user?`<a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(plabel(x.p.n))}</a>`:esc(plabel(x.p.n))}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
   ${V.some(v=>v.comment)?`<h3 class="ckg">Commentaires</h3><ul class="vl">${V.filter(v=>v.comment).map(v=>`<li><b>${esc(v.name)}</b><small>${esc(v.comment)}</small></li>`).join('')}</ul>`:''}
-  <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes en voiture depuis la Lorraine, sans location de matériel, aux dates les plus votées.</p>`;
+  <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes en voiture depuis ${esc(origin(S).n)}, sans location de matériel, aux dates les plus votées.</p>`;
 }
 
 /* ---------- navigation ---------- */

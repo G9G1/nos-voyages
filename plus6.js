@@ -122,7 +122,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-step]');i
       const at=u=>[(1-u)**2*p[0]+2*(1-u)*u*mx+u*u*q[0],(1-u)**2*p[1]+2*(1-u)*u*my+u*u*q[1]];
       x.beginPath();x.moveTo(p[0],p[1]);for(let u=0;u<=k;u+=.04){const s=at(u);x.lineTo(s[0],s[1])}const e=at(k);x.lineTo(e[0],e[1]);x.strokeStyle=`rgba(255,190,120,${.55*f})`;x.lineWidth=1.3;x.stroke();
       const e0=at(Math.max(0,k-.02));x.save();x.translate(e[0],e[1]);x.rotate(Math.atan2(e[1]-e0[1],e[0]-e0[0]));x.beginPath();x.moveTo(7,0);x.lineTo(-5,-4);x.lineTo(-2.5,0);x.lineTo(-5,4);x.closePath();x.fillStyle=`rgba(255,255,255,${.95*f})`;x.fill();x.restore()}
-    const P=mine(),lux=proj([6.21,49.63]);
+    const P=mine(),lux=proj([origin(S).lon,origin(S).lat]);
     for(const m of P){const p=proj([m.lon,m.lat]),k=((t+m.lon*20+8000)%2000)/2000;
       if(Math.abs(p[0]-lux[0])<W*.6){x.beginPath();x.moveTo(lux[0],lux[1]);x.quadraticCurveTo((p[0]+lux[0])/2,Math.min(p[1],lux[1])-Math.abs(p[0]-lux[0])*.25,p[0],p[1]);x.setLineDash([4,5]);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.2;x.stroke();x.setLineDash([])}
       x.beginPath();x.arc(p[0],p[1],4+k*18,0,7);x.strokeStyle=`rgba(240,120,60,${1-k})`;x.lineWidth=2;x.stroke();x.beginPath();x.arc(p[0],p[1],4.5,0,7);x.fillStyle='#f0783c';x.fill();x.strokeStyle='#fff';x.lineWidth=1.4;x.stroke()}
