@@ -826,12 +826,15 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="abtn" style="margin:8px 0"><button type="button" class="btn pri" id="aExp">Exporter mes voyages (fichier)</button><label class="btn">Importer un fichier<input type="file" id="aImp" accept="application/json" hidden></label><button type="button" class="btn" id="aBkNow">Sauvegarder maintenant</button></div>
 <div id="aBk"></div><p class="amsg" id="aBkMsg"></p>
 <h3>Notifications</h3><p class="pn">Recevez une notification sur cet appareil quand une date de paiement approche ou que le départ est dans moins de 7 jours (à l'ouverture du site).</p><button type="button" class="btn" id="aNotif">Activer les notifications</button><p class="amsg" id="aNotifMsg"></p>
-<h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>En ligne, visibles par vous et les personnes que vous invitez</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p></section>
+<h3>Données</h3><div class="arow"><span>Voyages et favoris</span><b>En ligne, visibles par vous et les personnes que vous invitez</b></div><p class="pn">Le site garde une copie de la météo, des photos et des lieux pour aller plus vite et fonctionner hors ligne. Videz-la si une information paraît dépassée.</p><button type="button" class="btn" id="aClear">Vider le cache</button><p class="amsg" id="aDataMsg"></p>
+<h3>Supprimer mon compte</h3><p class="pn">Efface définitivement votre compte, vos voyages, favoris, documents et sauvegardes. Les personnes avec qui vous les partagiez n'y auront plus accès. Pensez à exporter vos voyages avant.</p>
+<button type="button" class="btn" id="aDel" style="color:var(--coral)">Supprimer mon compte</button>
+<form id="aDelF" class="aform" hidden><label class="f">Votre mot de passe actuel<input type="password" id="aDelPw" autocomplete="current-password" required></label><label class="f" id="aDelCodeL" hidden>Code de votre application d'authentification<input id="aDelCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="aDelOk" required style="width:20px;height:20px;flex:none"><span>Je comprends que tout sera effacé et que c'est irréversible.</span></label><div class="abtn"><button type="submit" class="btn" id="aDelGo" style="background:#b3261e;color:#fff;border-color:#b3261e">Supprimer définitivement</button><button type="button" class="btn" id="aDelNo">Annuler</button></div></form><p class="amsg" id="aDelMsg" role="status"></p></section>
 </div></div>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=7f7b618115"></script>
+<script src="bundle.js?v=18a17695cc"></script>
 <!--/js-->
 </body>
 </html>

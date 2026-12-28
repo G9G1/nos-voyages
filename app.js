@@ -417,6 +417,7 @@ function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').
   $('lResend').textContent=old?'Envoyer l\'email de validation':'Renvoyer l\'email';$('lResend').className=old?'btn pri':'btn';}
 const timers={};
 function save(t,now){
+  if(window._deleting)return;
   t.updated=Date.now();trips[t.id]=t;updCount();
   if(!fb){store.set('trips',trips);return}
   if(!user){$('login').hidden=false;return}

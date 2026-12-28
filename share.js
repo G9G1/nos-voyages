@@ -51,7 +51,7 @@ const SHARE=(()=>{
     const q=await getDocs(query(collection(DB(),'trips'),where('viewers','array-contains',me.uid)));
     const jobs=[];q.forEach(d=>{if(d.data().owner===me.uid)jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors,ownerName:prof.name}))});
     jobs.push(setDoc(doc(DB(),'favs',me.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true}));
-    try{const dq=await getDocs(query(collection(DB(),'docs'),where('owner','==',me.uid)));dq.forEach(d=>jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors})))}catch(e){}
+    try{const dq=await getDocs(query(collection(DB(),'docs'),where('viewers','array-contains',me.uid)));dq.forEach(d=>{if(d.data().owner===me.uid)jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors}))})}catch(e){}
     await Promise.all(jobs);
   }
   async function resolve(who){
@@ -78,11 +78,28 @@ const SHARE=(()=>{
   async function cancelPending(e){delete sh.pending[e];await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}))}
   async function setRole(uid,role){grant(uid,(sh.people[uid]||{}).name,role);await apply()}
   async function rename(name){name=String(name||'').trim().slice(0,30);if(!name)return;prof.name=name;await F().setDoc(F().doc(DB(),'users',me.uid),{name},{merge:true});await F().setDoc(F().doc(DB(),'codes',prof.code),{uid:me.uid,name});if(me.emailVerified)await F().setDoc(F().doc(DB(),'emails',normEmail(me.email)),{uid:me.uid,name});await apply()}
+  /* suppression du compte : toutes les données de la personne, le profil en dernier. S'arrête à la première erreur. */
+  async function wipe(u,email){
+    const {doc,deleteDoc,getDocs,getDoc,query,where,collection}=F(),db=DB(),id=u.uid;stop();const us=await getDoc(doc(db,'users',id)),code=us.exists()&&us.data().code;
+    const all=l=>Promise.all(l.map(r=>deleteDoc(r)));
+    const mine=async c=>(await getDocs(query(collection(db,c),where('viewers','array-contains',id)))).docs.filter(d=>d.data().owner===id);
+    for(const d of await mine('docs')){await all(Array.from({length:Math.min(12,+d.data().n||0)},(_,i)=>doc(db,'docs',d.id,'parts',String(i))));await deleteDoc(d.ref)}
+    await all((await mine('trips')).map(d=>d.ref));
+    await all((await getDocs(query(collection(db,'backups'),where('owner','==',id)))).docs.map(d=>d.ref));
+    /* sondages : seul le compte principal peut en créer */
+    let P=[];try{P=(await getDocs(query(collection(db,'polls'),where('owner','==',id)))).docs}catch(e){if(!/permission/.test(e&&e.code||''))throw e}
+    for(const p of P){await all((await getDocs(collection(db,'polls',p.id,'votes'))).docs.map(v=>v.ref));await deleteDoc(p.ref)}
+    await all([doc(db,'favs',id),doc(db,'shares',id)]);
+    if(code){const c=doc(db,'codes',code),s=await getDoc(c);if(s.exists()&&s.data().uid===id)await deleteDoc(c)}
+    {const c=doc(db,'emails',normEmail(email)),s=await getDoc(c);if(s.exists()&&s.data().uid===id)await deleteDoc(c)}
+    await deleteDoc(doc(db,'users',id));
+  }
   async function leave(ownerUid){/* ne plus voir les voyages de quelqu'un : retire seulement de l'affichage local */const h=store.get('hidden',[]);if(!h.includes(ownerUid))h.push(ownerUid);store.set('hidden',h);if(window.refreshTrips)refreshTrips()}
   // champs de partage à mettre sur un voyage neuf
   function stamp(t){if(!me)return t;if(!t.owner){t.owner=me.uid;t.ownerName=prof?prof.name:'';t.viewers=sh.viewers.slice();t.editors=sh.editors.slice()}return t}
   const canEdit=t=>!me||!t||!t.owner||t.owner===me.uid||(t.editors||[]).includes(me.uid);
   const isMine=t=>!me||!t||!t.owner||t.owner===me.uid;
-  return {start,stop,invite,revoke,setRole,cancelPending,rename,leave,stamp,canEdit,isMine,
+  return {wipe,start,stop,invite,revoke,setRole,cancelPending,rename,leave,stamp,canEdit,isMine,
     get profile(){return prof},get shares(){return sh},get sharedWithMe(){return withMe},get uid(){return me&&me.uid}};
 })();
+window.SHARE=SHARE;/* un const n'est pas visible sur window : sans cette ligne, les voyages partent sans propriétaire et sont refusés */

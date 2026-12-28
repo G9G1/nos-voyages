@@ -16,7 +16,7 @@ const EXTRA=(()=>{
   }
   /* ---------- sauvegarde automatique chaque semaine (en ligne, 8 dernières gardées) ---------- */
   async function autoBackup(force){
-    if(!fb||!user||!window.SHARE||!SHARE.uid)return;
+    if(!fb||!user||!window.SHARE||!SHARE.uid||window._deleting)return;
     const k='bk:'+user.uid;const last=store.get(k,0);if(!force&&Date.now()-last<7*864e5)return;
     const T=mine();if(!T.length&&!force)return;
     const id=`${user.uid}_${todayStr()}`;
@@ -114,6 +114,7 @@ const EXTRA=(()=>{
   function snapPrice(href){const p=priceOf(href,S);if(p!=null)store.set('pz:'+favKey(href),{p,s:{dep:S.dep,ret:S.ret,pax:S.pax,bud:S.bud,tags:S.tags,tr:S.tr,air:S.air,direct:S.direct,from:S.from,back:S.back,budMode:S.budMode,budIn:S.budIn}})}
   return {exportFile,importFile,autoBackup,listBackups,restore,renderDocs,checkAlerts,askNotif,priceDrops,priceOf,snapPrice};
 })();
+window.EXTRA=EXTRA;
 
 /* branchements */
 {const _ft=favToggle;favToggle=function(href,name,sub){const was=favState(href).me;_ft(href,name,sub);if(!was)EXTRA.snapPrice(href)}}

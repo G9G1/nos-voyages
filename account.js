@@ -52,6 +52,28 @@
 
   /* données */
   $('aClear').addEventListener('click',async()=>{let n=0;Object.keys(localStorage).filter(k=>/^(live:|sights|fc1:|fd\d:|fw\d:|ph\d:|todaySeen)/.test(k)).forEach(k=>{localStorage.removeItem(k);n++});try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}msg('aDataMsg',`Cache vidé (${n} éléments). Les informations seront rechargées à jour.`,true)});
+  /* suppression du compte */
+  const delShow=on=>{$('aDelF').hidden=!on;$('aDel').hidden=on;$('aDelPw').value='';$('aDelCode').value='';$('aDelCodeL').hidden=true;$('aDelOk').checked=false;delMfa=null;msg('aDelMsg','')};
+  let delMfa=null;
+  $('aDel').addEventListener('click',()=>{delShow(true);$('aDelPw').focus()});$('aDelNo').addEventListener('click',()=>delShow(false));
+  $('aDelF').addEventListener('submit',async e=>{e.preventDefault();const u=fb.auth.currentUser;if(!u||!$('aDelOk').checked||$('aDelGo').disabled)return;
+    $('aDelGo').disabled=true;let wiped=false;
+    try{
+      if(!navigator.onLine)throw {code:'hors connexion'};
+      msg('aDelMsg','Vérification…',true);
+      try{
+        if(delMfa){const h=delMfa.hints.find(x=>x.factorId==='totp')||delMfa.hints[0];await delMfa.resolveSignIn(fb.au.TotpMultiFactorGenerator.assertionForSignIn(h.uid,$('aDelCode').value.replace(/\D/g,'')))}
+        else await reauth($('aDelPw').value);
+      }catch(x){if(x&&x.code==='auth/multi-factor-auth-required'){delMfa=fb.au.getMultiFactorResolver(fb.auth,x);$('aDelCodeL').hidden=false;$('aDelCode').focus();msg('aDelMsg','Tapez le code à 6 chiffres de votre application, puis recommencez.');return}throw x}
+      await u.getIdToken(true);
+      msg('aDelMsg','Suppression en cours, ne fermez pas la page…',true);
+      window._deleting=true;Object.values(timers).forEach(clearTimeout);if(fb.unsub){fb.unsub();fb.unsub=null}if(favUnsub){favUnsub();favUnsub=null}
+      await SHARE.wipe(u,u.email);wiped=true;
+      await fb.au.deleteUser(u);
+      try{localStorage.clear();sessionStorage.clear();for(const k of await caches.keys())await caches.delete(k)}catch(x){}
+      alert('Votre compte et toutes vos données ont été supprimés.');location.hash='#recherche';location.reload();
+    }catch(x){const c=x&&x.code||'';msg('aDelMsg',c.startsWith('auth/')&&!wiped?err(x):wiped?'Vos données sont effacées, mais pas encore le compte. Réessayez dans une minute.':'Suppression interrompue ('+(c||'erreur')+'). Rechargez la page et réessayez : une partie des données peut déjà être effacée.');delMfa=null;$('aDelCodeL').hidden=true;window._deleting=false}
+    finally{$('aDelGo').disabled=false}});
   $('aOut').addEventListener('click',()=>{dlg.hidden=true;fb.au.signOut(fb.auth)});
   // bouton visible seulement une fois connecté
   const sync=()=>{$('gear').hidden=$('logout').hidden};new MutationObserver(sync).observe($('logout'),{attributes:true,attributeFilter:['hidden']});sync();
