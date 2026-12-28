@@ -86,7 +86,7 @@ function skiEst(r,s){
   const sd=Math.max(1,n-1),pd6=sd>=5?.85:sd>=3?.92:1;
   const pass=open?Math.round(r.pass*pd6*(hi?1.05:1)*pax*sd):0,rent=open&&s.skiRent?Math.round(30*pax*sd):0;
   const act=open?0:Math.round(25*pax*n);
-  const food=Math.round(35*pax*n*(r.lv===3?1.4:1));
+  const food=Math.round(35*pax*n*(r.lv===3?1.4:1)*foodOf(s)[0]);
   const tot=trans+lodge+pass+rent+act+food;
   return {n,sd,open,P,trans,how,lodge,pass,rent,act,food,tot,fits:budOk(tot,s.bud)};
 }

@@ -210,8 +210,8 @@ async function buildRT(picked,nights,opt,mode){
     const out=addDays(date,s.n),hn=Math.round(115*(peak?1.3:1));
     let lodge,loc,how;
     if(s.p.kind==='cm'){lodge=s.n*pax*s.p.cm.pp;loc=0;how='Tout compris'}
-    else if(van){lodge=Math.round(s.n*25*CI[0]);loc=Math.round(40*CI[1])*pax*s.n;how='Nuits en van sur aires ou campings'}
-    else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*.65*(1+.35*(rooms-1))));loc=Math.round(55*CI[1])*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
+    else if(van){lodge=Math.round(s.n*25*CI[0]);loc=dayCost(Math.round(40*CI[1]),cc,S).sum*pax*s.n;how='Nuits en van sur aires ou campings'}
+    else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*.65*(1+.35*(rooms-1))));loc=dayCost(Math.round(55*CI[1]),cc,S).sum*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
     tot+=lodge+loc;s.dep=date;s.ret=out;
     rows.push({stop:i+1,t:s.p.name,s:`${fmt(date)} → ${fmt(out)} · ${s.n} nuit${s.n>1?'s':''} · ${how}`,v:lodge+loc,d1:date,d2:out,href:s.p.kind==='fiche'?'#d-'+s.p.id:s.p.kind==='cm'?'':'#q-'+E(s.p.name)+'~'+cc});
     if(i<stops.length-1){

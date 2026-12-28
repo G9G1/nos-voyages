@@ -69,9 +69,7 @@ async function quickInfo(href,s){
     if(!g)return {name:q,sub:'',tot:null};
     const r=skiNear(g.lat,g.lon,g.name);
     if(r){const e=skiEst(r,s);return {name:g.name,sub:g.country,tot:e.tot,season:e.open?'best':'off',label:e.open?'Pistes ouvertes':e.P.label,trip:e.how,acts:e.open?[`${r.km} km de pistes`,`Forfait ≈ ${r.pass} €/jour`,`Altitude ${r.alt} m`]:['Randonnée','VTT','Lacs'],g,ski:r}}
-    const n=Math.max(1,days(s.dep,s.ret)),dist=kmBetween(49.63,6.21,g.lat,g.lon),near=dist<700,ax=AIRX[s.air]||AIRX.LUX;
-    const fl=near?90*s.pax:Math.round(Math.min(1400,70+dist*.085)*(isHol(s.dep,s.ret)?1.3:1)*(dist>3500?ax.far:ax.eu))*s.pax+ax.acc*s.pax;
-    const CI=costIdx(g.cc);const tot=fl+Math.round(n*115*CI[0]*.65*(1+.35*(Math.ceil(s.pax/2)-1)))+Math.round(55*CI[1])*s.pax*n;
+    const {tot,near}=roughEst(g,cc,s);
     return {name:g.name,sub:g.country,tot,label:'Estimation grossière',trip:near?'Train ou voiture':'Vol',acts:[],g}}
   return null;
 }
