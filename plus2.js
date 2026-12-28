@@ -2,9 +2,9 @@
 
 /* ---------- fiche écrite / fiche automatique ---------- */
 const findWritten=(name,cc)=>{const n=norm(String(name||'').split('~')[0]);return D.find(x=>norm(x.city)===n||norm(x.n)===n||norm(x.n.split(/\s*[+–-]\s*/)[0])===n)};
-/* lieu consulté sans fiche écrite : ajouté tout seul à la liste des prochaines fiches (une fois par personne et par lieu) */
+/* lieu consulté sans fiche écrite : ajouté tout seul à la liste des prochaines fiches (une fois par lieu, sans identifiant de personne) */
 function askFiche(name,cc){if(!fb||!user||!name)return;const k=norm(name).replace(/[^a-z0-9]+/g,'-').slice(0,60),D0=store.get('asked',{});if(D0[k])return;D0[k]=1;store.set('asked',D0);
-  fb.fs.setDoc(fb.fs.doc(fb.db,'requests',k+'_'+user.uid),{place:String(name).slice(0,60),cc:String(cc||'').slice(0,2),t:Date.now()}).catch(()=>{})}
+  fb.fs.setDoc(fb.fs.doc(fb.db,'requests',k),{place:String(name).slice(0,60),cc:String(cc||'').slice(0,2),t:Date.now()}).catch(()=>{})}
 function kindSwitch(id,cur,d,name,cc){
   const el=$(id);if(!el)return;el.parentNode.querySelectorAll('.ksw').forEach(x=>x.remove());
   if(!d){askFiche(name,cc);return} // pas de fiche écrite : on affiche simplement la fiche, et le lieu passe en tête des prochaines à écrire

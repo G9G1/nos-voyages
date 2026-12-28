@@ -378,10 +378,12 @@ async function initStorage(){
       if(!u.emailVerified){showVerify(u);clearInterval(window._vt);window._vt=setInterval(async()=>{const c=auth.currentUser;if(!c||document.hidden)return;try{await c.reload()}catch(e){return}if(auth.currentUser&&auth.currentUser.emailVerified){clearInterval(window._vt);await auth.currentUser.getIdToken(true).catch(()=>{});location.reload()}},5000);return}
       $('lVerify').hidden=true;$('lf').hidden=false;
       (async()=>{
+        /* le jeton doit indiquer que l'email est validé (les règles Firestore le vérifient) */
+        try{const k=await u.getIdTokenResult();if(!k.claims.email_verified)await u.getIdToken(true)}catch(e){}
         try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
         $('login').hidden=true;
         setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
-        fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=cleanTrip(doc.data());if(v&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
+        fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=cleanTrip(doc.data());if(v&&(v.id===doc.id||v.owner===u.uid)&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
         if(window.favListen)favListen();
       })();
     });
