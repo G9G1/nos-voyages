@@ -86,9 +86,9 @@ async function renderCompare(){
   const cols=CMP.map((x,i)=>({x,i:info[i],c:clim[i]}));
   const minT=Math.min(...cols.filter(c=>c.i&&c.i.tot).map(c=>c.i.tot));
   const row=(l,f)=>`<tr><th>${l}</th>${cols.map(c=>`<td>${c.i?f(c):'—'}</td>`).join('')}</tr>`;
-  el.innerHTML=`<p class="pn">Pour vos dates : ${fmt(S.dep)} → ${fmt(S.ret)}, ${S.pax} voyageur${S.pax>1?'s':''}, budget ${eur(S.bud)}.</p><div class="scroll"><table class="cmpt">
+  el.innerHTML=`<p class="pn">Pour vos dates : ${fmt(S.dep)} → ${fmt(S.ret)}, ${S.pax} voyageur${S.pax>1?'s':''}${S.bud?', budget '+eur(S.bud):''}.</p><div class="scroll"><table class="cmpt">
   <tr><th></th>${cols.map(c=>`<td><b><a href="${esc(c.x.h)}">${esc(c.i?c.i.name:c.x.n)}</a></b><br><small>${esc(c.i?c.i.sub:'')}</small><br><button type="button" class="x" data-cmp="${esc(c.x.h)}" data-n="${esc(c.x.n)}">Retirer</button></td>`).join('')}</tr>
-  ${row('Prix estimé',c=>c.i.tot?`<b class="${c.i.tot===minT?'best':''}">≈ ${eur(c.i.tot)}</b><br><small>${eur(c.i.tot/S.pax)} / pers. · ${c.i.tot<=S.bud?'dans le budget ✓':'hors budget'}</small>`:'—')}
+  ${row('Prix estimé',c=>c.i.tot?`<b class="${c.i.tot===minT?'best':''}">≈ ${eur(c.i.tot)}</b><br><small>${eur(c.i.tot/S.pax)} / pers.${S.bud?c.i.tot<=S.bud?' · dans le budget ✓':' · hors budget':''}</small>`:'—')}
   ${row('Saison',c=>esc(c.i.label||'—'))}
   ${row('Météo à vos dates',c=>c.c&&c.c.win?`${Math.round(c.c.win.mx)} °C le jour, ${Math.round(c.c.win.mn)} °C la nuit<br><small>${c.c.win.rainDay<.1?'Pluie rare':'Pluie 1 jour sur '+Math.max(1,Math.round(1/c.c.win.rainDay))} · ${Math.round(c.c.win.sun)} h de soleil</small>`:'—')}
   ${row('Meilleure période',c=>c.c?esc(c.c.top.map(m=>MO[m]).join(', ')):esc(c.i.best||'—'))}
@@ -114,7 +114,7 @@ async function renderFavs(){
 }
 async function renderDeals(items){
   const el=$('fDeals');const n=Math.max(1,days(S.dep,S.ret));
-  el.innerHTML=`<h2 class="fh">Bons plans</h2><p class="pn">Pour chacun de vos favoris, les semaines des 9 prochains mois où le voyage (${n} nuits, ${S.pax} voyageur${S.pax>1?'s':''}) passe sous votre budget de ${eur(S.bud)}, en bonne saison. Estimations recalculées à chaque visite.</p><p class="mut">Recherche…</p>`;
+  el.innerHTML=`<h2 class="fh">Bons plans</h2><p class="pn">Pour chacun de vos favoris, les semaines${S.bud?'':' les moins chères'} des 9 prochains mois ${S.bud?'où le':'pour ce'} voyage (${n} nuits, ${S.pax} voyageur${S.pax>1?'s':''})${S.bud?' passe sous votre budget de '+eur(S.bud):''}, en bonne saison. Estimations recalculées à chaque visite.</p><p class="mut">Recherche…</p>`;
   const start=addDays(todayStr(),14);const out=[];
   for(const it of items){
     const h=it.h.replace(/^#/,'');let r=null,d=null;
@@ -125,12 +125,12 @@ async function renderDeals(items){
     for(let i=0;i<40;i++){
       let dep=addDays(start,i*7);const wd=pd(dep).getDay();dep=addDays(dep,(6-wd+7)%7);
       const s=Object.assign({},S,{dep,ret:addDays(dep,n)});
-      if(d){const e=estFor(d,s);if(e.fits&&e.season!=='off')w.push({dep,tot:e.tot,lab:seasonTxt[e.season]+MO[e.m-1]})}
+      if(d){const e=est(d,s);if(e.fits&&e.season!=='off')w.push({dep,tot:e.tot,lab:seasonTxt[e.season]+MO[e.m-1]})}
       else{const e=skiEst(r,s);if(e.fits&&e.open)w.push({dep,tot:e.tot,lab:e.P.label})}
     }
     w.sort((a,b)=>a.tot-b.tot);out.push({it,w:w.slice(0,3),count:w.length});
   }
-  el.innerHTML=el.innerHTML.replace('<p class="mut">Recherche…</p>','')+`<div class="deals">${out.map(o=>`<div class="box"><h3><a href="${esc(o.it.h)}">${esc(o.it.n)}</a></h3>${o.none?'<p class="pn">Pas d\'estimation fiable pour cette ville : ouvrez sa fiche pour comparer les dates.</p>':o.w.length?`<p class="pn">${o.count} semaine${o.count>1?'s':''} dans votre budget. Les moins chères :</p><ul class="dl2">${o.w.map(x=>`<li><button type="button" class="lnk" data-go="${esc(o.it.h)}" data-dep="${x.dep}"><b>${fmt(x.dep)} → ${fmt(addDays(x.dep,n))}</b></button> <span>≈ ${eur(x.tot)}</span><small>${esc(x.lab)}</small></li>`).join('')}</ul>`:'<p class="pn">Aucune semaine sous votre budget dans les 9 prochains mois. Augmentez le budget ou raccourcissez le séjour.</p>'}</div>`).join('')}</div>`;
+  el.innerHTML=el.innerHTML.replace('<p class="mut">Recherche…</p>','')+`<div class="deals">${out.map(o=>`<div class="box"><h3><a href="${esc(o.it.h)}">${esc(o.it.n)}</a></h3>${o.none?'<p class="pn">Pas d\'estimation fiable pour cette ville : ouvrez sa fiche pour comparer les dates.</p>':o.w.length?`<p class="pn">${o.count} semaine${o.count>1?'s':''} ${S.bud?'dans votre budget':'en bonne saison'}. Les moins chères :</p><ul class="dl2">${o.w.map(x=>`<li><button type="button" class="lnk" data-go="${esc(o.it.h)}" data-dep="${x.dep}"><b>${fmt(x.dep)} → ${fmt(addDays(x.dep,n))}</b></button> <span>≈ ${eur(x.tot)}</span><small>${esc(x.lab)}</small></li>`).join('')}</ul>`:'<p class="pn">Aucune semaine sous votre budget dans les 9 prochains mois. Augmentez le budget ou raccourcissez le séjour.</p>'}</div>`).join('')}</div>`;
   el.onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;S.dep=b.dataset.dep;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();location.hash=b.dataset.go};
 }
 
@@ -326,13 +326,13 @@ async function priceCal(el,estFn,label){
   const first=(()=>{let d=addDays(todayStr(),7);while(pd(d).getDay()!==6)d=addDays(d,1);return d})();
   const W=[];for(let i=0;i<52;i++){const dep=addDays(first,i*7),ret=addDays(dep,n);const s=Object.assign({},S,{dep,ret});let e=null;try{e=await estFn(s)}catch(x){}W.push({dep,ret,e,h:holOver(dep,ret)})}
   if(!$(el)||box!==$(el))return;
-  const ok=W.filter(w=>w.e&&w.e.ok).map(w=>w.e.tot).sort((a,b)=>a-b);const t1=ok[Math.floor(ok.length/3)],t2=ok[Math.floor(ok.length*2/3)];
+  const ok=W.filter(w=>w.e&&w.e.ok).map(w=>w.e.tot).sort((a,b)=>a-b);const lo=ok[0]||0,gap=(ok[ok.length-1]||0)-lo,flat=gap<lo*.03;
   const months=[];W.forEach(w=>{const k=w.dep.slice(0,7);let m=months.find(x=>x.k===k);if(!m)months.push(m={k,w:[]});m.w.push(w)});
-  const cls=w=>!w.e||!w.e.ok?'x':w.e.tot<=t1?'g':w.e.tot<=t2?'o':'r';
-  box.innerHTML=`<p class="pn">Prix estimé de ${label||'ce voyage'} pour ${n} nuits et ${S.pax} voyageur${S.pax>1?'s':''}, départ chaque samedi. Cliquez sur une semaine pour l'utiliser.</p>
-  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Météo défavorable ou pistes fermées</span><span><b class="hvk">A</b> <b class="hvk">B</b> <b class="hvk">C</b> vacances scolaires de cette zone</span></div>
-  <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hvs">${[...new Set(w.h.map(x=>x.z))].sort().map(z=>`<span class="hv">${z}</span>`).join('')}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&w.e.tot>S.bud?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
-  <p class="pn" style="margin-top:10px">⚠ = au-dessus de votre budget de ${eur(S.bud)}. Ce sont des estimations : le prix réel des vols varie aussi selon la date de réservation.</p>`;
+  const cls=w=>!w.e||!w.e.ok?'x':flat||w.e.tot<=lo+gap*.2?'g':w.e.tot<=lo+gap*.6?'o':'r';
+  box.innerHTML=`<p class="pn">Prix estimé de ${label||'ce voyage'} pour ${n} nuits et ${S.pax} voyageur${S.pax>1?'s':''}, départ chaque samedi, avec le même niveau d'hôtel toute l'année. Les couleurs comparent les semaines <b>entre elles</b>, pas à votre budget. Cliquez sur une semaine pour l'utiliser.</p>
+  <div class="ckey"><span><i style="background:#8fd19e"></i>Moins cher</span><span><i style="background:#ffc979"></i>Moyen</span><span><i style="background:#f29b8f"></i>Plus cher</span><span><i style="background:#9a948c"></i>Météo défavorable ou pistes fermées</span><span><b class="hvk">A</b> <b class="hvk">B</b> <b class="hvk">C</b> vacances scolaires de cette zone</span>${S.bud?`<span>⚠ Au-dessus de votre budget (${eur(S.bud)})</span>`:''}</div>
+  <div class="cal">${months.map(m=>`<div class="calm"><b>${pd(m.k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><div class="calw">${m.w.map(w=>`<button type="button" class="${cls(w)}${w.dep===S.dep?' cur':''}" data-d="${w.dep}" title="${fmt(w.dep)} → ${fmt(w.ret)}${w.e&&w.e.note?' · '+esc(w.e.note):''}"><b>${pd(w.dep).getDate()} ${MO3[pd(w.dep).getMonth()]}${w.h&&w.h.length?`<span class="hvs">${[...new Set(w.h.map(x=>x.z))].sort().map(z=>`<span class="hv">${z}</span>`).join('')}</span>`:''}</b>${w.e?'≈ '+eur(w.e.tot):'—'}${w.e&&!budOk(w.e.tot)?' ⚠':''}</button>`).join('')}</div></div>`).join('')}</div>
+  <p class="pn" style="margin-top:10px">Ce sont des estimations : le prix réel des vols varie aussi selon la date de réservation.</p>`;
   box.onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.dep=b.dataset.d;S.ret=addDays(S.dep,n);store.set('search',S);syncForm();route(true);scrollTo({top:0,behavior:'smooth'})};
 }
 
@@ -340,7 +340,9 @@ async function priceCal(el,estFn,label){
 {const _rd3=renderDest;renderDest=function(id){_rd3(id);const d=D.find(x=>x.id===id);if(!d)return;
   $('dB').insertAdjacentHTML('beforeend',durBadge(durFor(id)));fxWidget($('dB').parentNode,d.cc);
   datesFill('dDates',s=>destPrice(d,s),d);priceCal('dCal',s=>destPrice(d,s),d.n)}}
-function destPrice(d,s){const e=estFor(d,s);return {tot:e.tot,ok:e.season!=='off',note:seasonTxt[e.season]+MO[e.m-1]}}
+/* même niveau d'hôtel pour toutes les dates (celui des dates choisies), sinon les prix ne sont pas comparables */
+const tierOf=d=>{const e=estFor(d,S);return e.lux?(e.mid?.5:true):false};
+function destPrice(d,s){const e=est(d,s,tierOf(d));return {tot:e.tot,ok:e.season!=='off',note:seasonTxt[e.season]+MO[e.m-1]}}
 {const _rq3=renderQuery;renderQuery=async function(q){const h=location.hash;const p=_rq3(q);$('qCal').innerHTML='<p class="mut">Calcul…</p>';await p;if(location.hash!==h||!curQ)return;
   let g=null;try{const p=parseQ(h);g=await LIVE.geo(p.q,p.cc)}catch(e){}
   if(location.hash!==h||!curQ)return;const W=curQ.d;

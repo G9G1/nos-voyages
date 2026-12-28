@@ -203,6 +203,7 @@ header.top nav a[aria-current=page]{background:#fff;color:#c9512c}
 .search{background:linear-gradient(160deg,#c9512c 0%,#e07a3c 60%,#f0a44a 100%);color:#fff;padding:30px 0 34px}
 .search h1{font-size:clamp(30px,5vw,48px);font-weight:800;max-width:18em}
 .search p.lead{opacity:.9;margin:8px 0 20px;max-width:46em}
+.form>.f{align-self:start;align-content:start}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:var(--card);color:var(--ink);padding:18px;border-radius:18px;box-shadow:0 18px 40px rgba(60,20,10,.25)}
 .form .wide{grid-column:span 2}
 .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;min-height:44px}
@@ -388,7 +389,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
       <label class="f">Retour<input type="date" id="ret"></label>
       <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Voyageurs
         <div class="step"><button type="button" id="paxM" aria-label="Moins de voyageurs">−</button><output id="paxO">2</output><button type="button" id="paxP" aria-label="Plus de voyageurs">+</button></div></div>
-      <div class="f bud" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Budget max (€)<div style="display:flex;gap:6px"><input type="number" id="bud" min="50" step="50" inputmode="numeric" aria-label="Budget" style="flex:1"><select id="budMode" aria-label="Type de budget" style="width:auto"><option value="total">au total</option><option value="pers">par personne</option></select></div><small id="budInfo" style="font-weight:500"></small></div>
+      <div class="f bud" style="display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)">Budget max (€)<div style="display:flex;gap:6px"><input type="number" id="bud" min="50" step="50" inputmode="numeric" aria-label="Budget" style="flex:1"><select id="budMode" aria-label="Type de budget" style="width:auto"><option value="total">au total</option><option value="pers">par personne</option></select></div><div class="budl"><small id="budInfo" style="font-weight:500"></small><button type="button" class="nob" id="noBud" aria-pressed="false">Sans budget</button></div></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Envies</div><div class="chips" id="tags"></div></div>
       <div class="wide"><div style="font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px">Comment partir ?</div><div class="chips" id="trm"><button type="button" class="chip" data-t="avion">✈ Avion</button><button type="button" class="chip" data-t="train">🚆 Train</button><button type="button" class="chip" data-t="car">🚗 Voiture</button></div></div>
       <label class="f m-sol"><span id="fromL">Gare de départ</span><input id="from" autocomplete="off" placeholder="Thionville"></label>
@@ -499,7 +500,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .tbar label,.tb-p{display:grid;gap:4px;font-size:13px;font-weight:600;color:#fff}
 .tbar input,.tbar select{min-height:40px;width:auto;background:#fff;color:#1d1a22;border-radius:9px;border:0;padding:0 10px;color-scheme:light}
 .tb-p>div{display:flex;align-items:center;background:#fff;border-radius:9px;color:#1d1a22}.tb-p button{width:38px;height:40px;border:0;background:none;font-size:20px;cursor:pointer;color:#1d1a22}.tb-p output{min-width:22px;text-align:center;font-weight:700}
-.tb-b{display:flex;gap:6px}.tb-b input{width:100px}
+.nob{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}.nob[aria-pressed=true]{background:#c9512c;border-color:#c9512c;color:#fff}.budl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:30px}.tbar .nob{min-height:40px;border-radius:9px;color:#fff;border-color:rgba(255,255,255,.45)}.tb-b{display:flex;gap:6px}.tb-b input{width:100px}
 /* page pays */
 .cfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cfil input{flex:1;min-width:220px}.cfil select{width:auto}
 a.pc,button.pc{text-decoration:none;color:var(--ink);background:none;font:inherit;text-align:left}
@@ -834,7 +835,7 @@ footer.f{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-s
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="acts2"><button class="btn" id="dlgN">Annuler</button><button class="btn pri" id="dlgY">Supprimer</button></div></div></div>
 
 <!--js-->
-<script src="bundle.js?v=23513701b2"></script>
+<script src="bundle.js?v=2820609d1f"></script>
 <!--/js-->
 </body>
 </html>

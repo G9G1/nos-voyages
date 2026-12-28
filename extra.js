@@ -139,17 +139,16 @@ function bookUI(el,ctx){
 function barHTML(){
   return `<div class="tbar"><label>Départ<input type="date" data-b="dep" value="${S.dep}"></label><label>Retour<input type="date" data-b="ret" value="${S.ret}"></label>
   <div class="tb-p"><span>Voyageurs</span><div><button type="button" data-b="m" aria-label="Un voyageur de moins">−</button><output>${S.pax}</output><button type="button" data-b="p" aria-label="Un voyageur de plus">+</button></div></div>
-  <label>Budget (€)<span class="tb-b"><input type="number" min="0" step="100" data-b="bud" value="${S.budIn??S.bud}"><select data-b="mode"><option value="total"${S.budMode!=='pers'?' selected':''}>au total</option><option value="pers"${S.budMode==='pers'?' selected':''}>par pers.</option></select></span></label></div>`;
+  <label>Budget (€)<span class="tb-b"><input type="number" min="0" step="100" data-b="bud" value="${S.noBud?'':S.budIn??S.bud}" placeholder="${S.bud?'':'Aucun'}"><select data-b="mode"><option value="total"${S.budMode!=='pers'?' selected':''}>au total</option><option value="pers"${S.budMode==='pers'?' selected':''}>par pers.</option></select></span></label><button type="button" class="nob" data-b="nob" aria-pressed="${!!S.noBud}">Sans budget</button></div>`;
 }
 function mountBar(id){
   const el=$(id);if(!el)return;el.innerHTML=barHTML();
-  const done=()=>{S.bud=Math.round((+S.budIn||0)*(S.budMode==='pers'?S.pax:1));store.set('search',S);syncForm();route(true)};
-  el.onchange=e=>{const k=e.target.dataset.b;if(k==='dep'){S.dep=e.target.value;if(!S.ret||S.ret<=S.dep)S.ret=addDays(S.dep,7)}else if(k==='ret')S.ret=e.target.value;else if(k==='bud')S.budIn=+e.target.value||0;else if(k==='mode')S.budMode=e.target.value;else return;if(S.dep&&S.ret>S.dep)done()};
-  el.onclick=e=>{const k=e.target.dataset.b;if(k==='m')S.pax=Math.max(1,S.pax-1);else if(k==='p')S.pax=Math.min(12,S.pax+1);else return;done()};
+  const done=()=>{setBud();store.set('search',S);syncForm();route(true)};
+  el.onchange=e=>{const k=e.target.dataset.b;if(k==='dep'){S.dep=e.target.value;if(!S.ret||S.ret<=S.dep)S.ret=addDays(S.dep,7)}else if(k==='ret')S.ret=e.target.value;else if(k==='bud'){S.noBud=false;S.budIn=+e.target.value||0}else if(k==='mode')S.budMode=e.target.value;else return;if(S.dep&&S.ret>S.dep)done()};
+  el.onclick=e=>{const k=e.target.dataset.b;if(k==='m')S.pax=Math.max(1,S.pax-1);else if(k==='p')S.pax=Math.min(12,S.pax+1);else if(k==='nob'){S.noBud=!S.noBud;if(!S.noBud&&!S.budIn)S.budIn=2000}else return;done()};
 }
 function syncForm(){
-  $('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;$('bud').value=S.budIn??S.bud;$('budMode').value=S.budMode||'total';
-  $('budInfo').textContent=S.budMode==='pers'?`Soit ${eur(S.bud)} pour ${S.pax}`:(S.pax>1?`Soit ${eur(S.bud/S.pax)} par personne`:'');
+  $('dep').value=S.dep;$('ret').value=S.ret;$('paxO').textContent=S.pax;$('budMode').value=S.budMode||'total';budInfo();
   if($('air'))$('air').value=S.air;if($('skiRent'))$('skiRent').checked=!!S.skiRent;
 }
 

@@ -233,7 +233,7 @@ async function buildRT(picked,nights,opt,mode){
   ${end!==S.ret?`<p class="pn">Avec ces nuits, le retour tombe le ${fmt(end)} (au lieu du ${fmt(S.ret)}).</p>`:''}
   <div id="rtMap" class="rtmap"></div><div class="rt">${rows.map(r=>`<div class="${r.stop?'stop':'leg'}">${r.stop?`<div class="sn">${r.stop}</div>`:`<span class="lt">${r.ic}</span>`}<div><b>${esc(r.t)}</b><small>${esc(r.s)}</small>${r.stop?`<div class="rth" data-hl="${r.stop-1}"></div>`:''}${r.href?`<a class="rtq" href="${r.href}" data-step="${r.d1}|${r.d2}">Programme à ${esc(r.t)} →</a>`:''}</div><div class="v">${r.v?'≈ '+eur(r.v):'—'}</div></div>`).join('')}</div>
   <div class="tot"><span>Total <span class="estb">estimation</span></span><span>≈ ${eur(tot)}</span></div>
-  <p class="pn" style="margin:8px 0 12px">Estimation pour ${pax} voyageur${pax>1?'s':''}, jamais exacte à l'euro près. Votre budget : ${eur(S.bud)}${tot<=S.bud?' ✓':' — dépassé'}. ${A(gm,'Voir tout le trajet sur Google Maps')}</p>
+  <p class="pn" style="margin:8px 0 12px">Estimation pour ${pax} voyageur${pax>1?'s':''}, jamais exacte à l'euro près.${budTxt(tot)} ${A(gm,'Voir tout le trajet sur Google Maps')}</p>
   <button class="btn pri" id="rtSave" style="width:100%">Choisir ce road trip</button>
   <p class="pn" style="margin-top:8px">Les liens pour réserver chaque étape (vols, hôtels, ${van?'van, aires de nuit, ':'voiture, '}activités) sont dans la fiche du road trip, dans « Mes voyages ».</p></div>`;
   $('cRes').scrollIntoView({behavior:'smooth'});enrichRT(stops,mode);

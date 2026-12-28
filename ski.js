@@ -88,7 +88,7 @@ function skiEst(r,s){
   const act=open?0:Math.round(25*pax*n);
   const food=Math.round(35*pax*n*(r.lv===3?1.4:1));
   const tot=trans+lodge+pass+rent+act+food;
-  return {n,sd,open,P,trans,how,lodge,pass,rent,act,food,tot,fits:tot<=s.bud};
+  return {n,sd,open,P,trans,how,lodge,pass,rent,act,food,tot,fits:budOk(tot,s.bud)};
 }
 const mapNear=(q,r)=>`https://www.google.com/maps/search/${E(q)}/@${r.lat},${r.lon},12z`;
 function skiPanel(r,s,elId){
