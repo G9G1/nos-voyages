@@ -11,7 +11,7 @@ const EXTRA=(()=>{
   }
   async function importFile(file){
     const j=JSON.parse(await file.text());if(!j||j.app!=='Ailleurs'||!Array.isArray(j.trips))throw new Error('format');
-    let n=0;for(const t of j.trips){if(!t||!t.id)continue;const c=Object.assign({},t);delete c.owner;delete c.viewers;delete c.editors;if(trips[c.id]&&!SHARE.isMine(trips[c.id]))c.id=uid();save(c,true);n++}
+    let n=0;for(const t of j.trips){if(!t||!t.id)continue;const c=cleanTrip(t);if(!c)continue;delete c.owner;delete c.viewers;delete c.editors;if(trips[c.id]&&!SHARE.isMine(trips[c.id]))c.id=uid();save(c,true);n++}
     return n;
   }
   /* ---------- sauvegarde automatique chaque semaine (en ligne, 8 dernières gardées) ---------- */
@@ -31,11 +31,13 @@ const EXTRA=(()=>{
   async function restore(id){
     const s=await F().getDoc(F().doc(DB(),'backups',id));if(!s.exists())throw new Error('absente');
     const j=JSON.parse(s.data().data);let n=0;
-    for(const t of j.trips||[]){if(!trips[t.id]){save(Object.assign({},t),true);n++}}
+    for(const t of j.trips||[]){const c=cleanTrip(t);if(c&&!trips[c.id]){save(c,true);n++}}
     return n;
   }
 
   /* ---------- billets et documents (gardés sur l'appareil pour le hors ligne) ---------- */
+  /* seuls les PDF et les photos s'ouvrent : un fichier d'un autre type est seulement téléchargé */
+  const docType=t=>/^(application\/pdf|image\/(jpeg|png|gif|webp|heic|heif|avif|bmp))$/i.test(t||'')?t:'application/octet-stream';
   const CH=650000,MAX=5*1024*1024;
   const cacheKey=id=>new Request(location.origin+location.pathname.replace(/[^/]*$/,'')+'__doc/'+id);
   async function cached(id){try{const c=await caches.open('nv-docs');const r=await c.match(cacheKey(id));return r?await r.blob():null}catch(e){return null}}
@@ -51,10 +53,10 @@ const EXTRA=(()=>{
     await putCache(id,file,meta.type);return id;
   }
   async function getBlob(d){
-    const c=await cached(d.id);if(c)return c;
+    const c=await cached(d.id);if(c)return c.type===docType(c.type)?c:new Blob([c],{type:'application/octet-stream'});
     const parts=[];for(let i=0;i<d.n;i++){const s=await F().getDoc(F().doc(DB(),'docs',d.id,'parts',String(i)));parts.push(s.data().d)}
     const bin=atob(parts.join(''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    const blob=new Blob([u],{type:d.type});await putCache(d.id,blob,d.type);return blob;
+    const blob=new Blob([u],{type:docType(d.type)});await putCache(d.id,blob,d.type);return blob;
   }
   async function listDocs(tripId){
     const q=await F().getDocs(F().query(F().collection(DB(),'docs'),F().where('viewers','array-contains',user.uid)));
@@ -97,7 +99,7 @@ const EXTRA=(()=>{
   let shown=new Set();
   function checkAlerts(){
     if(!user)return;const A=alerts();const bar=$('alertBar');
-    if(bar){bar.hidden=!A.length;bar.innerHTML=A.slice(0,4).map(a=>`<a href="${a.h}">🔔 ${esc(a.txt)}</a>`).join('')+(A.length>4?`<small>+ ${A.length-4} autres</small>`:'')}
+    if(bar){bar.hidden=!A.length;bar.innerHTML=A.slice(0,4).map(a=>`<a href="${esc(a.h)}">🔔 ${esc(a.txt)}</a>`).join('')+(A.length>4?`<small>+ ${A.length-4} autres</small>`:'')}
     const seen=store.get('notified',{});
     for(const a of A){if(seen[a.k]||shown.has(a.k))continue;shown.add(a.k);
       if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification('Ailleurs',{body:a.txt,icon:'icon-192.png',tag:a.k,data:{h:a.h}})).catch(()=>new Notification('Ailleurs',{body:a.txt}))}catch(e){}}

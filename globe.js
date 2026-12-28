@@ -17,8 +17,8 @@ const WORLD=[
 ];
 let GEO=null;
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-async function globeLibs(){if(GEO)return GEO;if(!window.d3)await loadScript('https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js');if(!window.topojson)await loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js');
-  const w=await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).json();GEO={land:topojson.feature(w,w.objects.land),borders:topojson.mesh(w,w.objects.countries,(a,b)=>a!==b)};return GEO}
+async function globeLibs(){if(GEO)return GEO;if(!window.d3)await loadScript('lib/d3.min.js');if(!window.topojson)await loadScript('lib/topojson-client.min.js');
+  const w=await (await fetch('lib/countries-110m.json')).json();GEO={land:topojson.feature(w,w.objects.land),borders:topojson.mesh(w,w.objects.countries,(a,b)=>a!==b)};return GEO}
 async function surprise(){
   let ov=$('globeOv');if(!ov){ov=document.createElement('div');ov.id='globeOv';ov.innerHTML=`<div class="gbox"><button type="button" class="gx" aria-label="Fermer">×</button><canvas id="globeC"></canvas><div id="globeR" class="gres"><p class="mut">Le globe tourne…</p></div></div>`;document.body.appendChild(ov);
     ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.gx'))ov.hidden=true})}

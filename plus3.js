@@ -1,7 +1,7 @@
 /* Carte hors ligne du voyage et calcul de l'indemnisation des vols retardés ou annulés */
 
 /* ---------- carte hors ligne (OpenFreeMap + MapLibre) ---------- */
-const MLV='4.7.1',ML_JS=`https://cdn.jsdelivr.net/npm/maplibre-gl@${MLV}/dist/maplibre-gl.js`,ML_CSS=`https://cdn.jsdelivr.net/npm/maplibre-gl@${MLV}/dist/maplibre-gl.css`;
+const ML_JS='lib/maplibre-gl.js',ML_CSS='lib/maplibre-gl.css';/* version 4.7.1 */
 const OFM='https://tiles.openfreemap.org/styles/liberty',MC='nv-map';
 let mlP=null;
 function loadML(){if(window.maplibregl)return Promise.resolve();if(mlP)return mlP;

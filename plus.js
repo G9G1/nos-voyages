@@ -11,7 +11,7 @@ function favListen(){
   // mes favoris + ceux des personnes qui me partagent les leurs
   favUnsub=fb.fs.onSnapshot(fb.fs.query(fb.fs.collection(fb.db,'favs'),fb.fs.where('viewers','array-contains',user.uid)),q=>{
     const hid=store.get('hidden',[]);FAVS={};
-    q.forEach(d=>{if(d.id!==user.uid&&hid.includes(d.id))return;const it=d.data().items||{};for(const k in it){const x=it[k];if(!x||!x.by||!Object.keys(x.by).length)continue;const cur=FAVS[k]||{n:x.n,h:x.h,s:x.s||'',by:{}};Object.assign(cur.by,x.by);FAVS[k]=cur}});
+    q.forEach(d=>{if(d.id!==user.uid&&hid.includes(d.id))return;const it=d.data().items||{};for(const k in it){const x=clean(it[k]);if(!x||!okHash(x.h)||!x.by||!Object.keys(x.by).length)continue;const cur=FAVS[k]||{n:x.n,h:x.h,s:x.s||'',by:{}};Object.assign(cur.by,x.by);FAVS[k]=cur}});
     store.set('favs',FAVS);favRefresh()},()=>{});
 }
 function favToggle(href,name,sub){
@@ -181,7 +181,7 @@ function renderChecklist(t){
 
 /* ---------- carte du voyage ---------- */
 let LEAF=null,mapObj=null,mapSig='';
-function leaflet(){if(LEAF)return LEAF;LEAF=new Promise((ok,ko)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok();s.onerror=ko;document.head.appendChild(s)});return LEAF}
+function leaflet(){if(LEAF)return LEAF;LEAF=new Promise((ok,ko)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='lib/leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='lib/leaflet.js';s.onload=()=>ok();s.onerror=ko;document.head.appendChild(s)});return LEAF}
 async function renderMap(t){
   const d=D.find(x=>x.id===t.dest);const place=d?d.city:t.place;const acts=(t.acts||[]).filter(a=>a.on).map(a=>a.t);
   const sig=t.id+'|'+place+'|'+acts.join(',')+'|'+(t.rt?t.rt.stops.length:0)+'|'+(t.items||[]).map(i=>i.name).join(',');if(sig===mapSig&&mapObj)return;mapSig=sig;

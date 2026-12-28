@@ -1,5 +1,6 @@
 /* Sondage entre potes : un lien à partager, chacun vote sans compte pour les dates et les destinations */
 const pid=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const cleanPoll=p=>{const c=clean(p);c.places=(c.places||[]).map(x=>({...x,h:okHash(x.h)?x.h:'#recherche'}));return c};
 const pollUrl=id=>location.origin+location.pathname+'#p-'+id;
 const waitFb=async()=>{for(let i=0;i<60&&!fb;i++)await new Promise(r=>setTimeout(r,250));return fb};
 let pollUnsub=null,draft=null,renderedFor=null;
@@ -60,7 +61,7 @@ async function renderPollNew(){
     const id=pid(),doc={exp:new Date(Date.now()+183*864e5),kind:draft.kind||'autre',title:(draft.title||'Sondage').slice(0,80),dates,places:draft.places,owner:user?user.uid:'',t:Date.now()};
     try{await fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id),doc);draft=null;location.hash='#p-'+id}catch(e){alertBox('Création impossible pour le moment.')}
   };
-  try{await waitFb();const q=fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid));const snap=await fb.fs.getDocs(q);const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},d.data())));L.sort((a,b)=>b.t-a.t);
+  try{await waitFb();const q=fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid));const snap=await fb.fs.getDocs(q);const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},cleanPoll(d.data()))));L.sort((a,b)=>b.t-a.t);
     $('pMine').innerHTML=L.length?`<ul class="vl">${L.map(p=>`<li><a href="#p-${p.id}"><b>${esc(p.title)}</b></a><small>${p.dates.length} dates · ${p.places.length} destinations · créé le ${new Date(p.t).toLocaleDateString('fr-FR')}</small></li>`).join('')}</ul>`:'<p class="pn">Aucun sondage pour l\'instant.</p>'}catch(e){$('pMine').innerHTML='<p class="pn">Liste indisponible.</p>'}
 }
 function alertBox(t){let b=$('pMsg');if(!b){b=document.createElement('div');b.id='pMsg';b.className='warn';$('pBody').prepend(b)}b.textContent=t}
@@ -73,7 +74,7 @@ async function renderPoll(id){
   if(!fb.auth.currentUser){try{await fb.au.signInAnonymously(fb.auth);for(let i=0;i<20&&!window.anonUser;i++)await new Promise(r=>setTimeout(r,150))}catch(e){el.innerHTML=`<div class="empty">Connexion au sondage impossible pour le moment.<br><small class="mut">Code : ${esc((e&&e.code)||String(e))}</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}}
   const myUid=user?user.uid:window.anonUser&&window.anonUser.uid;
   let P,err='';
-  for(let k=0;k<3&&!P;k++){try{if(fb.auth.currentUser)await fb.auth.currentUser.getIdToken(k>0);const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists()){err='introuvable';break}P=d.data()}catch(e){err=(e&&e.code)||String(e);await new Promise(r=>setTimeout(r,800))}}
+  for(let k=0;k<3&&!P;k++){try{if(fb.auth.currentUser)await fb.auth.currentUser.getIdToken(k>0);const d=await fb.fs.getDoc(fb.fs.doc(fb.db,'polls',id));if(!d.exists()){err='introuvable';break}P=cleanPoll(d.data())}catch(e){err=(e&&e.code)||String(e);await new Promise(r=>setTimeout(r,800))}}
   if(!P){el.innerHTML=`<div class="empty">${err==='introuvable'?'Ce sondage est introuvable : le lien est peut-être incomplet ou le sondage a été supprimé.':'Le sondage n\'a pas pu s\'ouvrir.'}<br><small class="mut">Code : ${esc(err)} · lien : …${esc(id.slice(-6))} (${id.length} car.)</small><br><button class="btn pri" style="margin-top:12px" onclick="location.reload()">Réessayer</button></div>`;return}
   $('pollH').textContent=String(P.title).replace(/ entre potes$/i,'');$('pollS').textContent='';
   const owner=!!(user&&P.owner&&user.uid===P.owner);renderedFor=user?user.uid:'';
@@ -99,7 +100,7 @@ ${owner?`<div class="box"><h2>Résultats</h2><div id="vRes"><p class="mut">Charg
     try{await Promise.race([fb.fs.setDoc(fb.fs.doc(fb.db,'polls',id,'votes',vid),v),new Promise((_,ko)=>setTimeout(()=>ko({code:'délai dépassé'}),15000))]);store.set('poll:'+id,Object.assign({vid},v));me&&(me.vid=vid);$('vOk').textContent='Merci, vote enregistré ✓ Vous pouvez le modifier à tout moment depuis cet appareil.';$('vGo').textContent='Mettre à jour mon vote'}
     catch(e){$('vOk').textContent='Envoi impossible ('+((e&&e.code)||'erreur')+'), réessayez.'}
   };
-  if(owner)pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(d.data()));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});
+  if(owner)pollUnsub=fb.fs.onSnapshot(fb.fs.collection(fb.db,'polls',id,'votes'),snap=>{const V=[];snap.forEach(d=>V.push(clean(d.data())));pollResults(P,V)},()=>{$('vRes').innerHTML='<p class="pn">Résultats indisponibles.</p>'});
 }
 function pollResults(P,V){
   const el=$('vRes');if(!el)return;if(!V.length){el.innerHTML='<p class="pn">Personne n\'a encore voté. Soyez le premier !</p>';return}
@@ -135,9 +136,9 @@ function pollResults(P,V){
 async function renderMyPolls(){
   if(!await checkAdmin())return;const el=$('myPollsL');el.innerHTML='<p class="mut">Chargement…</p>';
   try{
-    const snap=await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid)));const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},d.data())));L.sort((a,b)=>b.t-a.t);
+    const snap=await fb.fs.getDocs(fb.fs.query(fb.fs.collection(fb.db,'polls'),fb.fs.where('owner','==',user.uid)));const L=[];snap.forEach(d=>L.push(Object.assign({id:d.id},cleanPoll(d.data()))));L.sort((a,b)=>b.t-a.t);
     if(!L.length){el.innerHTML='<div class="empty" style="padding:18px">Aucun sondage. Créez-en un avec « + Sondage entre potes ».</div>';return}
-    const V=await Promise.all(L.map(async p=>{const s=await fb.fs.getDocs(fb.fs.collection(fb.db,'polls',p.id,'votes'));const v=[];s.forEach(d=>v.push(d.data()));return v}));
+    const V=await Promise.all(L.map(async p=>{const s=await fb.fs.getDocs(fb.fs.collection(fb.db,'polls',p.id,'votes'));const v=[];s.forEach(d=>v.push(clean(d.data())));return v}));
     el.innerHTML=`<div class="grid">${L.map((p,i)=>{const v=V[i];const top=k=>{const arr=(k==='dates'?p.dates:p.places).map((x,j)=>({x,n:v.filter(w=>(w[k]||[]).includes(j)).length})).sort((a,b)=>b.n-a.n)[0];return arr&&arr.n?arr:null};
       const td=top('dates'),tp=top('places');const exp=p.exp&&p.exp.toDate?p.exp.toDate():null;
       return `<div class="card"><div class="hd"><div><h3>${esc(String(p.title).replace(/ entre potes$/i,''))}</h3><div class="c">Créé le ${new Date(p.t).toLocaleDateString('fr-FR')}${exp?` · expire le ${exp.toLocaleDateString('fr-FR')}`:''}</div></div><div class="price">${v.length}<small>vote${v.length>1?'s':''}</small></div></div>

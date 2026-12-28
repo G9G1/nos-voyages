@@ -6,7 +6,7 @@ const LIVE=(()=>{
   async function geo(name,cc){
     const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json${cc?'&countryCode='+cc:''}`,'geo:'+name.toLowerCase()+(cc||''));
     const r=(d.results||[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
-    if(r)return {name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''};
+    if(r)return clean({name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''});
     // îles, parcs, sites naturels… : nom simplifié, puis coordonnées de l'article Wikipédia
     const short=name.replace(/^(îles?|ile?s?|archipel|parc national|parc|chutes|lac|mont|côte|fjords?|désert|salar)\s+(de la |des |du |de |d'|d’)?/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim();
     if(short&&short!==name){const g2=await geo(short,cc).catch(()=>null);if(g2)return Object.assign(g2,{name})}

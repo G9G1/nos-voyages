@@ -30,7 +30,7 @@
 
   /* double authentification (application type Google Authenticator) */
   let secret=null;
-  const qrLib=()=>window.QRCode?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+  const qrLib=()=>window.QRCode?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='lib/qrcode.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
   $('aMfaStart').addEventListener('click',async()=>{const pw=$('aMfaPw').value;if(!pw)return msg('aMfaMsg','Tapez votre mot de passe actuel pour commencer.');
     msg('aMfaMsg','Préparation…');try{await reauth(pw);const ses=await fb.au.multiFactor(fb.auth.currentUser).getSession();secret=await fb.au.TotpMultiFactorGenerator.generateSecret(ses);
       const url=secret.generateQrCodeUrl(user.email,'Ailleurs');await qrLib();$('aQr').innerHTML='';new QRCode($('aQr'),{text:url,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});

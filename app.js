@@ -1,6 +1,12 @@
 /* Nos voyages — application (GitHub Pages + Firebase, ou stockage local) */
 const $=i=>document.getElementById(i);
 const E=encodeURIComponent;
+/* données venant de liens ou d'autres comptes : ni balises, ni liens exécutables */
+const cleanStr=s=>/^[\s\u0000-\u001f]*(j\s*a\s*v\s*a|v\s*b)\s*s\s*c\s*r\s*i\s*p\s*t\s*:|^\s*data\s*:\s*[a-z]+\//i.test(s)?'':s.replace(/<(?=[a-z\/!?])/gi,'‹');
+const clean=(v,n=0)=>typeof v==='string'?cleanStr(v):!v||typeof v!=='object'||n>12?v:Array.isArray(v)?v.map(x=>clean(x,n+1)):Object.getPrototypeOf(v)===Object.prototype?Object.fromEntries(Object.entries(v).map(([k,x])=>[cleanStr(k),clean(x,n+1)])):v;
+const okId=s=>typeof s==='string'&&/^[\w-]{1,80}$/.test(s);
+const okHash=h=>typeof h==='string'&&/^#[a-z]/i.test(h);
+const cleanTrip=v=>{if(!v||!okId(v.id))return null;const t=clean(v);t.items=(Array.isArray(t.items)?t.items:[]).filter(i=>i&&typeof i==='object').map(i=>okId(i.id)?i:Object.assign(i,{id:uid()}));t.acts=(Array.isArray(t.acts)?t.acts:[]).filter(a=>a&&typeof a==='object');return t};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const HOL=[2,4,7,8,12];
@@ -295,7 +301,7 @@ async function loadWeather(el,place,lat,lon,s){
 /* ---------- recherche libre : n'importe quelle ville du monde ---------- */
 let curQ=null;
 /* #q-Ville~PAYS~idFiche : l'identifiant est présent quand on vient d'une fiche écrite, pour garder son nom */
-function parseQ(h){const [q,cc,id]=decodeURIComponent(String(h).replace(/^#?q-/,'')).split('~');if(id&&id[0]==='@'){const [la,lo,...t]=id.slice(1).split(',');if(isFinite(la)&&isFinite(lo)&&!GEOFIX[norm(q)])natFix(q,cc||'',+la,+lo,t.join(','));return {q,cc:cc||'',from:null}}return {q,cc:cc||'',from:id?D.find(x=>x.id===id)||null:null}}
+function parseQ(h){let u=String(h).replace(/^#?q-/,'');try{u=decodeURIComponent(u)}catch(e){}let [q,cc,id]=u.replace(/[<>"`]/g,'').split('~');cc=/^[a-z]{2}$/i.test(cc||'')?cc:'';if(id&&id[0]==='@'){const [la,lo,...t]=id.slice(1).split(',');if(isFinite(la)&&isFinite(lo)&&!GEOFIX[norm(q)])natFix(q,cc||'',+la,+lo,t.join(','));return {q,cc:cc||'',from:null}}return {q,cc:cc||'',from:id?D.find(x=>x.id===id)||null:null}}
 async function renderQuery(q){
   const pq=parseQ(q),F=pq.from,qcc=pq.cc;q=pq.q;curQ=null;
   $('qN').textContent=F?F.n:q;$('qC').textContent='';$('qT').textContent='Recherche des informations…';$('qB').innerHTML='';$('qImg').hidden=true;mountBar('qBar');$('qS').innerHTML='<p class="mut">Recherche des lieux incontournables…</p>';
@@ -375,7 +381,7 @@ async function initStorage(){
         try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
         $('login').hidden=true;
         setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
-        fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=doc.data();if(v&&v.id&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
+        fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=cleanTrip(doc.data());if(v&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
         if(window.favListen)favListen();
       })();
     });
