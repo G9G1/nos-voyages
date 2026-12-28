@@ -44,7 +44,7 @@ async function locateMe(){const m=$('locMsg'),say=t=>{m.textContent=t;m.hidden=!
   catch(e){say(e&&e.code===1?'Localisation refusée : autorisez-la dans votre navigateur, ou tapez votre ville.':'Position introuvable : tapez votre ville.');return}
   const lat=Math.round(p.latitude*100)/100,lon=Math.round(p.longitude*100)/100;let n='Ma position';
   try{const r=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=fr&lat=${lat}&lon=${lon}`)).json(),a=r&&r.address||{};n=cleanStr(String(a.city||a.town||a.village||a.municipality||a.county||n))}catch(e){}
-  say('');setHome({n,lat,lon});toast('Départ : '+n+(S.tr==='avion'&&!S.air?'. Choisissez maintenant votre aéroport.':''))}
+  say('');setHome({n,lat,lon});if(!document.querySelector('.gdlg'))toast('Départ : '+n+(S.tr==='avion'&&!S.air?'. Choisissez maintenant votre aéroport.':''))}
 document.addEventListener('click',e=>{if(e.target.closest('[data-loc]'))locateMe()});
 
 /* ---------- Club Med (liste officielle clubmed.fr) ---------- */
