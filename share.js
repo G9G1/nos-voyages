@@ -14,7 +14,12 @@ const SHARE=(()=>{
     const {doc,getDoc,setDoc}=F();
     // profil + code ami
     const uref=doc(DB(),'users',u.uid);let s=await getDoc(uref);prof=s.exists()?s.data():null;
-    if(!prof||!prof.code){
+    /* nouveau compte : le profil n'est accepté par la base qu'avec une invitation valable */
+    if(!prof){const inv=store.get('inv','')||((String(u.photoURL||'').match(/#i-([A-Za-z0-9]{12,40})$/)||[])[1]||'');
+      const name=(u.displayName||u.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase())).slice(0,30);
+      const p={name,created:Date.now()};if(inv)p.inv=inv;
+      try{await setDoc(uref,p)}catch(e){if(/permission-denied/.test(e&&e.code||''))throw new Error('invitation');throw e}prof=p}
+    if(!prof.code){
       let code='';for(let k=0;k<5;k++){const c=newCode();const cs=await getDoc(doc(DB(),'codes',c)).catch(()=>null);if(cs&&!cs.exists()){code=c;break}}
       const name=(prof&&prof.name)||(u.displayName)||u.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase()).slice(0,30);
       prof=Object.assign({},prof||{},{name,code,created:Date.now()});
@@ -78,6 +83,14 @@ const SHARE=(()=>{
   async function cancelPending(e){delete sh.pending[e];await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}))}
   async function setRole(uid,role){grant(uid,(sh.people[uid]||{}).name,role);await apply()}
   async function rename(name){name=String(name||'').trim().slice(0,30);if(!name)return;prof.name=name;await F().setDoc(F().doc(DB(),'users',me.uid),{name},{merge:true});await F().setDoc(F().doc(DB(),'codes',prof.code),{uid:me.uid,name});if(me.emailVerified)await F().setDoc(F().doc(DB(),'emails',normEmail(me.email)),{uid:me.uid,name});await apply()}
+  /* lien d'invitation du site (compte principal seulement) : un seul lien valable à la fois */
+  async function inviteLink(renew){const {doc,setDoc,getDoc,deleteDoc}=F(),old=prof.siteInv;
+    if(old&&!renew){const s=await getDoc(doc(DB(),'invites',old));if(s.exists())return old}
+    if(!renew)return '';
+    const a=new Uint8Array(20);crypto.getRandomValues(a);const c=[...a].map(x=>ABC[x%ABC.length]).join('');
+    await setDoc(doc(DB(),'invites',c),{by:me.uid,t:Date.now()});prof.siteInv=c;await setDoc(doc(DB(),'users',me.uid),{siteInv:c},{merge:true});
+    if(old)await deleteDoc(doc(DB(),'invites',old));return c}
+  async function inviteOff(){const {doc,setDoc,deleteDoc}=F();if(prof.siteInv)await deleteDoc(doc(DB(),'invites',prof.siteInv));prof.siteInv='';await setDoc(doc(DB(),'users',me.uid),{siteInv:''},{merge:true})}
   /* suppression du compte : toutes les données de la personne, le profil en dernier. S'arrête à la première erreur. */
   async function wipe(u,email){
     const {doc,deleteDoc,getDocs,getDoc,query,where,collection}=F(),db=DB(),id=u.uid;stop();const us=await getDoc(doc(db,'users',id)),code=us.exists()&&us.data().code;
@@ -99,7 +112,7 @@ const SHARE=(()=>{
   function stamp(t){if(!me)return t;if(!t.owner){t.owner=me.uid;t.ownerName=prof?prof.name:'';t.viewers=sh.viewers.slice();t.editors=sh.editors.slice()}return t}
   const canEdit=t=>!me||!t||!t.owner||t.owner===me.uid||(t.editors||[]).includes(me.uid);
   const isMine=t=>!me||!t||!t.owner||t.owner===me.uid;
-  return {wipe,start,stop,invite,revoke,setRole,cancelPending,rename,leave,stamp,canEdit,isMine,
+  return {inviteLink,inviteOff,wipe,start,stop,invite,revoke,setRole,cancelPending,rename,leave,stamp,canEdit,isMine,
     get profile(){return prof},get shares(){return sh},get sharedWithMe(){return withMe},get uid(){return me&&me.uid}};
 })();
 window.SHARE=SHARE;/* un const n'est pas visible sur window : sans cette ligne, les voyages partent sans propriétaire et sont refusés */

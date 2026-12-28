@@ -32,6 +32,17 @@ let D=[];
 const TAGS=[['ski','⛷ Ski'],['soleil','Soleil'],['rando','Rando'],['visites','Visites'],['hiver','Neige / hiver'],['monde','Hors Europe']];
 const S=Object.assign({from:'',back:'',home:null,air:'',dep:'2027-02-20',ret:'2027-02-27',pax:2,bud:2700,budIn:2700,budMode:'total',tags:[],tr:'avion',direct:false,off:false,sort:'price'},store.get('search',{}));
 
+/* ---------- invitation : lien secret #i-CODE, nécessaire pour créer un compte (vérifié par les règles Firestore) ---------- */
+const INV_RE=/^#i-([A-Za-z0-9]{12,40})$/;let invOpen=false;
+function takeInvite(){const m=location.hash.match(INV_RE);if(!m)return;store.set('inv',m[1]);try{sessionStorage.removeItem('pollOnly')}catch(e){}history.replaceState(null,'',location.pathname+'#recherche');invOpen=true;setTimeout(openInvite,0)}
+/* ouvre la création de compte dès que l'on sait que la personne n'est pas connectée */
+function openInvite(n=0){if(!invOpen)return;if(!fb||!authReady){if(n<60)setTimeout(()=>openInvite(n+1),250);return}invOpen=false;if(user)return;
+  $('login').hidden=false;$('lVerify').hidden=true;$('lf').hidden=false;if(!$('lf').classList.contains('signup'))$('lMode').click();$('lIntro').textContent='Vous êtes invité sur Ailleurs 🎉 Créez votre compte pour enregistrer vos voyages et les partager.'}
+/* true : valable, false : non, null : impossible à vérifier (la base décidera) */
+async function checkInvite(c){if(!okId(c)||c.length<12)return false;try{const s=await fb.fs.getDoc(fb.fs.doc(fb.db,'invites',c));return s.exists()}catch(e){return null}}
+takeInvite();
+const invCode=v=>{const m=String(v||'').trim().match(/(?:#i-)?([A-Za-z0-9]{12,40})$/);return m?m[1]:''};
+
 /* ---------- d'où l'on part ---------- */
 /* rien par défaut : S.home = {n,lat,lon} (ville tapée ou position de l'appareil), S.air = aéroport choisi. Les anciens réglages (Thionville, Luxembourg) sont remis à zéro une fois. */
 if(S.dv!==2){Object.assign(S,{dv:2,from:'',back:'',backSet:false,home:null,air:'',direct:false});store.set('search',S)}
@@ -412,9 +423,12 @@ async function initStorage(){
       if(name.length<2)return $('lErr').textContent='Indiquez votre prénom.';
       if(pwBad(pw))return $('lErr').textContent=pwBad(pw);
       if(pw!==pw2)return $('lErr').textContent='Les deux mots de passe ne sont pas identiques.';
+      const inv=$('lInv').value.trim()?invCode($('lInv').value):store.get('inv','');
       $('lGo').disabled=true;$('lGo').textContent='Création du compte…';
+      if(await checkInvite(inv)===false){$('lInvL').hidden=false;$('lErr').textContent=inv?'Ce lien d\'invitation n\'est plus valable : demandez le nouveau à la personne qui vous a invité.':'Ailleurs est un site privé : il faut un lien d\'invitation pour créer un compte.';$('lGo').disabled=false;$('lGo').textContent='Créer mon compte';return}
+      if(inv)store.set('inv',inv);
       try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);$('lPw').value='';$('lPw2').value='';showVerify(c.user);$('lVMsg').textContent='Envoi de l\'email…';
-        await au.updateProfile(c.user,{displayName:name}).catch(()=>{});
+        await au.updateProfile(c.user,{displayName:name,photoURL:inv?siteUrl()+'#i-'+inv:null}).catch(()=>{});/* l'invitation suit le compte si l'email est validé sur un autre appareil */
         try{await sendVerif(au,c.user);$('lVMsg').textContent=''}catch(x){$('lVMsg').textContent='Compte créé, mais l\'email n\'est pas parti : touchez « Renvoyer l\'email » dans une minute.'}}
       catch(x){const c=(x&&x.code)||'';$('lErr').textContent=c==='auth/email-already-in-use'?'Un compte existe déjà avec cet email : connectez-vous.':c==='auth/invalid-email'?'Email invalide.':c==='auth/weak-password'||c==='auth/password-does-not-meet-requirements'?'Mot de passe trop faible : suivez la liste sous le mot de passe.':'Création impossible ('+c.replace('auth/','')+').'}
       finally{$('lGo').disabled=false;$('lGo').textContent=$('lf').classList.contains('signup')?'Créer mon compte':'Se connecter'}},true);
@@ -431,7 +445,10 @@ async function initStorage(){
       (async()=>{
         /* le jeton doit indiquer que l'email est validé (les règles Firestore le vérifient) */
         try{const k=await u.getIdTokenResult();if(!k.claims.email_verified)await u.getIdToken(true)}catch(e){}
-        try{await SHARE.start(u)}catch(e){console.warn('profil',e)}
+        for(;;){let need=false;try{await SHARE.start(u)}catch(e){if(e&&e.message==='invitation')need=true;else console.warn('profil',e)}
+          if(!need)break;const v=await ask({h:'Site privé',p:'Votre compte n\'est pas encore activé : collez ici le lien d\'invitation que vous avez reçu.',ok:'Activer',no:'Se déconnecter',text:'Lien d\'invitation',icon:'🔑'});
+          if(v===null){await au.signOut(auth);return}store.set('inv',invCode(v))}
+        if(!auth.currentUser||auth.currentUser.uid!==u.uid)return;
         $('login').hidden=true;
         setSync('Synchronisé entre vos appareils.');setTimeout(()=>route(true),0);
         fb.unsub=fs.onSnapshot(fs.query(fs.collection(db,'trips'),fs.where('viewers','array-contains',u.uid)),snap=>{const hid=store.get('hidden',[]);const next={};snap.forEach(doc=>{const v=cleanTrip(doc.data());if(v&&(v.id===doc.id||v.owner===u.uid)&&!hid.includes(v.owner))next[v.id]=v});{const F=store.get('unsaved',{});for(const k in F)if(!next[k]&&(!F[k].owner||F[k].owner===u.uid)){next[k]=F[k];if(!failN[k]){failN[k]=1;setTimeout(()=>trips[k]&&save(trips[k],true),1500)}}}trips=next;refreshTrips()},e=>setSync('Accès aux voyages impossible ('+((e&&e.code)||'erreur')+').'));
@@ -448,10 +465,10 @@ function pwHint(id){const i=$(id);if(!i||i._pw)return;i._pw=1;const u=document.c
   const d=()=>{u.innerHTML=PWR.map(([f,t])=>{const ok=f(i.value);return `<li class="${ok?'ok':''}">${ok?'✓':'○'} ${t}</li>`}).join('')};i.addEventListener('input',d);d()}
 pwHint('aPw1');pwHint('lPw');
 /* fenêtre du site à la place de alert, confirm et prompt : renvoie true/false, ou le texte tapé si pass */
-function ask({h,p='',ok='OK',no='',danger=false,pass=false,icon=''}){return new Promise(res=>{const o=document.createElement('div'),prev=document.activeElement;o.className='dlg askd';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',h);
-  o.innerHTML=`<form class="mab">${icon?`<div class="aski" aria-hidden="true">${icon}</div>`:'<img src="icon-192.png" width="56" height="56" alt="">'}<h1>${esc(h)}</h1>${p?`<p>${esc(p)}</p>`:''}${pass?'<input type="password" autocomplete="current-password" aria-label="Mot de passe" required>':''}<div class="askb">${no?`<button type="button" class="btn" data-no>${esc(no)}</button>`:''}<button type="submit" class="btn pri${danger?' dngr':''}">${esc(ok)}</button></div></form>`;
-  const i=o.querySelector('input'),end=v=>{o.remove();removeEventListener('keydown',key,true);if(prev&&prev.focus)prev.focus();res(v)},key=e=>{if(e.key==='Escape'){e.stopPropagation();end(no?(pass?null:false):true)}};
-  o.addEventListener('submit',e=>{e.preventDefault();end(pass?i.value:true)});o.addEventListener('click',e=>{if(e.target.closest('[data-no]')||(no&&e.target===o))end(pass?null:false)});
+function ask({h,p='',ok='OK',no='',danger=false,pass=false,text='',icon=''}){return new Promise(res=>{const o=document.createElement('div'),prev=document.activeElement;o.className='dlg askd';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',h);
+  o.innerHTML=`<form class="mab">${icon?`<div class="aski" aria-hidden="true">${icon}</div>`:'<img src="icon-192.png" width="56" height="56" alt="">'}<h1>${esc(h)}</h1>${p?`<p>${esc(p)}</p>`:''}${pass?'<input type="password" autocomplete="current-password" aria-label="Mot de passe" required>':text?`<input type="text" autocomplete="off" placeholder="${esc(text)}" aria-label="${esc(text)}" required>`:''}<div class="askb">${no?`<button type="button" class="btn" data-no>${esc(no)}</button>`:''}<button type="submit" class="btn pri${danger?' dngr':''}">${esc(ok)}</button></div></form>`;
+  const i=o.querySelector('input'),end=v=>{o.remove();removeEventListener('keydown',key,true);if(prev&&prev.focus)prev.focus();res(v)},inp=pass||!!text,key=e=>{if(e.key==='Escape'){e.stopPropagation();end(no?(inp?null:false):true)}};
+  o.addEventListener('submit',e=>{e.preventDefault();end(inp?i.value:true)});o.addEventListener('click',e=>{if(e.target.closest('[data-no]')||(no&&!text&&e.target===o))end(inp?null:false)});
   addEventListener('keydown',key,true);document.body.appendChild(o);(i||o.querySelector('[type=submit]')).focus()})}
 function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
 /* email de validation : en français, avec retour automatique sur le site */
@@ -592,6 +609,7 @@ function bindTrip(){
 
 /* ---------- navigation ---------- */
 function route(keep){
+  takeInvite();
   const h=location.hash.slice(1)||'recherche';
   const v=h.startsWith('d-')?'vD':h.startsWith('t-')?'vT':h.startsWith('q-')?'vQ':h.startsWith('c-')?'vC':h==='reserve'?'vR':'vS';
   for(const x of ['vS','vD','vR','vT','vQ','vC'])$(x).hidden=x!==v;

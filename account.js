@@ -78,6 +78,15 @@
   // bouton visible seulement une fois connecté
   const sync=()=>{$('gear').hidden=$('logout').hidden};new MutationObserver(sync).observe($('logout'),{attributes:true,attributeFilter:['hidden']});sync();
 })();
+/* ---- Lien d'invitation du site (compte principal) ---- */
+(()=>{const say=(t,ok)=>{$('aSiteMsg').textContent=t;$('aSiteMsg').className='amsg'+(ok?' ok':'')},url=c=>c?siteUrl()+'#i-'+c:'';
+  const put=c=>{$('aSiteU').value=url(c);$('aSiteCp').hidden=$('aSiteOff').hidden=!c;$('aSiteNew').textContent=c?'Remplacer le lien':'Créer un lien d\'invitation'};
+  const err=e=>say(/permission-denied/.test(e&&e.code||'')?'Publiez d\'abord les nouvelles règles dans Firebase.':'Action impossible ('+((e&&e.code)||'erreur')+').');
+  $('acct').querySelector('.atabs').addEventListener('click',async e=>{if(!e.target.closest('[data-t=partage]'))return;const a=await checkAdmin();$('aSite').hidden=!a;if(!a||!SHARE.profile)return;say('');put('');try{put(await SHARE.inviteLink())}catch(x){err(x)}});
+  $('aSiteNew').addEventListener('click',async()=>{if($('aSiteU').value&&!await ask({h:'Remplacer le lien ?',p:'L\'ancien lien ne marchera plus. Les comptes déjà créés restent actifs.',ok:'Remplacer',no:'Annuler',icon:'🔑'}))return;try{put(await SHARE.inviteLink(true));say('Lien prêt : copiez-le et envoyez-le à vos proches.',true)}catch(x){err(x)}});
+  $('aSiteOff').addEventListener('click',async()=>{if(!await ask({h:'Bloquer les inscriptions ?',p:'Plus personne ne pourra créer de compte. Les comptes existants restent actifs.',ok:'Bloquer',no:'Annuler',danger:true,icon:'🔒'}))return;try{await SHARE.inviteOff();put('');say('Inscriptions bloquées.',true)}catch(x){err(x)}});
+  $('aSiteCp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('aSiteU').value);say('Lien copié.',true)}catch(x){$('aSiteU').select()}});
+})();
 /* ---- Partage ---- */
 (()=>{
   const msg=(t,ok)=>{const e=$('aInvMsg');e.textContent=t;e.className='amsg'+(ok?' ok':'')};
