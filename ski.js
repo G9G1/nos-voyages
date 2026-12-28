@@ -52,7 +52,7 @@ const md=s=>s.slice(5);
 function skiOpen(r,dep,ret){const a=md(dep),b=md(ret),inS=x=>r.o<=r.c?(x>=r.o&&x<=r.c):(x>=r.o||x<=r.c);return inS(a)&&inS(b)}
 const skiSeason=r=>{const f=x=>{const [m,d]=x.split('-').map(Number);return d+' '+MO[m-1]};return `du ${f(r.o)} au ${f(r.c)}`};
 function skiNear(lat,lon,name){
-  const nn=norm(name||'');let r=SKI.find(x=>nn.length>=4&&(norm(x.n).startsWith(nn)||nn.startsWith(norm(x.n).split(' (')[0])));
+  const nn=norm(name||'');let r=SKI.find(x=>norm(x.n)===nn)||SKI.find(x=>nn.length>=4&&(norm(x.n).startsWith(nn)||nn.startsWith(norm(x.n).split(' (')[0])));
   if(r)return r;if(lat==null)return null;let best=null,bd=20;for(const x of SKI){const k=kmBetween(lat,lon,x.lat,x.lon);if(k<bd){bd=k;best=x}}return best;
 }
 /* Périodes : les prix des stations suivent les vacances scolaires */
@@ -73,19 +73,23 @@ function skiPeriod(r,dep){
   return {k:'deb',mult:.8,label:'Début de saison (prix bas)'};
 }
 /* Estimation d'un séjour ski, ou montagne l'été si les pistes sont fermées */
+const skiMultM=new Map();let skiMultRef=null;
+function skiMult(r,x){if(skiMultRef!==HOLS){skiMultM.clear();skiMultRef=HOLS}const k=r.id+x;let v=skiMultM.get(k);if(v===undefined)skiMultM.set(k,v=skiPeriod(r,x).mult);return v}
 function skiEst(r,s){
-  const n=Math.max(1,days(s.dep,s.ret)),pax=Math.max(1,+s.pax||1),P=skiPeriod(r,s.dep),open=skiOpen(r,s.dep,s.ret);
-  const o=origin(s),dist=kmBetween(o.lat,o.lon,r.lat,r.lon),rk=Math.round(dist*1.25),hi=P.k==='noel'||P.k==='fev';
+  const n=Math.max(1,days(s.dep,s.ret)),pax=Math.max(1,+s.pax||1),P=skiPeriod(r,s.dep);
+  /* chaque nuit à son tarif ; forfait compté seulement les jours où les pistes sont ouvertes */
+  let od=0,ml=0;for(let i=0;i<n;i++){const x=addDays(s.dep,i);ml+=skiMult(r,x);if(skiOpen(r,x,x))od++}ml/=n;const open=od>=Math.max(1,n/2),fv=flyAvg(s,null);
+  const o=origin(s),dist=kmBetween(o.lat,o.lon,r.lat,r.lon),rk=Math.round(dist*1.25),hi=P.k==='noel'||P.k==='fev';/* pour le prix du forfait */
   const tr=s.tr||'avion';let trans,how;
-  if(tr==='car'||(tr==='avion'&&rk<1000&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5))+(open?60:20);how=`Voiture · ≈ ${hhm(rk/92)} par trajet depuis ${o.n}`}
-  else if(tr==='train'&&r.gare&&dist<1300){trans=Math.round(pax*2*Math.max(45,rk*0.12)*(hi?1.25:1));how=`Train jusqu'à ${r.gare} · ≈ ${hhm(rk/95)}`}
-  else{const ax=airOf(s);trans=Math.round(Math.min(1500,90+dist*0.09)*(hi?1.3:1)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax+40*pax;how=`Vol ${s.air||'depuis votre aéroport'} → ${r.iata||'aéroport proche'} + transfert`}
+  if(tr==='car'||(tr==='avion'&&rk<1000&&SKI_EU.includes(r.cc))){trans=Math.round(2*rk*0.2*Math.ceil(pax/5))+(od?60:20);how=`Voiture · ≈ ${hhm(rk/92)} par trajet depuis ${o.n}`}
+  else if(tr==='train'&&r.gare&&dist<1300){trans=Math.round(pax*2*Math.max(45,rk*0.12)*(1+.25*fv));how=`Train jusqu'à ${r.gare} · ≈ ${hhm(rk/95)}`}
+  else{const ax=airOf(s);trans=Math.round(Math.min(1500,90+dist*0.09)*(1+.3*fv)*(dist>3500?ax.far:ax.eu))*pax+ax.acc*pax+40*pax;how=`Vol ${s.air||'depuis votre aéroport'} → ${r.iata||'aéroport proche'} + transfert`}
   // logement : appartement ou chalet pour 4 personnes max par logement, prix par nuit en période normale
   const unit=[190,270,480][r.lv-1],units=Math.ceil(pax/4),small=pax<=2?.75:1;
-  const lodge=Math.round(unit*units*small*P.mult*n);
-  const sd=Math.max(1,n-1),pd6=sd>=5?.85:sd>=3?.92:1;
-  const pass=open?Math.round(r.pass*pd6*(hi?1.05:1)*pax*sd):0,rent=open&&s.skiRent?Math.round(30*pax*sd):0;
-  const act=open?0:Math.round(25*pax*n);
+  const lodge=Math.round(unit*units*small*ml*n);
+  const sd=od?Math.max(1,Math.min(od,n-1)):0,pd6=sd>=5?.85:sd>=3?.92:1;
+  const pass=sd?Math.round(r.pass*pd6*(hi?1.05:1)*pax*sd):0,rent=sd&&s.skiRent?Math.round(30*pax*sd):0;
+  const act=Math.round(25*pax*(n-od));
   const food=Math.round(35*pax*n*(r.lv===3?1.4:1)*foodOf(s)[0]);
   const tot=trans+lodge+pass+rent+act+food;
   return {n,sd,open,P,trans,how,lodge,pass,rent,act,food,tot,fits:budOk(tot,s.bud)};

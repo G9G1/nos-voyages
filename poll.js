@@ -34,7 +34,7 @@ async function renderPollNew(){
   const LIST=()=>draft.kind==='ski'?SKI.map(r=>({n:r.n,h:'#q-'+E(r.n.split(' (')[0])+'~'+r.cc,g:cName(r.cc),r})):D.map(d=>({n:d.n,h:'#d-'+d.id,g:['FR','MQ','GP','RE'].includes(d.cc)?'France':d.k.includes('monde')?'Hors Europe':'Europe',d}));
   const drawList=()=>{const d0=draft.dates[0]||S,L=LIST(),groups=[...new Set(L.map(x=>x.g))];
     $('pList').innerHTML=groups.map(g=>{const items=L.filter(x=>x.g===g);return `<details class="pgrp" ${groups.length<=4||items.some(x=>draft.places.some(p=>p.n===x.n))?'open':''}><summary><b>${esc(g)}</b> <small>${items.filter(x=>draft.places.some(p=>p.n===x.n)).length}/${items.length}</small> <button type="button" class="lnk" data-all="${esc(g)}">tout cocher</button></summary><ul class="chk">${items.map(x=>{const on=draft.places.some(p=>p.n===x.n);let info='';
-      if(x.r){const e=skiEst(x.r,Object.assign({},S,{dep:d0.dep,ret:d0.ret,pax:Math.max(3,S.pax),tr:'car',skiRent:false}));info=e.open?`⛷ ouvert · ${x.r.km} km · ≈ ${eur(e.tot/Math.max(3,S.pax))}/pers.`:'⛔ pistes fermées aux premières dates'}
+      if(x.r){const e=skiView(x.r,Object.assign({},S,{dep:d0.dep,ret:d0.ret,pax:Math.max(3,S.pax),bud:0,skiRent:false}));info=e.open?`⛷ ouvert · ${x.r.km} km · ≈ ${eur(e.tot/Math.max(3,S.pax))}/pers.`:'⛔ pistes fermées aux premières dates'}
       else if(x.d){info=esc(x.d.c)}
       return `<li class="${on?'':'done'}"><input type="checkbox" data-pl="${esc(x.n)}" ${on?'checked':''} aria-label="${esc(x.n)}"><span>${esc(x.n)}<br><small class="mut">${info}</small></span></li>`}).join('')}</ul></details>`}).join('');
     $('pCnt').textContent=`${draft.places.length} destination${draft.places.length>1?'s':''} cochée${draft.places.length>1?'s':''}${draft.kind==='ski'?' · prix estimés pour '+Math.max(3,S.pax)+' personnes en voiture, sans location de matériel':''}`};
@@ -54,7 +54,7 @@ async function renderPollNew(){
   $('pDates').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){draft.dates.splice(+b.dataset.rm,1);drawD()}};
   $('pPl').onclick=e=>{const b=e.target.closest('[data-rp]');if(b){draft.places.splice(+b.dataset.rp,1);drawP()}};
   $('pAddD').onclick=()=>{const l=draft.dates[draft.dates.length-1]||{dep:S.dep,ret:S.ret};if(draft.dates.length<12){draft.dates.push({dep:addDays(l.dep,7),ret:addDays(l.ret,7)});drawD()}};
-  $('pSki').onclick=e=>{e.preventDefault();const d0=draft.dates[0]||S;SKI.filter(r=>skiOpen(r,d0.dep,d0.ret)&&SKI_EU.includes(r.cc)).map(r=>({r,e:skiEst(r,Object.assign({},S,{dep:d0.dep,ret:d0.ret,pax:Math.max(3,S.pax)}))})).sort((a,b)=>a.e.tot-b.e.tot).slice(0,10).forEach(x=>addP(x.r.n,'#q-'+E(x.r.n.split(' (')[0])+'~'+x.r.cc))};
+  $('pSki').onclick=e=>{e.preventDefault();const d0=draft.dates[0]||S;SKI.filter(r=>skiOpen(r,d0.dep,d0.ret)&&SKI_EU.includes(r.cc)).map(r=>({r,e:skiView(r,Object.assign({},S,{dep:d0.dep,ret:d0.ret,pax:Math.max(3,S.pax)}))})).sort((a,b)=>a.e.tot-b.e.tot).slice(0,10).forEach(x=>addP(x.r.n,'#q-'+E(x.r.n.split(' (')[0])+'~'+x.r.cc))};
   $('pFav').onclick=e=>{e.preventDefault();Object.values(FAVS).forEach(f=>addP(f.n,f.h))};
   $('pCreate').onclick=async()=>{
     const dates=draft.dates.filter(d=>d.dep&&d.ret&&d.ret>d.dep);if(!dates.length||!draft.places.length){alertBox('Ajoutez au moins une date et une destination.');return}
@@ -108,14 +108,14 @@ function pollResults(P,V){
   const D2=P.dates.map((d,i)=>({d,i,who:cnt('dates',i)})).sort((a,b)=>b.who.length-a.who.length);
   const P2=P.places.map((p,i)=>({p,i,who:cnt('places',i)})).sort((a,b)=>b.who.length-a.who.length);
   const best=D2[0],pax=Math.max(2,best.who.length||V.length);
-  const price=p=>{const r=SKI.find(x=>norm(x.n)===norm(p.n));if(!r)return '';const e=skiEst(r,Object.assign({},S,{dep:best.d.dep,ret:best.d.ret,pax,tr:'car',skiRent:false}));return e.open?` · ≈ ${eur(e.tot/pax)} / pers.`:' · pistes fermées à ces dates'};
+  const price=p=>{const r=SKI.find(x=>norm(x.n)===norm(p.n));if(!r)return '';const e=skiView(r,Object.assign({},S,{dep:best.d.dep,ret:best.d.ret,pax,tr:S.home?'car':S.tr,skiRent:false,bud:0}));return e.open?` · ≈ ${eur(e.tot/pax)} / pers.`:' · pistes fermées à ces dates'};
   const bar=(n)=>`<i class="pb"><b style="width:${V.length?n/V.length*100:0}%"></b></i>`;
   el.innerHTML=`<p class="pn">${V.length} participant${V.length>1?'s':''} : ${V.map(v=>esc(v.name)).join(', ')}</p>
   ${best.who.length?`<div class="tip">⭐ <b>Ce qui arrange le plus de monde :</b> du ${fmt(best.d.dep)} au ${fmt(best.d.ret)} (${best.who.length}/${V.length})${P2[0].who.length?`, à ${esc(plabel(P2[0].p.n))} (${P2[0].who.length}/${V.length})`:''}.</div>`:''}
   <h3 class="ckg">Dates</h3><ul class="pr">${D2.map(x=>`<li><span>Du ${fmt(x.d.dep)} au ${fmt(x.d.ret)}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}</small></li>`).join('')}</ul>
   <h3 class="ckg">Destinations</h3><ul class="pr">${P2.map(x=>`<li><span>${user?`<a href="${esc(x.p.h)}" target="_blank" rel="noopener">${esc(plabel(x.p.n))}</a>`:esc(plabel(x.p.n))}</span><b>${x.who.length}/${V.length}</b>${bar(x.who.length)}<small>${x.who.map(v=>esc(v.name)).join(', ')||'—'}${price(x.p)}</small></li>`).join('')}</ul>
   ${V.some(v=>v.comment)?`<h3 class="ckg">Commentaires</h3><ul class="vl">${V.filter(v=>v.comment).map(v=>`<li><b>${esc(v.name)}</b><small>${esc(v.comment)}</small></li>`).join('')}</ul>`:''}
-  <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes en voiture depuis ${esc(origin(S).n)}, sans location de matériel, aux dates les plus votées.</p>`;
+  <p class="pn" style="margin-top:10px">Prix ski estimés pour ${pax} personnes, sans location de matériel, aux dates les plus votées.</p>`;
 }
 
 /* ---------- navigation ---------- */
