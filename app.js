@@ -360,15 +360,19 @@ async function initStorage(){
     $('lForgot').addEventListener('click',async()=>{const em=$('lEm').value.trim();if(!em){$('lErr').textContent='Tapez d\'abord votre email.';return}try{await au.sendPasswordResetEmail(auth,em);$('lErr').textContent='Email envoyé à '+em+' : cliquez sur le lien pour choisir un nouveau mot de passe (pensez aux spams).'}catch(e){$('lErr').textContent='Envoi impossible ('+((e&&e.code)||'erreur').replace('auth/','')+').'}});
     $('logout').addEventListener('click',()=>au.signOut(auth));
     $('lMode').addEventListener('click',()=>{const su=$('lf').classList.toggle('signup');$('lMode').textContent=su?'J\'ai déjà un compte : me connecter':'Pas encore de compte ? En créer un';$('lGo').textContent=su?'Créer mon compte':'Se connecter';$('lPw').autocomplete=su?'new-password':'current-password';$('lErr').textContent=''});
-    $('lf').addEventListener('submit',async e=>{if(!$('lf').classList.contains('signup'))return;e.stopImmediatePropagation();$('lErr').textContent='';
+    $('lf').addEventListener('submit',async e=>{e.preventDefault();/* sinon la page se recharge et coupe la création */if(!$('lf').classList.contains('signup'))return;e.stopImmediatePropagation();if($('lGo').disabled)return;$('lErr').textContent='';
       const name=$('lName').value.trim(),em=$('lEm').value.trim(),pw=$('lPw').value,pw2=$('lPw2').value;
       if(name.length<2)return $('lErr').textContent='Indiquez votre prénom.';
-      if(pw.length<10||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw))return $('lErr').textContent='Mot de passe : 10 caractères minimum, avec au moins une lettre et un chiffre.';
+      if(pwBad(pw))return $('lErr').textContent=pwBad(pw);
       if(pw!==pw2)return $('lErr').textContent='Les deux mots de passe ne sont pas identiques.';
-      try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);await au.updateProfile(c.user,{displayName:name});await sendVerif(au,c.user);$('lPw').value='';$('lPw2').value='';showVerify(c.user)}
-      catch(x){const c=(x&&x.code)||'';$('lErr').textContent=c==='auth/email-already-in-use'?'Un compte existe déjà avec cet email : connectez-vous.':c==='auth/invalid-email'?'Email invalide.':c==='auth/weak-password'?'Mot de passe trop faible.':'Création impossible ('+c.replace('auth/','')+').'}},true);
+      $('lGo').disabled=true;$('lGo').textContent='Création du compte…';
+      try{const c=await au.createUserWithEmailAndPassword(auth,em,pw);$('lPw').value='';$('lPw2').value='';showVerify(c.user);$('lVMsg').textContent='Envoi de l\'email…';
+        await au.updateProfile(c.user,{displayName:name}).catch(()=>{});
+        try{await sendVerif(au,c.user);$('lVMsg').textContent=''}catch(x){$('lVMsg').textContent='Compte créé, mais l\'email n\'est pas parti : touchez « Renvoyer l\'email » dans une minute.'}}
+      catch(x){const c=(x&&x.code)||'';$('lErr').textContent=c==='auth/email-already-in-use'?'Un compte existe déjà avec cet email : connectez-vous.':c==='auth/invalid-email'?'Email invalide.':c==='auth/weak-password'||c==='auth/password-does-not-meet-requirements'?'Mot de passe trop faible : suivez la liste sous le mot de passe.':'Création impossible ('+c.replace('auth/','')+').'}
+      finally{$('lGo').disabled=false;$('lGo').textContent=$('lf').classList.contains('signup')?'Créer mon compte':'Se connecter'}},true);
     $('lResend').addEventListener('click',async()=>{try{await sendVerif(au,auth.currentUser);$('lVMsg').textContent='Email renvoyé. Pensez à regarder dans les spams.'}catch(x){$('lVMsg').textContent=x&&x.code==='auth/too-many-requests'?'Patientez quelques minutes avant de renvoyer.':'Envoi impossible.'}});
-    $('lVDone').addEventListener('click',async()=>{await auth.currentUser.reload();const u=auth.currentUser;if(u.emailVerified){await u.getIdToken(true);location.reload()}else $('lVMsg').textContent='Email pas encore validé : cliquez sur le lien reçu, puis réessayez.'});
+    $('lVDone').addEventListener('click',async()=>{$('lVMsg').textContent='Vérification…';try{await auth.currentUser.reload();const u=auth.currentUser;if(u.emailVerified){$('lVMsg').textContent='Email validé ✓ Ouverture…';await u.getIdToken(true);location.reload()}else $('lVMsg').textContent='Email pas encore validé : cliquez sur le lien reçu, puis réessayez.'}catch(e){$('lVMsg').textContent='Vérification impossible : regardez votre connexion internet et réessayez.'}});
     $('lVOut').addEventListener('click',()=>au.signOut(auth));
     au.onAuthStateChanged(auth,u=>{
       authReady=true;window.anonUser=u&&u.isAnonymous?u:null;if(u&&u.isAnonymous)u=null;
@@ -389,6 +393,13 @@ async function initStorage(){
     });
   }catch(e){setSync('Connexion à la base impossible, enregistré sur cet appareil.');fb=null}
 }
+/* règle unique des mots de passe : inscription, changement et réinitialisation */
+const PWR=[[v=>v.length>=8,'8 caractères minimum'],[v=>/[A-Z]/.test(v),'une majuscule'],[v=>/[a-z]/.test(v),'une minuscule'],[v=>/[0-9]/.test(v),'un chiffre'],[v=>/[^A-Za-z0-9\s]/.test(v),'un caractère spécial (! ? @ # …)']];
+const pwBad=v=>{const m=PWR.filter(r=>!r[0](v)).map(r=>r[1]);return m.length?'Mot de passe : il manque '+m.join(', ')+'.':''};
+/* liste qui se coche pendant la saisie */
+function pwHint(id){const i=$(id);if(!i||i._pw)return;i._pw=1;const u=document.createElement('ul');u.className='pwr';u.setAttribute('aria-label','Règles du mot de passe');(i.closest('label')||i).after(u);
+  const d=()=>{u.innerHTML=PWR.map(([f,t])=>{const ok=f(i.value);return `<li class="${ok?'ok':''}">${ok?'✓':'○'} ${t}</li>`}).join('')};i.addEventListener('input',d);d()}
+pwHint('aPw1');pwHint('lPw');
 function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
 /* email de validation : en français, avec retour automatique sur le site */
 const siteUrl=()=>location.origin+location.pathname;
@@ -402,8 +413,8 @@ async function mailAction(au,auth){
   const go=()=>{location.href=siteUrl()+'#recherche';location.reload()};const btn=t=>`<button type="button" class="btn pri" id="maGo">${t}</button>`;
   const bad='Ce lien a déjà servi ou a expiré. Connectez-vous sur Ailleurs, puis demandez un nouvel email.';
   if(mode==='resetPassword'){
-    try{const em=await au.verifyPasswordResetCode(auth,code);show('Nouveau mot de passe','Pour le compte '+em,`<form id="maF" class="aform"><input type="password" id="maN" autocomplete="new-password" placeholder="10 caractères, lettres et chiffres" aria-label="Nouveau mot de passe" required>${btn('Enregistrer')}<p id="maE" class="amsg"></p></form>`);
-      $('maF').onsubmit=async e=>{e.preventDefault();const v=$('maN').value;if(v.length<10||!/[A-Za-z]/.test(v)||!/[0-9]/.test(v)){$('maE').textContent='10 caractères minimum, avec au moins une lettre et un chiffre.';return}
+    try{const em=await au.verifyPasswordResetCode(auth,code);show('Nouveau mot de passe','Pour le compte '+em,`<form id="maF" class="aform"><input type="password" id="maN" autocomplete="new-password" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe" required>${btn('Enregistrer')}<p id="maE" class="amsg"></p></form>`);
+      pwHint('maN');$('maF').onsubmit=async e=>{e.preventDefault();const v=$('maN').value;if(pwBad(v)){$('maE').textContent=pwBad(v);return}
         try{await au.confirmPasswordReset(auth,code,v);show('Mot de passe changé ✓','Vous pouvez vous connecter.',btn('Ouvrir Ailleurs'));$('maGo').onclick=go}catch(x){$('maE').textContent=bad}}}
     catch(e){show('Lien expiré',bad,btn('Ouvrir Ailleurs'));$('maGo').onclick=go}return}
   show('Validation en cours…','Un instant.');
@@ -413,7 +424,7 @@ async function mailAction(au,auth){
 }
 function showVerify(u){$('login').hidden=false;$('lf').hidden=true;$('lVerify').hidden=false;$('lVEm').textContent=u.email;setSync('Validez votre email pour continuer.');
   const old=u.metadata&&Date.now()-new Date(u.metadata.creationTime).getTime()>10*60*1000;
-  $('lVTxt').innerHTML=old?'Nouveauté sécurité : chaque compte doit maintenant valider son adresse email. Cliquez sur « Envoyer l\'email de validation », puis sur le lien reçu à <b>'+esc(u.email)+'</b>.':'Un email de validation a été envoyé à <b>'+esc(u.email)+'</b>. Ouvrez-le et cliquez sur le lien pour valider. Pensez à regarder dans les spams.';
+  $('lVTxt').innerHTML=old?'Nouveauté sécurité : chaque compte doit maintenant valider son adresse email. Cliquez sur « Envoyer l\'email de validation », puis sur le lien reçu à <b>'+esc(u.email)+'</b>.':'Un email de validation a été envoyé à <b>'+esc(u.email)+'</b>. Cliquez sur le lien reçu, puis revenez ici : la page s\'ouvre toute seule. Pas d\'email ? Regardez dans les spams (indésirables).';
   $('lResend').textContent=old?'Envoyer l\'email de validation':'Renvoyer l\'email';$('lResend').className=old?'btn pri':'btn';}
 const timers={};
 function save(t,now){

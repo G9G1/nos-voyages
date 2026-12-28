@@ -2,7 +2,7 @@
 (()=>{
   const dlg=$('acct');if(!dlg)return;
   const msg=(id,t,ok)=>{const e=$(id);e.textContent=t;e.className='amsg'+(ok?' ok':'')};
-  const err=e=>{const c=(e&&e.code||'').replace('auth/','');return c==='wrong-password'||c==='invalid-credential'||c==='invalid-login-credentials'?'Mot de passe actuel incorrect.':c==='weak-password'?'Mot de passe trop faible (8 caractères minimum conseillés).':c==='too-many-requests'?'Trop d\'essais, réessayez dans quelques minutes.':c==='invalid-verification-code'?'Code incorrect.':c==='operation-not-allowed'||c==='admin-restricted-operation'||c==='unsupported-first-factor'?'La double authentification n\'est pas encore activée sur le site.':c==='requires-recent-login'?'Par sécurité, retapez votre mot de passe actuel.':'Erreur ('+(c||'inconnue')+').'};
+  const err=e=>{const c=(e&&e.code||'').replace('auth/','');return c==='wrong-password'||c==='invalid-credential'||c==='invalid-login-credentials'?'Mot de passe actuel incorrect.':c==='weak-password'||c==='password-does-not-meet-requirements'?'Mot de passe trop faible : suivez la liste sous le mot de passe.':c==='too-many-requests'?'Trop d\'essais, réessayez dans quelques minutes.':c==='invalid-verification-code'?'Code incorrect.':c==='operation-not-allowed'||c==='admin-restricted-operation'||c==='unsupported-first-factor'?'La double authentification n\'est pas encore activée sur le site.':c==='requires-recent-login'?'Par sécurité, retapez votre mot de passe actuel.':'Erreur ('+(c||'inconnue')+').'};
   const reauth=async pw=>{const u=fb.auth.currentUser;await fb.au.reauthenticateWithCredential(u,fb.au.EmailAuthProvider.credential(u.email,pw))};
   function open(){
     if(!fb||!user){$('login').hidden=false;return}
@@ -24,7 +24,7 @@
 
   /* mot de passe */
   $('aPwF').addEventListener('submit',async e=>{e.preventDefault();const a=$('aPw0').value,b=$('aPw1').value,c=$('aPw2').value;
-    if(b.length<8)return msg('aPwMsg','Le nouveau mot de passe doit faire au moins 8 caractères.');if(b!==c)return msg('aPwMsg','Les deux nouveaux mots de passe ne sont pas identiques.');
+    if(pwBad(b))return msg('aPwMsg',pwBad(b));if(b!==c)return msg('aPwMsg','Les deux nouveaux mots de passe ne sont pas identiques.');
     msg('aPwMsg','Modification…');try{await reauth(a);await fb.au.updatePassword(fb.auth.currentUser,b);['aPw0','aPw1','aPw2'].forEach(i=>$(i).value='');msg('aPwMsg','Mot de passe changé. Il servira à votre prochaine connexion, sur tous vos appareils.',true)}catch(x){msg('aPwMsg',err(x))}});
   $('aPwMail').addEventListener('click',async()=>{try{await fb.au.sendPasswordResetEmail(fb.auth,user.email);msg('aPwMsg','Email envoyé à '+user.email+' (pensez aux spams).',true)}catch(x){msg('aPwMsg',err(x))}});
 
