@@ -407,6 +407,12 @@ const pwBad=v=>{const m=PWR.filter(r=>!r[0](v)).map(r=>r[1]);return m.length?'Mo
 function pwHint(id){const i=$(id);if(!i||i._pw)return;i._pw=1;const u=document.createElement('ul');u.className='pwr';u.setAttribute('aria-label','Règles du mot de passe');(i.closest('label')||i).after(u);
   const d=()=>{u.innerHTML=PWR.map(([f,t])=>{const ok=f(i.value);return `<li class="${ok?'ok':''}">${ok?'✓':'○'} ${t}</li>`}).join('')};i.addEventListener('input',d);d()}
 pwHint('aPw1');pwHint('lPw');
+/* fenêtre du site à la place de alert, confirm et prompt : renvoie true/false, ou le texte tapé si pass */
+function ask({h,p='',ok='OK',no='',danger=false,pass=false,icon=''}){return new Promise(res=>{const o=document.createElement('div'),prev=document.activeElement;o.className='dlg askd';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',h);
+  o.innerHTML=`<form class="mab">${icon?`<div class="aski" aria-hidden="true">${icon}</div>`:'<img src="icon-192.png" width="56" height="56" alt="">'}<h1>${esc(h)}</h1>${p?`<p>${esc(p)}</p>`:''}${pass?'<input type="password" autocomplete="current-password" aria-label="Mot de passe" required>':''}<div class="askb">${no?`<button type="button" class="btn" data-no>${esc(no)}</button>`:''}<button type="submit" class="btn pri${danger?' dngr':''}">${esc(ok)}</button></div></form>`;
+  const i=o.querySelector('input'),end=v=>{o.remove();removeEventListener('keydown',key,true);if(prev&&prev.focus)prev.focus();res(v)},key=e=>{if(e.key==='Escape'){e.stopPropagation();end(no?(pass?null:false):true)}};
+  o.addEventListener('submit',e=>{e.preventDefault();end(pass?i.value:true)});o.addEventListener('click',e=>{if(e.target.closest('[data-no]')||(no&&e.target===o))end(pass?null:false)});
+  addEventListener('keydown',key,true);document.body.appendChild(o);(i||o.querySelector('[type=submit]')).focus()})}
 function toast(t){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');document.body.appendChild(b)}b.textContent=t;b.className='on';clearTimeout(b._t);b._t=setTimeout(()=>b.className='',4500)}
 /* email de validation : en français, avec retour automatique sur le site */
 const siteUrl=()=>location.origin+location.pathname;

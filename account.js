@@ -37,7 +37,7 @@
       $('aKey').textContent=secret.secretKey.replace(/(.{4})/g,'$1 ').trim();$('aMfaSetup').hidden=false;$('aMfaPw').value='';msg('aMfaMsg','')}catch(x){msg('aMfaMsg',err(x))}});
   $('aMfaOk').addEventListener('click',async()=>{const code=$('aMfaCode').value.replace(/\D/g,'');if(code.length!==6)return msg('aMfaMsg','Le code fait 6 chiffres.');
     try{const as=fb.au.TotpMultiFactorGenerator.assertionForEnrollment(secret,code);await fb.au.multiFactor(fb.auth.currentUser).enroll(as,'Application d\'authentification');$('aMfaSetup').hidden=true;mfaState();msg('aMfaMsg','Double authentification activée. À chaque connexion, le site demandera le code de votre application.',true)}catch(x){msg('aMfaMsg',err(x))}});
-  $('aMfaDel').addEventListener('click',async()=>{const pw=prompt('Pour désactiver la double authentification, tapez votre mot de passe actuel :');if(!pw)return;
+  $('aMfaDel').addEventListener('click',async()=>{const pw=await ask({h:'Désactiver la double authentification ?',p:'Tapez votre mot de passe actuel pour confirmer.',ok:'Désactiver',no:'Annuler',danger:true,pass:true,icon:'🔒'});if(!pw)return;
     try{await reauth(pw);const m=fb.au.multiFactor(fb.auth.currentUser);for(const f of m.enrolledFactors)await m.unenroll(f);mfaState();msg('aMfaMsg','Double authentification désactivée.',true)}catch(x){msg('aMfaMsg',err(x))}});
 
   /* connexion quand la double authentification est active */
@@ -71,7 +71,7 @@
       await SHARE.wipe(u,u.email);wiped=true;
       await fb.au.deleteUser(u);
       try{localStorage.clear();sessionStorage.clear();for(const k of await caches.keys())await caches.delete(k)}catch(x){}
-      alert('Votre compte et toutes vos données ont été supprimés.');location.hash='#recherche';location.reload();
+      dlg.hidden=true;await ask({h:'Compte supprimé',p:'Votre compte et toutes vos données ont bien été effacés. Merci d\'avoir voyagé avec Ailleurs, et à bientôt !',ok:'Retour à l\'accueil',icon:'👋'});history.replaceState(null,'',location.pathname+'#recherche');location.reload();
     }catch(x){const c=x&&x.code||'';msg('aDelMsg',c.startsWith('auth/')&&!wiped?err(x):wiped?'Vos données sont effacées, mais pas encore le compte. Réessayez dans une minute.':'Suppression interrompue ('+(c||'erreur')+'). Rechargez la page et réessayez : une partie des données peut déjà être effacée.');delMfa=null;$('aDelCodeL').hidden=true;window._deleting=false}
     finally{$('aDelGo').disabled=false}});
   $('aOut').addEventListener('click',()=>{dlg.hidden=true;fb.au.signOut(fb.auth)});
@@ -115,7 +115,7 @@
   $('aExp').addEventListener('click',()=>EXTRA.exportFile());
   $('aImp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const n=await EXTRA.importFile(f);m(`${n} voyage${n>1?'s':''} importé${n>1?'s':''}.`,true)}catch(x){m('Fichier non reconnu : utilisez un export du site.')}e.target.value=''});
   $('aBkNow').addEventListener('click',async()=>{m('Sauvegarde…');try{await EXTRA.autoBackup(true);m('Sauvegarde faite.',true);list()}catch(x){m('Sauvegarde impossible ('+((x&&x.code)||'erreur')+').')}});
-  $('aBk').addEventListener('click',async e=>{const b=e.target.closest('[data-restore]');if(!b)return;if(!confirm('Restaurer cette sauvegarde ? Les voyages supprimés depuis seront recréés (rien n\'est effacé).'))return;try{const n=await EXTRA.restore(b.dataset.restore);m(n?`${n} voyage${n>1?'s':''} recréé${n>1?'s':''}.`:'Aucun voyage manquant : tout est déjà là.',true)}catch(x){m('Restauration impossible.')}});
+  $('aBk').addEventListener('click',async e=>{const b=e.target.closest('[data-restore]');if(!b)return;if(!await ask({h:'Restaurer cette sauvegarde ?',p:'Les voyages supprimés depuis seront recréés. Rien n\'est effacé.',ok:'Restaurer',no:'Annuler',icon:'💾'}))return;try{const n=await EXTRA.restore(b.dataset.restore);m(n?`${n} voyage${n>1?'s':''} recréé${n>1?'s':''}.`:'Aucun voyage manquant : tout est déjà là.',true)}catch(x){m('Restauration impossible.')}});
   $('aNotif').addEventListener('click',async()=>{const r=await EXTRA.askNotif();$('aNotifMsg').textContent=r==='granted'?'Notifications activées sur cet appareil.':r==='non'?'Ce navigateur ne gère pas les notifications. Sur iPhone : ajoutez le site à l\'écran d\'accueil, puis réessayez depuis l\'icône.':'Notifications refusées : autorisez-les dans les réglages du navigateur.';$('aNotifMsg').className='amsg'+(r==='granted'?' ok':'')});
 })();
 

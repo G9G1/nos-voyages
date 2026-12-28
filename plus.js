@@ -354,7 +354,7 @@ function destPrice(d,s){const e=est(d,s,tierOf(d));return {tot:e.tot,ok:e.season
 
 /* ---------- « Surprends-nous » : tirage au sort parmi les résultats ---------- */
 $('surprise').addEventListener('click',()=>{
-  const cards=[...document.querySelectorAll('#res a.card')];if(!cards.length){alert('Aucune destination à tirer au sort avec ces critères : élargissez le budget ou les envies.');return}
+  const cards=[...document.querySelectorAll('#res a.card')];if(!cards.length){ask({h:'Aucune destination',p:'Rien à tirer au sort avec ces critères : élargissez le budget ou les envies.',icon:'🎲'});return}
   const res=$('res');res.classList.add('spin');let i=0,steps=10+Math.floor(Math.random()*Math.min(cards.length,8));const pick=Math.floor(Math.random()*cards.length);
   const tick=()=>{cards.forEach(c=>c.classList.remove('hl'));const c=cards[(pick+steps)%cards.length];c.classList.add('hl');c.scrollIntoView({block:'center',behavior:'smooth'});
     if(steps--<=0){setTimeout(()=>{res.classList.remove('spin');c.classList.remove('hl');location.hash=c.getAttribute('href')},700);return}setTimeout(tick,70+i++*15)};tick();
@@ -378,7 +378,7 @@ function calMenu(t){
   m.innerHTML=`<a href="${g}" target="_blank" rel="noopener">Google Agenda<small>Ajoute les dates du voyage</small></a><button type="button" id="tIcs">iPhone, Outlook, autre agenda<small>Le voyage${dues?` + ${dues} échéance${dues>1?'s':''} à payer`:''}${t.rt?' + les étapes':''}, avec rappels</small></button>`;
   $('tIcs').onclick=()=>{const ics=tripIcs(t);const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);a.download=(t.title||'voyage').replace(/[^\w\- ]+/g,'')+'.ics';document.body.appendChild(a);a.click();a.remove();m.hidden=true};
 }
-document.addEventListener('click',e=>{const m=$('tCalM');if(!m)return;if(e.target.closest('#tCal')){const t=trips[location.hash.slice(3)];if(!t||!t.dep||!t.ret){alert('Indiquez d\'abord les dates du voyage.');return}calMenu(t);m.hidden=!m.hidden}else if(!e.target.closest('#tCalM'))m.hidden=true});
+document.addEventListener('click',e=>{const m=$('tCalM');if(!m)return;if(e.target.closest('#tCal')){const t=trips[location.hash.slice(3)];if(!t||!t.dep||!t.ret){ask({h:'Dates manquantes',p:'Indiquez d\'abord les dates du voyage.',icon:'📅'});return}calMenu(t);m.hidden=!m.hidden}else if(!e.target.closest('#tCalM'))m.hidden=true});
 
 /* ---------- Mode « aujourd'hui » pendant le voyage ---------- */
 let todayFor='';

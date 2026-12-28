@@ -145,7 +145,7 @@ async function renderMyPolls(){
       <p style="margin:6px 0">${v.length?`⭐ ${td?`Du ${fmt(td.x.dep)} au ${fmt(td.x.ret)} (${td.n}/${v.length})`:''}${tp?` · ${esc(plabel(tp.x.n))} (${tp.n}/${v.length})`:''}<br><small class="mut">${v.map(w=>esc(w.name)).join(', ')}</small>`:'<span class="mut">Personne n\'a encore voté.</span>'}</p>
       <div class="lk"><a href="#p-${p.id}">Voir les résultats</a><a href="#" data-copy="${p.id}">Copier le lien</a><a href="#" data-del="${p.id}" data-t="${esc(p.title)}" style="color:var(--coral)">Supprimer</a></div></div>`}).join('')}</div>`;
     el.onclick=async e=>{const c=e.target.closest('[data-copy]'),d=e.target.closest('[data-del]');if(!c&&!d)return;e.preventDefault();
-      if(c){try{await navigator.clipboard.writeText(pollUrl(c.dataset.copy));c.textContent='Copié ✓'}catch(x){prompt('Lien du sondage',pollUrl(c.dataset.copy))}return}
+      if(c){try{await navigator.clipboard.writeText(pollUrl(c.dataset.copy));c.textContent='Copié ✓'}catch(x){ask({h:'Lien du sondage',p:pollUrl(c.dataset.copy)})}return}
       $('dlgT').textContent=`Supprimer le sondage « ${d.dataset.t} » et tous ses votes ? Le lien ne marchera plus. C'est définitif.`;$('dlg').hidden=false;
       $('dlgY').onclick=async()=>{$('dlg').hidden=true;d.textContent='Suppression…';try{const id=d.dataset.del;const s=await fb.fs.getDocs(fb.fs.collection(fb.db,'polls',id,'votes'));await Promise.all(s.docs.map(x=>fb.fs.deleteDoc(x.ref)));await fb.fs.deleteDoc(fb.fs.doc(fb.db,'polls',id));myPollsAt=Date.now();renderMyPolls()}catch(x){d.textContent='Échec, réessayez'}}};
   }catch(e){el.innerHTML='<p class="pn">Sondages indisponibles pour le moment.</p>'}

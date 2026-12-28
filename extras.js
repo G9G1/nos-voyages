@@ -82,9 +82,8 @@ const EXTRA=(()=>{
     for(const f of files){toast('Envoi de '+f.name+'…');try{await upload(t,f)}catch(x){toast(x.message==='taille'?f.name+' dépasse 5 Mo':'Envoi impossible : '+f.name);}}renderDocs(t)});
   document.addEventListener('click',async e=>{const o=e.target.closest('[data-dopen]'),d=e.target.closest('[data-ddel]');const box=$('tDocs');
     if(o){const doc=box._L.find(x=>x.id===o.dataset.dopen);o.textContent='…';try{const b=await getBlob(doc);const url=URL.createObjectURL(b);window.open(url,'_blank')||location.assign(url)}catch(x){toast('Ouverture impossible hors connexion : ouvrez-le une fois avec Internet.')}o.textContent='Ouvrir';renderDocs(trips[location.hash.slice(3)])}
-    if(d){const doc=box._L.find(x=>x.id===d.dataset.ddel);if(!confirmSoft('Supprimer « '+doc.name+' » ?'))return;await removeDoc(doc);renderDocs(trips[location.hash.slice(3)])}
+    if(d){const doc=box._L.find(x=>x.id===d.dataset.ddel);if(!await ask({h:'Supprimer ce document ?',p:doc.name,ok:'Supprimer',no:'Annuler',danger:true,icon:'🗑'}))return;await removeDoc(doc);renderDocs(trips[location.hash.slice(3)])}
     if(e.target.id==='tDocOff'){e.target.textContent='Téléchargement…';for(const doc of box._L)await getBlob(doc).catch(()=>{});toast('Documents gardés sur cet appareil');renderDocs(trips[location.hash.slice(3)])}});
-  const confirmSoft=m=>window.confirm(m);
 
   /* ---------- alertes ---------- */
   function alerts(){
