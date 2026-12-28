@@ -1,7 +1,7 @@
 /* Visuel : photos qui défilent en haut des fiches, photos sur les cartes, note vacances près des dates */
 const LOOK=(()=>{
   const C={get(k){try{const v=JSON.parse(localStorage.getItem(k));if(v&&Date.now()-v.t<30*864e5)return v.d}catch(e){}return null},set(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
-  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|radar|antenna|antenne|pylon|inside|indoor|elevator|lift|screen|display|exhibit|exhibition|showcase|lobby|vitrine|room|chambre|bedroom|restaurant interior|protest|demonstration|manifestation|rally|riot|police|military|soldier|bratwurst|kiosk|snack|imbiss|sign|poster|advert|parking|car park|traffic|bus|truck|construction|scaffold|crowd|queue|toilet|shop|store|menu|ticket|selfie|wedding|funeral|accident|fire|flood|damage|ruined car|fish|poisson|eel|moray|lizard|snake|spider|frog|flower|fleur|mushroom|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery)\b/i;
+  const BAD=/\b(map|maps|carte|karte|flag|drapeau|locator|orthographic|projection|topographic|relief map|coat of arms|blason|logo|diagram|plan|interior|intérieur|altar|autel|portrait|fody|gecko|heron|bird|oiseau|insect|beetle|butterfly|male|female|museum specimen|radar|antenna|antenne|pylon|inside|indoor|elevator|lift|screen|display|exhibit|exhibition|showcase|lobby|vitrine|room|chambre|bedroom|restaurant interior|protest|demonstration|manifestation|rally|riot|police|military|soldier|bratwurst|kiosk|snack|imbiss|sign|poster|advert|parking|car park|traffic|bus|truck|construction|scaffold|crowd|queue|toilet|shop|store|menu|ticket|selfie|wedding|funeral|accident|fire|flood|damage|ruined car|fish|poisson|eel|moray|lizard|snake|spider|frog|flower|fleur|mushroom|stamp|coin|banknote|aerial view of runway|signature|sculpture detail|ceiling|plafond|organ|orgue|stained glass|vitrail|document|manuscript|grave|tomb|cemetery|flags|fahne|flagge|bandera|bandiera|wappen|emblem|globe|satellite|sentinel|nasa|blue marble|administrative|provinces)\b/i;
   async function commons(q,cat){
     const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${E(q+(cat?' incategory:'+cat:''))}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size&iiurlwidth=1280&format=json&origin=*`;
     const j=await (await fetch(u)).json();
@@ -10,7 +10,7 @@ const LOOK=(()=>{
   async function enName(t){try{const j=await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&titles=${E(t)}&prop=langlinks&lllang=en&redirects=1&format=json&origin=*`)).json();const p=Object.values(j.query.pages)[0];return p.langlinks&&p.langlinks[0]['*']||''}catch(e){return ''}}
   const split=ns=>{const o=[];ns.forEach(n=>String(n||'').split(/\s*[+&,]\s*|\s+et\s+/).map(x=>x.replace(/\s*\(.*?\)/,'').trim()).filter(Boolean).forEach(x=>{if(!o.includes(x))o.push(x)}));return o};
   async function photos(names){names=split(names);
-    const key='ph7:'+names.join('|');const c=C.get(key);if(c)return c;
+    const key='ph8:'+names.join('|');const c=C.get(key);if(c)return c;
     const kw=[...names];const ens=await Promise.all(names.map(n=>enName(n)));ens.forEach(e=>{if(e)kw.push(e.replace(/\s*\(.*\)/,''))});
     const nk=kw.map(x=>norm(x)).filter(x=>x.length>2);
     const rel=t=>{const n=norm(t.replace(/^File:/,''));return nk.some(k=>n.includes(k))};
@@ -61,17 +61,20 @@ const LOOK=(()=>{
   }
   /* photos sur les cartes de résultats */
   const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);fillCard(e.target)}),{rootMargin:'200px'}):null;
-  const BADW=/flag|drapeau|map|carte|locator|location|orthographic|projection|globe|relief|topograph|blason|coat|arms|svg|logo|emblem/i;
   async function fillCard(el){const n=el.dataset.img;if(!n)return;
     let l=[];try{if(el.dataset.q)l=await iconic([JSON.parse(el.dataset.q)],[n,el.dataset.img2]);if(!l.length)l=await photos([n,el.dataset.img2].filter(Boolean))}catch(e){}
     if(l.length){const u=l[0].replace(/\/1280px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${l[0]}")`;el.classList.add('ok')};im.src=u;return}
     let w=null;try{w=await LIVE.wiki(n)}catch(e){}
     if(!w||!w.img){const n2=el.dataset.img2;if(n2){try{w=await LIVE.wiki(n2)}catch(e){}}}
-    if(w&&w.img&&!BADW.test(w.img)){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
+    if(w&&w.img){const u=w.img.replace(/\/\d+px-/,'/500px-');const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.onerror=()=>{el.style.backgroundImage=`url("${w.img}")`;el.classList.add('ok')};im.src=u}}
   function cards(){document.querySelectorAll('#res a.card,#favL a.card').forEach(a=>{if(a.querySelector('.cimg'))return;const h=decodeURIComponent(a.getAttribute('href')||'');let n='',n2='';
     let q='';if(h.startsWith('#d-')){const d=D.find(x=>x.id===h.slice(3));if(d){n=d.n;n2=d.city;q=d.a[0]?JSON.stringify([d.a[0][0].split(/[,:]/)[0],d.a[0][2]]):''}}else if(h.startsWith('#q-')){n=h.slice(3).split('~')[0]}else if(h.startsWith('#c-')){n=cName(h.slice(3).toUpperCase())}
     if(!n)return;const c=document.createElement('div');c.className='cimg';c.dataset.img=n;if(n2)c.dataset.img2=n2;if(q)c.dataset.q=q;a.prepend(c);io?io.observe(c):fillCard(c)})}
-  return {slides,cards,photos,iconic};
+  /* photo d'une vignette : l'image de l'article si c'est une vraie photo, sinon une photo du lieu, sinon rien */
+  async function thumb(id,img,names,still){const el=$(id);if(!el)return;let u=img||'';
+    if(!u){try{const l=await photos(names.filter(Boolean));u=(l[0]||'').replace(/\/1280px-/,'/500px-')}catch(e){}}
+    if(!u||!still())return;el.onerror=()=>{el.hidden=true};el.src=u;el.alt=names[0];el.hidden=false}
+  return {slides,cards,photos,iconic,thumb};
 })();
 {const _rd=renderDest;renderDest=function(id){const r=_rd(id);const d=D.find(x=>x.id===id);if(d)LOOK.slides(document.querySelector('#vD .dh'),[d.n,d.city],d.a.map(a=>[a[0].split(/[,:]/)[0],a[2]]));return r}}
 {const _rq=renderQuery;renderQuery=async function(q){const p=_rq(q);const n=decodeURIComponent(q).split('~')[0];LOOK.slides(document.querySelector('#vQ .dh'),[n],async()=>{try{const g=await LIVE.geo(n.split('~')[0]);if(!g)return [];const l=await sights(g.lat,g.lon,n);return l.slice(0,6).map(x=>x.n)}catch(e){return []}});return p}}

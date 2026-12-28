@@ -11,7 +11,7 @@ function favListen(){
   // mes favoris + ceux des personnes qui me partagent les leurs
   favUnsub=fb.fs.onSnapshot(fb.fs.query(fb.fs.collection(fb.db,'favs'),fb.fs.where('viewers','array-contains',user.uid)),q=>{
     const hid=store.get('hidden',[]);FAVS={};
-    q.forEach(d=>{if(d.id!==user.uid&&hid.includes(d.id))return;const it=d.data().items||{};for(const k in it){const x=clean(it[k]);if(!x||!okHash(x.h)||!x.by||!Object.keys(x.by).length)continue;const cur=FAVS[k]||{n:x.n,h:x.h,s:x.s||'',by:{}};Object.assign(cur.by,x.by);FAVS[k]=cur}});
+    q.forEach(d=>{if(d.id!==user.uid&&hid.includes(d.id))return;const it=d.data().items||{};for(const k in it){const x=cleanData(it[k]);if(!x||!okHash(x.h)||!x.by||!Object.keys(x.by).length)continue;const cur=FAVS[k]||{n:x.n,h:x.h,s:x.s||'',by:{}};Object.assign(cur.by,x.by);FAVS[k]=cur}});
     store.set('favs',FAVS);favRefresh()},()=>{});
 }
 function favToggle(href,name,sub){

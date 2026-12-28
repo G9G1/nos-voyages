@@ -3,10 +3,10 @@ const $=i=>document.getElementById(i);
 const E=encodeURIComponent;
 /* données venant de liens ou d'autres comptes : ni balises, ni liens exécutables */
 const cleanStr=s=>/^[\s\u0000-\u001f]*(j\s*a\s*v\s*a|v\s*b)\s*s\s*c\s*r\s*i\s*p\s*t\s*:|^\s*data\s*:\s*[a-z]+\//i.test(s)?'':s.replace(/<(?=[a-z\/!?])/gi,'‹');
-const clean=(v,n=0)=>typeof v==='string'?cleanStr(v):!v||typeof v!=='object'||n>12?v:Array.isArray(v)?v.map(x=>clean(x,n+1)):Object.getPrototypeOf(v)===Object.prototype?Object.fromEntries(Object.entries(v).map(([k,x])=>[cleanStr(k),clean(x,n+1)])):v;
+const cleanData=(v,n=0)=>typeof v==='string'?cleanStr(v):!v||typeof v!=='object'||n>12?v:Array.isArray(v)?v.map(x=>cleanData(x,n+1)):Object.getPrototypeOf(v)===Object.prototype?Object.fromEntries(Object.entries(v).map(([k,x])=>[cleanStr(k),cleanData(x,n+1)])):v;
 const okId=s=>typeof s==='string'&&/^[\w-]{1,80}$/.test(s);
 const okHash=h=>typeof h==='string'&&/^#[a-z]/i.test(h);
-const cleanTrip=v=>{if(!v||!okId(v.id))return null;const t=clean(v);t.items=(Array.isArray(t.items)?t.items:[]).filter(i=>i&&typeof i==='object').map(i=>okId(i.id)?i:Object.assign(i,{id:uid()}));t.acts=(Array.isArray(t.acts)?t.acts:[]).filter(a=>a&&typeof a==='object');return t};
+const cleanTrip=v=>{if(!v||!okId(v.id))return null;const t=cleanData(v);t.items=(Array.isArray(t.items)?t.items:[]).filter(i=>i&&typeof i==='object').map(i=>okId(i.id)?i:Object.assign(i,{id:uid()}));t.acts=(Array.isArray(t.acts)?t.acts:[]).filter(a=>a&&typeof a==='object');return t};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MO=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const HOL=[2,4,7,8,12];
@@ -338,7 +338,7 @@ async function renderQuery(q){
     $('qSki').onchange=e=>{if(e.target.matches('[data-rent]')){S.skiRent=e.target.checked;store.set('search',S);syncForm();renderQuery(location.hash.slice(3))}}}
   if(g){loadWeather('qW',city,g.lat,g.lon,s);loadSights('qS',g.lat,g.lon,city).then(l=>{if(curQ&&curQ.name===city)curQ.sights=l})}else{$('qS').innerHTML='';$('qW').innerHTML='<p class="mut">Lieu introuvable pour la météo. Essayez le nom de la ville seul.</p>'}
   if(F)$('qT').textContent=F.tag;
-  LIVE.wiki(city).then(w=>{if(!w){if(!F)$('qT').textContent='';return}if(!F)$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('qImg').src=w.img;$('qImg').alt=city;$('qImg').hidden=false}});
+  LIVE.wiki(city).then(w=>{if(!w){if(!F)$('qT').textContent='';return}if(!F)$('qT').textContent=w.text.length>420?w.text.slice(0,420).replace(/\s\S*$/,'')+'…':w.text;const h0=location.hash;LOOK.thumb('qImg',w.img,[city],()=>location.hash===h0)});
   LIVE.voyage(city).then(v=>{$('qV').dataset.city=city;$('qV').innerHTML=listingsHTML(v,city,undefined,'see');$('qVF').innerHTML=listingsHTML(v,city,undefined,'food');if(g)verifyListings('qV',v,city,g.lat,g.lon)}).catch(()=>{$('qV').innerHTML=listingsHTML(null,city);$('qVF').innerHTML=''});
 }
 

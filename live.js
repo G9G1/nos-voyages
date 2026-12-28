@@ -6,7 +6,7 @@ const LIVE=(()=>{
   async function geo(name,cc){
     const d=await J(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=fr&format=json${cc?'&countryCode='+cc:''}`,'geo:'+name.toLowerCase()+(cc||''));
     const r=(d.results||[]).sort((a,b)=>(b.population||0)-(a.population||0))[0];
-    if(r)return clean({name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''});
+    if(r)return cleanData({name:r.name,lat:r.latitude,lon:r.longitude,country:r.country||'',cc:(r.country_code||'').toUpperCase(),region:r.admin1||'',pop:r.population||0,tz:r.timezone||''});
     // îles, parcs, sites naturels… : nom simplifié, puis coordonnées de l'article Wikipédia
     const short=name.replace(/^(îles?|ile?s?|archipel|parc national|parc|chutes|lac|mont|côte|fjords?|désert|salar)\s+(de la |des |du |de |d'|d’)?/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim();
     if(short&&short!==name){const g2=await geo(short,cc).catch(()=>null);if(g2)return Object.assign(g2,{name})}
@@ -41,8 +41,11 @@ const LIVE=(()=>{
     return {months,win,wet,top,years:`${y0}–${y}`};
   }
 
+  /* image utilisable comme photo : ni drapeau, ni carte, ni blason (Wikipédia en met souvent pour les pays) */
+  const NOPIC=/\.svg|flag|flagge|drapeau|bandera|bandiera|(^|[^a-z])maps?([^a-z]|$)|cart[ea]([^a-z]|$)|karte|mapa|locat|orthographic|projection|globe|relief|topograph|blason|coat[_ ]of|(^|[^a-z])arms([^a-z]|$)|wappen|escudo|stemma|logo|emblem|satellite|administrative|provinces|districts|(in|on)[_ ]the[_ ](world|globe)|its[_ ]region/i;
+  const isPhoto=u=>{let n=String(u||'').split('/').pop();try{n=decodeURIComponent(n)}catch(e){}return !!n&&!NOPIC.test(n)};
   async function wiki(title){
-    try{const d=await J(`https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,'wp:'+title);return {text:d.extract||'',img:d.thumbnail&&d.thumbnail.source||'',url:d.content_urls&&d.content_urls.desktop&&d.content_urls.desktop.page||''}}catch(e){return null}
+    try{const d=await J(`https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,'wp:'+title);return {text:d.extract||'',img:d.thumbnail&&isPhoto(d.thumbnail.source)?d.thumbnail.source:'',url:d.content_urls&&d.content_urls.desktop&&d.content_urls.desktop.page||''}}catch(e){return null}
   }
 
   /* Wikivoyage : adresses Voir / Faire / Manger / Boire (français, sinon anglais) */
@@ -100,5 +103,5 @@ const LIVE=(()=>{
     const r=/[\u0300-\u036f]/g;const f=(j.features||[]).find(f=>{const g=f.geometry.coordinates;const k=Math.hypot((g[1]-lat)*111,(g[0]-lon)*111*Math.cos(lat*Math.PI/180));return k<60});
     return f?{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}:null;
   }
-  return {geo,climate,wiki,voyage,osmCheck,forecast,place};
+  return {geo,climate,wiki,isPhoto,voyage,osmCheck,forecast,place};
 })();

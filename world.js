@@ -87,7 +87,7 @@ async function renderCountry(cc){
   $('cN').textContent=name;mountBar('cBar');renderMode();
   if(same&&curC.places.length){renderPlaces();rtPanel();return}
   $('cT').textContent='Recherche des destinations…';$('cImg').hidden=true;$('cG').innerHTML='<p class="mut">Chargement de toutes les villes et sites, région par région…</p>';$('cRT').innerHTML='';$('cRes').innerHTML='';
-  LIVE.wiki(name).then(w=>{if(!w||curC.cc!==cc)return;$('cT').textContent=w.text.length>380?w.text.slice(0,380).replace(/\s\S*$/,'')+'…':w.text;if(w.img){$('cImg').src=w.img;$('cImg').alt=name;$('cImg').hidden=false}});
+  LIVE.wiki(name).then(w=>{if(!w||curC.cc!==cc)return;$('cT').textContent=w.text.length>380?w.text.slice(0,380).replace(/\s\S*$/,'')+'…':w.text;LOOK.thumb('cImg',w.img,[name],()=>curC.cc===cc)});
   const mine=D.filter(d=>d.cc===cc);const cms=CLUBMED.filter(r=>r.cc===cc);
   const places=await countryPlaces(cc);if(!curC||curC.cc!==cc)return;
   curC.sub=places.sub||{};curC.done=places.done||new Set();

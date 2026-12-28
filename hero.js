@@ -32,7 +32,8 @@
       const w=order.pop();const [name,cc,,,id]=w;
       const d=id&&typeof D!=='undefined'?D.find(x=>x.id===id):null;
       let img='';try{const r=await LIVE.wiki(d?d.city:name);img=r&&r.img||''}catch(e){}
-      if(!img){busy=false;return next()}
+      if(!img){try{const l=await LOOK.photos([d?d.city:name]);img=(l[0]||'').replace(/\/1280px-/,'/500px-')}catch(e){}}
+      if(!img){busy=false;setTimeout(next,1500);return}
       let price='';if(d&&typeof estFor==='function'){try{price=`≈ ${eur(estFor(d,S).tot)} pour ${S.pax}`}catch(e){}}
       const country=(typeof cName==='function'&&cName(cc)!==cc)?cName(cc):'';
       const html=`<img src="${esc(img)}" alt=""><span><small>Idée de voyage</small><b>${esc(name)}</b><small>${esc(d?d.tag||country:country)}</small>${price?`<span class="pr">${esc(price)}</span>`:'<span class="pr">Voir la fiche →</span>'}</span>`;
