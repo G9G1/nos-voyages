@@ -19,7 +19,7 @@ function attachSug(inp,fetcher,onPick){
   const box=document.createElement('div');box.className='sug sug2';box.hidden=true;inp.parentNode.style.position='relative';inp.parentNode.appendChild(box);inp.setAttribute('autocomplete','off');
   let items=[],sel=-1,seq=0,timer;
   const show=()=>{box.hidden=!items.length;box.innerHTML=items.map((x,i)=>`<button type="button" data-i="${i}" class="${i===sel?'on':''}"><b>${esc(x.label)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`).join('')};
-  const pick=x=>{box.hidden=true;inp.value=x.value||x.label;onPick(x)};
+  const pick=x=>{seq++;clearTimeout(timer);items=[];sel=-1;box.hidden=true;inp.value=x.value||x.label;onPick(x)};
   inp.addEventListener('input',()=>{const v=inp.value.trim();const my=++seq;clearTimeout(timer);if(norm(v).length<2){items=[];show();return}
     timer=setTimeout(async()=>{const r=await fetcher(v);if(my!==seq)return;items=r;sel=items.length?0:-1;show()},180)});
   inp.addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);show();e.preventDefault()}else if(e.key==='Enter'&&items[sel]){e.preventDefault();pick(items[sel])}else if(e.key==='Escape')box.hidden=true});

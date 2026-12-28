@@ -8,8 +8,11 @@ const cName=cc=>{const c=COUNTRIES.find(x=>x[0]===cc);return c?c[1]:cc};
   const inp=$('q'),box=document.createElement('div');box.className='sug';box.id='sug';box.hidden=true;inp.parentNode.appendChild(box);
   inp.removeAttribute('list');
   let items=[],sel=-1,timer=null,seq=0;
-  const show=()=>{const vv=inp.value.trim();box.hidden=!items.length&&vv.length<3;box.innerHTML=(items.length?'':`<p class="sugn">Recherche en cours… Tapez au moins le début du nom, même approximatif.</p>`)+items.map((x,i)=>`<button type="button" role="option" data-i="${i}" class="${i===sel?'on':''}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join('')};
-  const go=x=>{box.hidden=true;inp.value='';inp.blur();location.hash=x.href};
+  const show=()=>{const vv=inp.value.trim();box.hidden=document.activeElement!==inp||(!items.length&&vv.length<3);box.innerHTML=(items.length?'':`<p class="sugn">Recherche en cours… Tapez au moins le début du nom, même approximatif.</p>`)+items.map((x,i)=>`<button type="button" role="option" data-i="${i}" class="${i===sel?'on':''}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join('')};
+  /* un choix est fait : on oublie la liste et les recherches encore en route, sinon elle se rouvre toute seule */
+  const reset=()=>{seq++;clearTimeout(timer);items=[];sel=-1;box.hidden=true;box.innerHTML=''};
+  const go=x=>{reset();inp.value='';inp.blur();location.hash=x.href};
+  addEventListener('hashchange',reset);
   async function update(){
     const v=inp.value.trim(),nv=norm(v);const my=++seq;
     if(nv.length<2){items=[];show();return}
@@ -20,7 +23,7 @@ const cName=cc=>{const c=COUNTRIES.find(x=>x[0]===cc);return c?c[1]:cc};
     clearTimeout(timer);timer=setTimeout(async()=>{
       if(nv.length>=4)natureOnline(v).then(L=>{if(my!==seq||!L.length)return;const s=new Set(items.map(x=>norm(x.label)));items=[...items,...L.filter(x=>!s.has(norm(x.label)))].slice(0,16);if(sel<0)sel=0;show()}).catch(()=>{});
       try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${E(v)}&count=6&language=fr&format=json`);const j=await r.json();if(my!==seq)return;
-        const cities=(j.results||[]).filter(g=>(g.population||0)>3000||/^PPLA|PPLC/.test(g.feature_code||'')).slice(0,5).map(g=>({label:g.name,sub:'Ville · '+[g.admin1,g.country].filter(Boolean).join(', '),href:'#q-'+E(g.name)+'~'+(g.country_code||'').toUpperCase()}));
+        const cities=(j.results||[]).filter(g=>norm(g.name)!==norm(g.country||'')).filter(g=>(g.population||0)>3000||/^PPLA|PPLC/.test(g.feature_code||'')).slice(0,5).map(g=>({label:g.name,sub:'Ville · '+[g.admin1,g.country].filter(Boolean).join(', '),href:'#q-'+E(g.name)+'~'+(g.country_code||'').toUpperCase()}));
         const seen=new Set(items.map(x=>norm(x.label)));items=[...items,...cities.filter(c=>!seen.has(norm(c.label))||c.sub)];if(sel<0&&items.length)sel=0;show()}catch(e){}
     },250);
   }
