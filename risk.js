@@ -42,6 +42,7 @@ const RISK=(()=>{
     TD:{n:2,s:'tchad',t:'Le nord, la région du lac Tchad et les frontières sont formellement déconseillés ; d\'autres régions le sont sauf raison impérative.'},
     CD:{n:2,s:'republique-democratique-du-congo',t:'L\'est du pays (Goma, Bukavu, Virunga) et plusieurs provinces sont formellement déconseillés ; le reste l\'est en grande partie sauf raison impérative.'},
     ER:{n:2,s:'erythree',t:'Tout déplacement hors d\'Asmara est déconseillé sauf raison impérative. Les frontières avec l\'Éthiopie et le Soudan sont formellement déconseillées.'},
+    JM:{n:1,s:'jamaique',t:'Spanish Town est formellement déconseillée, même en transit. Ailleurs, vigilance renforcée : plusieurs quartiers de Kingston et de Montego Bay sont à éviter, et il vaut mieux ne pas circuler de nuit.'},
     AE:{n:1,k:'Contexte régional tendu',s:'emirats-arabes-unis',t:'Vigilance renforcée dans tout le pays à cause des tensions avec l\'Iran. Le voyage n\'est pas déconseillé, sauf aux abords des îles d\'Abou Moussa et de Tomb.'},
     QA:{n:1,k:'Contexte régional tendu',s:'qatar',t:'La situation régionale reste instable. Le voyage n\'est pas déconseillé, mais il faut rester vigilant et suivre les consignes locales.'},
     OM:{n:1,s:'oman',t:'Salalah, Douqm, Moussandam et la frontière avec le Yémen sont déconseillés sauf raison impérative.'},
