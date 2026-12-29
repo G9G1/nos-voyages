@@ -211,11 +211,11 @@ async function buildRT(picked,nights,opt,mode){
   else{const d0=hav(home,stops[0].g)*1.25;const c0=Math.round(d0*0.18);tot+=c0;rows.push({ic:'🚐',t:`Route ${home.name} → ${stops[0].p.name}`,s:`Environ ${Math.round(d0)} km · ${hm(d0/75)}${d0>800?' · prévoir une nuit en route':''}`,v:c0});legs.push({type:'drive',from:home.name,to:stops[0].p.name})}
   let drive=0,cFirst=-1,cLast=-1;
   stops.forEach((s,i)=>{
-    const out=addDays(date,s.n),hn=Math.round(115*(peak?1.3:1));
+    const out=addDays(date,s.n),hn=HN0*(peak?1+HNV:1);
     let lodge,loc,how;
     if(s.p.kind==='cm'){lodge=s.n*pax*s.p.cm.pp;loc=0;how='Tout compris'}
     else if(van){lodge=Math.round(s.n*25*CI[0]);loc=dayCost(Math.round(40*CI[1]),cc,S).sum*pax*s.n;how='Nuits en van sur aires ou campings'}
-    else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*.65*(1+.35*(rooms-1))));loc=dayCost(Math.round(55*CI[1]),cc,S).sum*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
+    else{const h2=Math.round(hn*CI[0]);lodge=Math.min(rooms*s.n*h2,Math.round(s.n*h2*ABF*(1+.35*(rooms-1))));loc=dayCost(Math.round(55*CI[1]),cc,S).sum*pax*s.n;how='Hôtel 4★ ou Airbnb, repas et activités'}
     tot+=lodge+loc;s.dep=date;s.ret=out;
     rows.push({stop:i+1,t:s.p.name,s:`${fmt(date)} → ${fmt(out)} · ${s.n} nuit${s.n>1?'s':''} · ${how}`,v:lodge+loc,d1:date,d2:out,href:s.p.kind==='fiche'?'#d-'+s.p.id:s.p.kind==='cm'?'':'#q-'+E(s.p.name)+'~'+cc});
     if(i<stops.length-1){
@@ -259,7 +259,7 @@ function rtSheetHTML(t){
     h+=`<div class="leg"><span class="lt">✈</span><div><b>Vols ${esc(airName(l.from))} → ${esc(l.to)}, retour depuis ${esc(l.back)}</b><small>${fmt(l.dep)} → ${fmt(l.ret)}</small><div class="lk">${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights ${fr}to ${l.to} on ${l.dep}`)}`,'Aller Google Flights')}${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${l.back}${has?' to '+l.from:''} on ${l.ret}`)}`,'Retour Google Flights')}${ok&&has?A(`https://www.kayak.fr/flights/${l.from}-${l.to}/${l.dep}`,'Aller Kayak'):''}${has&&/^[A-Z]{3}$/.test(l.back)?A(`https://www.kayak.fr/flights/${l.back}-${l.from}/${l.ret}`,'Retour Kayak'):''}${ok&&has?A(`https://www.skyscanner.fr/transport/vols/${l.from.toLowerCase()}/${l.to.toLowerCase()}/${yymmdd(l.dep)}/?adultsv2=${pax}`,'Aller Skyscanner'):''}</div></div></div>`}
   if(r.rent)h+=`<div class="leg"><span class="lt">🔑</span><div><b>${r.rent.kind==='van'?'Van':'Voiture'} : prise à ${esc(r.rent.from)}, rendu à ${esc(r.rent.to)}</b><small>${r.rent.days} jours</small><div class="lk">${r.rent.kind==='van'?vanList(cc).map(([n,,u])=>A(u,esc(n))).join(''):A(L.dc(),'DiscoverCars')+A('https://www.rentalcars.com/fr/','Rentalcars')+A('https://www.sixt.fr/','Sixt')}</div></div></div>`;
   r.stops.forEach((s,i)=>{const ss={dep:s.dep,ret:s.ret,pax};
-    const book=s.cm?A(s.cm,'Réserver le Club Med'):van?A(LK.p4n(s.lat,s.lon),'Park4Night')+A(LK.aires(s.name,s.lat,s.lon),'Aires proches')+A(L.map('camping '+s.name),'Campings'):A(L.bk(s.name,ss,rooms,true),'Hôtels 4-5★')+A(L.ab(s.name,ss,0,true),'Airbnb');
+    const book=s.cm?A(s.cm,'Réserver le Club Med'):van?A(LK.p4n(s.lat,s.lon),'Park4Night')+A(LK.aires(s.name,s.lat,s.lon),'Aires proches')+A(L.map('camping '+s.name),'Campings'):A(L.bk(s.name,ss,rooms,'eco'),'Hôtels 4★ à bon prix')+A(L.ab(s.name,ss,0,true),'Airbnb');
     h+=`<div class="stop"><div class="sn">${i+1}</div><div><b>${esc(s.name)}</b><small>${fmt(s.dep)} → ${fmt(s.ret)} · ${s.n} nuit${s.n>1?'s':''}</small><div class="lk">${book}${A(s.id?'#d-'+s.id:'#q-'+E(s.name)+'~'+cc,'Programme, météo, restos').replace(' target="_blank" rel="noopener"',` data-step="${s.dep}|${s.ret}"`)}${A(L.vi(s.name),'Viator')}</div></div></div>`;
     const nx=r.stops[i+1];if(nx){const fl=r.legs.find(l=>l.type==='fly1'&&l.from===s.name);
       h+=fl?`<div class="leg"><span class="lt">✈</span><div><b>Vol ${esc(s.name)} → ${esc(nx.name)}</b><small>${fmt(fl.dep)}</small><div class="lk">${A(`https://www.google.com/travel/flights?hl=fr&q=${E(`Flights from ${s.name} to ${nx.name} on ${fl.dep}`)}`,'Vols')}</div></div></div>`

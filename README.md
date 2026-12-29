@@ -7,7 +7,9 @@ Site : https://onpartailleurs.fr/
 ## Règles de prix (à respecter pour toute fiche nouvelle ou corrigée)
 
 - `fl` [bas, haut] : aller-retour par personne en économique **au départ de Paris**. Bas = hors vacances ; haut = été ou Noël. L'écart des autres aéroports est ajouté par `AIRX` (app.js).
-- `hn` [bas, haut] : une chambre double 4 étoiles par nuit, basse et haute saison **sur place**.
+- `hn` [bas, haut] : une chambre double par nuit, basse et haute saison **sur place**, dans un hôtel 4 étoiles **à bon prix** : environ le 8e moins cher parmi les vrais hôtels 4★ notés 8+, à moins de 5 km du centre (Booking : `ht_id=204;class=4;review_score=80`, tri par prix), pas la moyenne des 4★. Éviter les dates de salon ou de festival.
+- Lieux sans fiche : `HN0`, `HNV` et `ABF` (app.js), calés sur les mêmes relevés. Le 4★ supérieur et le 5★ sont calculés par `hnLux`.
+- Les liens d'hôtels montrent d'abord les 4★ notés 8+ du moins cher au plus cher (`L.bk(…,'eco')`) ; le haut de gamme vient après.
 - `pk` : mois chers **sur place** (hôtels). Les vacances scolaires françaises sont ajoutées automatiquement, ne pas les mettre dans `pk`.
 - `dly` : par personne et par jour, repas simples et activités (ski : forfait compris). `car` : location par jour. `xt` (facultatif) : [nom, prix par personne, précision] pour un transfert obligatoire.
 - Chaque nuit est comptée à son tarif : ne jamais revenir à un prix fixé par le seul jour de départ.
