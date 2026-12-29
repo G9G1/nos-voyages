@@ -19,3 +19,8 @@ Site : https://onpartailleurs.fr/
 - `n` : 3 = formellement déconseillé (tout ou presque tout le pays), 2 = déconseillé sauf raison impérative (tout ou grande partie), 1 = certaines zones ou contexte régional tendu (`k` remplace alors le titre).
 - `t` : résumé court avec nos mots, `s` : nom du pays dans l'adresse de sa fiche officielle, `v` : date de vérification si elle diffère de `V`.
 - Un niveau ne change que si la page officielle le confirme. Retirer une alerte dès qu'elle est levée. Lancer `python3 build.py` après chaque modification.
+
+## Vie privée du partage (share.js)
+
+- `shares/{uid}` est lisible par toutes les personnes invitées : n'y écrire aucun email (passer par `pub()`).
+- Les emails des proches (`contacts`) et les invitations en attente (`pending`) sont dans `users/{uid}`, lisible par son seul propriétaire.

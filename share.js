@@ -9,6 +9,15 @@ const SHARE=(()=>{
   async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   const ADMIN_H='88729811c099f57629e3801df394f344ad10dd22d4cfe7302b69fa87b6c0afea';
 
+  /* « shares » est lisible par toutes les personnes invitées : jamais d'email dedans.
+     Les emails et les invitations en attente vont dans « users », lisible par son seul propriétaire. */
+  const pub=()=>({viewers:sh.viewers,editors:sh.editors,ownerName:prof.name,
+    people:Object.fromEntries(Object.entries(sh.people).map(([k,p])=>{const o=Object.assign({},p);delete o.email;return [k,o]}))});
+  async function saveShare(){const {doc,setDoc,updateDoc}=F();
+    const contacts={};for(const k in sh.people)if(sh.people[k].email)contacts[k]=sh.people[k].email;
+    await updateDoc(doc(DB(),'users',me.uid),{contacts,pending:sh.pending});prof.contacts=contacts;prof.pending=Object.assign({},sh.pending);
+    await setDoc(doc(DB(),'shares',me.uid),pub())}
+
   async function start(u){
     stop();me=u;
     const {doc,getDoc,setDoc}=F();
@@ -29,7 +38,11 @@ const SHARE=(()=>{
     // mes partages
     const sref=doc(DB(),'shares',u.uid);s=await getDoc(sref).catch(()=>null);
     sh=s&&s.exists()?Object.assign({viewers:[],editors:[],people:{},pending:{}},s.data()):{viewers:[],editors:[],people:{},pending:{}};
-    if(!sh.viewers.includes(u.uid)){sh.viewers.unshift(u.uid);sh.editors.unshift(u.uid);await setDoc(sref,sh)}
+    /* anciens partages : les emails enregistrés au mauvais endroit sont déplacés, puis effacés de « shares » */
+    const leak=Object.keys(sh.pending||{}).length>0||Object.values(sh.people).some(p=>p&&'email' in p);
+    sh.pending=Object.assign({},prof.pending||{},sh.pending||{});for(const k in prof.contacts||{})if(sh.people[k]&&!sh.people[k].email)sh.people[k].email=prof.contacts[k];
+    if(!sh.viewers.includes(u.uid)){sh.viewers.unshift(u.uid);sh.editors.unshift(u.uid);await saveShare()}
+    else if(leak)await saveShare().catch(e=>console.warn('partage',e));
     await setDoc(doc(DB(),'favs',u.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true});
     await migrate(u).catch(e=>console.warn('migration',e));
     await finishPending().catch(()=>{});
@@ -52,7 +65,7 @@ const SHARE=(()=>{
   /* applique la liste de partage à tous mes voyages et à mes favoris */
   async function apply(){
     const {doc,setDoc,updateDoc,getDocs,query,where,collection}=F();
-    await setDoc(doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}));
+    await saveShare();
     const q=await getDocs(query(collection(DB(),'trips'),where('viewers','array-contains',me.uid)));
     const jobs=[];q.forEach(d=>{if(d.data().owner===me.uid)jobs.push(updateDoc(d.ref,{viewers:sh.viewers,editors:sh.editors,ownerName:prof.name}))});
     jobs.push(setDoc(doc(DB(),'favs',me.uid),{viewers:sh.viewers,editors:sh.editors},{merge:true}));
@@ -66,7 +79,7 @@ const SHARE=(()=>{
   }
   async function invite(who,role){
     const r=await resolve(who);
-    if(r.pendingEmail){sh.pending[r.pendingEmail]=role;await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}));return {pending:true}}
+    if(r.pendingEmail){sh.pending[r.pendingEmail]=role;await saveShare();return {pending:true}}
     if(r.uid===me.uid)throw new Error('soi');
     grant(r.uid,r.name,role,r.email);await apply();return {name:r.name};
   }
@@ -80,7 +93,7 @@ const SHARE=(()=>{
     if(changed)await apply();
   }
   async function revoke(uid){sh.viewers=sh.viewers.filter(x=>x!==uid||x===me.uid);sh.editors=sh.editors.filter(x=>x!==uid||x===me.uid);delete sh.people[uid];await apply()}
-  async function cancelPending(e){delete sh.pending[e];await F().setDoc(F().doc(DB(),'shares',me.uid),Object.assign({},sh,{ownerName:prof.name}))}
+  async function cancelPending(e){delete sh.pending[e];await saveShare()}
   async function setRole(uid,role){grant(uid,(sh.people[uid]||{}).name,role);await apply()}
   async function rename(name){name=String(name||'').trim().slice(0,30);if(!name)return;prof.name=name;await F().setDoc(F().doc(DB(),'users',me.uid),{name},{merge:true});await F().setDoc(F().doc(DB(),'codes',prof.code),{uid:me.uid,name});if(me.emailVerified)await F().setDoc(F().doc(DB(),'emails',normEmail(me.email)),{uid:me.uid,name});await apply()}
   /* lien d'invitation du site (compte principal seulement) : un seul lien valable à la fois */
