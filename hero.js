@@ -28,7 +28,7 @@
   async function next(){
     if(busy||!onHome())return;busy=true;
     try{
-      if(!order.length)order=WORLD.slice().sort(()=>Math.random()-.5);
+      if(!order.length)order=WORLD.filter(w=>RISK.lvl(w[1])<2).sort(()=>Math.random()-.5);
       const w=order.pop();const [name,cc,,,id]=w;
       const d=id&&typeof D!=='undefined'?D.find(x=>x.id===id):null;
       let img='';try{const r=await LIVE.wiki(d?d.city:name);img=r&&r.img||''}catch(e){}

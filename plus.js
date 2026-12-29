@@ -352,7 +352,7 @@ function destPrice(d,s){const e=est(d,s,tierOf(d));return {tot:e.tot,ok:e.season
 
 /* ---------- « Surprends-nous » : tirage au sort parmi les résultats ---------- */
 $('surprise').addEventListener('click',()=>{
-  const cards=[...document.querySelectorAll('#res a.card')];if(!cards.length){ask({h:'Aucune destination',p:'Rien à tirer au sort avec ces critères : élargissez le budget ou les envies.',icon:'🎲'});return}
+  const cards=[...document.querySelectorAll('#res a.card')].filter(c=>RISK.lvl(RISK.ccOf(c.getAttribute('href')))<2);if(!cards.length){ask({h:'Aucune destination',p:'Rien à tirer au sort avec ces critères : élargissez le budget ou les envies.',icon:'🎲'});return}
   const res=$('res');res.classList.add('spin');let i=0,steps=10+Math.floor(Math.random()*Math.min(cards.length,8));const pick=Math.floor(Math.random()*cards.length);
   const tick=()=>{cards.forEach(c=>c.classList.remove('hl'));const c=cards[(pick+steps)%cards.length];c.classList.add('hl');c.scrollIntoView({block:'center',behavior:'smooth'});
     if(steps--<=0){setTimeout(()=>{res.classList.remove('spin');c.classList.remove('hl');location.hash=c.getAttribute('href')},700);return}setTimeout(tick,70+i++*15)};tick();

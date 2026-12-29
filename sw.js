@@ -1,5 +1,5 @@
 /* Nos voyages : fonctionne hors ligne (pages, scripts, données déjà consultées, tuiles de carte) */
-const C='nv-a7192a13de';
+const C='nv-f85d098879';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='nv-docs'&&x!=='nv-map').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
