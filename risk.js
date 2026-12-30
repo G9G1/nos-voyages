@@ -70,6 +70,7 @@ const RISK=(()=>{
     GE:{n:1,s:'georgie',t:'L\'Abkhazie, l\'Ossétie du Sud et leurs abords sont formellement déconseillés.'},
     CO:{n:1,s:'colombie',t:'Les frontières, la côte Pacifique et le sud-ouest (Cali, Popayán, Pasto) sont en grande partie formellement déconseillés ; d\'autres régions le sont sauf raison impérative.'},
     PE:{n:1,s:'perou',t:'La vallée du VRAEM (centre) et la frontière avec la Colombie sont formellement déconseillées ; Abancay et la région de Huánuco le sont sauf raison impérative.',v:'30 décembre 2026'},
+    EC:{n:1,s:'equateur',t:'La frontière avec la Colombie jusqu\'à Esmeraldas est formellement déconseillée ; les provinces côtières d\'Esmeraldas, Manabí, Santa Elena, Guayas (Guayaquil), El Oro, Los Ríos et Santo Domingo le sont sauf raison impérative, sous état d\'exception depuis le 15 décembre 2026. Vigilance à Quito (agressions en taxi).',v:'30 décembre 2026'},
     MX:{n:1,s:'mexique',t:'Tamaulipas, Colima, Tijuana, Culiacán, le sud du Michoacán et une grande partie du Guerrero sont formellement déconseillés ; plusieurs États du nord et une partie du Chiapas le sont sauf raison impérative.',v:'30 décembre 2026'},
     BO:{n:1,s:'bolivie',t:'La zone frontalière avec le Brésil est déconseillée sauf raison impérative (trafics, armes). Vigilance renforcée dans le reste du pays : restez à l\'écart des manifestations.',v:'30 décembre 2026'},
     BR:{n:1,s:'bresil',t:'La frontière avec le Venezuela est formellement déconseillée ; d\'autres zones frontalières le sont sauf raison impérative.'}
