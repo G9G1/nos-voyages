@@ -26,3 +26,11 @@ Site : https://onpartailleurs.fr/
 
 - `shares/{uid}` est lisible par toutes les personnes invitées : n'y écrire aucun email (passer par `pub()`).
 - Les emails des proches (`contacts`) et les invitations en attente (`pending`) sont dans `users/{uid}`, lisible par son seul propriétaire.
+
+## Vidéos des activités (dest.json, tableau `a`)
+
+- Index 4 = une vidéo TikTok précise, ou `null`. La légende doit nommer le lieu ET montrer une visite. Refuser : homonymes (Vegueta / Vegeta de Dragon Ball, Alcántara, Lovcen le cheval), montages « edit », musique, pubs, magasins, ventes immobilières, lieu du même nom dans un autre pays.
+- Index 5 (pages `discover/…` de TikTok) n'est plus utilisé : ces pages mélangent n'importe quoi. Toujours `null`.
+- Sans vidéo sûre, laisser `null` : le site propose alors une recherche TikTok précise.
+- Index 2 = nom du lieu pour les recherches. Le site ajoute lui-même la destination et « voyage » (`vidQ`, app.js) : ne jamais lancer une recherche avec le seul nom du lieu.
+- Toutes les vidéos ont été relues le 1er janvier 2027.

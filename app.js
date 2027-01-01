@@ -132,7 +132,10 @@ function rv(a){const t=a[0]+' '+a[1];if(ADV.test(t))return ['adv','Excursion : r
 
 /* ---------- liens ---------- */
 const yymmdd=s=>s.slice(2,4)+s.slice(5,7)+s.slice(8,10);
+/* recherche de vidéos d'un lieu : toujours avec la destination et le mot « voyage ». Un nom seul tombe sur autre chose (« Vegueta » donnait Vegeta de Dragon Ball) */
+const vidQ=(q,d)=>{const n=norm(q),w=norm(d.n).split(/[^a-z0-9]+/).filter(x=>x.length>3);return q+(w.length&&w.every(x=>n.includes(x))?'':' '+d.n)+' voyage'};
 const L={
+  tt:q=>`https://www.tiktok.com/search?q=${E(q)}`,
   yt:q=>`https://www.youtube.com/results?search_query=${E(q)}`,
   /* filt : 'eco' = vrais hôtels 4★ notés 8+, du moins cher au plus cher ; 'centre' = pareil à moins de 3 km ; 'tous' = toutes étoiles ; 'luxe' = 4-5★ les mieux notés. ht_id=204 = hôtels seulement (sans lui, Booking mélange chambres d'hôtes et appartements) */
   bk:(ss,s,rooms,filt)=>`https://www.booking.com/searchresults.fr.html?ss=${E(ss)}&checkin=${s.dep}&checkout=${s.ret}&group_adults=${s.pax}&no_rooms=${rooms}&group_children=0`+(filt?`&nflt=${E('ht_id=204;review_score=80'+{eco:';class=4',centre:';class=4;distance=3000',tous:'',luxe:';class=4;class=5'}[filt])}&order=${filt==='luxe'?'review_score_and_price':'price'}`:''),
@@ -173,7 +176,7 @@ function progLi(d,x){
   if(!x.slots||!x.slots.length)return `<li class="free"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b><small>${esc(x.s||'')}</small></div></li>`;
   const sl=x.slots.map(z=>{const a=z.i>=0?d.a[z.i]:null;const r=RESA[z.c];
     const yt=a?a[2]:/dîner|déjeuner|retour|repas|repos|nuit |nuit$|départ|installation|détente|libre/i.test(z.t)?'':z.t;
-    const lk=[a&&a[4]?A(a[4],'▶ TikTok','tt'):'',yt?A(L.yt(yt+' '+d.n),'▶ YouTube','yt'):'',r?A(L.vi((a?a[2]:z.t)+' '+d.city),'Réserver'):'',A(L.map((a?a[2]:z.t)+' '+d.city),'Carte')].join('');
+    const lk=[a&&a[4]?A(a[4],'▶ TikTok','tt'):'',yt?A(L.yt(vidQ(yt,d)),'▶ YouTube','yt'):'',r?A(L.vi((a?a[2]:z.t)+' '+d.city),'Réserver'):'',A(L.map((a?a[2]:z.t)+' '+d.city),'Carte')].join('');
     return `<div class="ps"><span class="pl">${z.l}</span><div class="pc2"><div class="pt"><span>${esc(z.t)}</span>${r?` <span class="rv ${r[0]}">${r[1]}</span>`:''}</div><span class="lk">${lk}</span></div></div>`}).join('');
   return `<li class="${x.free?'free':''}"><b class="d">${fmtDay(x.day)}</b><div><b>${esc(x.t)}</b>${sl}${x.note?`<p class="pnote">ⓘ ${esc(x.note)}</p>`:''}${typeof nearGem==='function'?nearGem(d,x):''}</div></li>`;
 }
@@ -271,8 +274,9 @@ function renderSki(){
 
 /* ---------- blocs réutilisés ---------- */
 function actHTML(d,a,s,withBadge=true){
-  const [t,sub,q,tk,vid,pg]=a;const [k,lab]=rv(a);
-  const links=[vid?A(vid,'▶ Vidéo TikTok','tt'):'',pg?A('https://www.tiktok.com/'+pg,vid?'Plus de vidéos':'Vidéos TikTok','tt'):'',A(L.yt(q+' vlog'),'YouTube','yt')];
+  const [t,sub,q,,vid]=a;const [k,lab]=rv(a);
+  const vq=vidQ(q,d);
+  const links=[vid?A(vid,'▶ Vidéo TikTok','tt'):'',vid?'':A(L.tt(vq),'Chercher sur TikTok','tt'),A(L.yt(vq),'YouTube','yt')];
   if(k!=='free')links.push(A(L.vi(q),'Réserver'));
   links.push(A(L.map(q+' '+d.city),'Horaires'));
   return {t,sub,lab,k,links:links.join('')};
@@ -632,7 +636,7 @@ function route(keep){
 }
 addEventListener('hashchange',route);
 bindSearch();bindTrip();
-fetch('dest.json?v=1798706000').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
+fetch('dest.json?v=1798706001').then(r=>r.json()).then(j=>{D=j;$('ql').innerHTML=D.map(d=>`<option value="${esc(d.n)}">`).join('');if(document.readyState!=='loading')route()}).catch(()=>{$('rt').textContent='Impossible de charger les destinations.'});
 document.addEventListener('DOMContentLoaded',()=>route());
 initStorage();
 

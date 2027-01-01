@@ -51,3 +51,12 @@ sw = open(os.path.join(here, 'sw.js'), encoding='utf-8').read()
 sw = re.sub(r"const C='nv-[^']*'", f"const C='nv-{v}'", sw)
 open(os.path.join(here, 'sw.js'), 'w', encoding='utf-8').write(sw)
 print(f'bundle.js : {len(src)//1024} Ko -> {len(out)//1024} Ko (v={v})')
+
+# garde-fou : vidéos des activités (règles dans README.md, « Vidéos des activités »)
+import json
+bad = [(d['id'], a[0]) for d in json.load(open('dest.json', encoding='utf8')) for a in d['a']
+       if len(a) > 4 and a[4] and not re.fullmatch(r'https://www\.tiktok\.com/@[\w.-]+/video/\d+', a[4]) or len(a) > 5 and a[5]]
+if bad:
+    print('VIDÉOS À CORRIGER :', bad)
+print('Rappel : chaque vidéo TikTok ajoutée doit montrer une visite du lieu, pas un homonyme (README, « Vidéos des activités »).')
+
